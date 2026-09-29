@@ -166,4 +166,26 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get watchOnYoutube => 'युट्युबमा हेर्नुहोस्';
+
+  @override
+  String get watchAgain => 'भिडियो फेरि हेर्नुहोस्';
+
+  @override
+  String get feedbackPromptTitle => 'तपाईंलाई यो एप कस्तो लाग्यो?';
+
+  @override
+  String get feedbackPromptHint =>
+      'के राम्रो लाग्यो, के सुधार्न सकिन्छ भन्नुहोस्...';
+
+  @override
+  String get feedbackSendButton => 'प्रतिक्रिया पठाउनुहोस्';
+
+  @override
+  String get feedbackLaterButton => 'पछि भन्छु';
+
+  @override
+  String get feedbackThanks => 'तपाईंको प्रतिक्रियाको लागि धन्यवाद!';
+
+  @override
+  String get giveFeedback => 'प्रतिक्रिया दिनुहोस्';
 }

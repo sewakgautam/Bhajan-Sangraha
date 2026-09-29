@@ -391,6 +391,48 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'युट्युबमा हेर्नुहोस्'**
   String get watchOnYoutube;
+
+  /// No description provided for @watchAgain.
+  ///
+  /// In ne, this message translates to:
+  /// **'भिडियो फेरि हेर्नुहोस्'**
+  String get watchAgain;
+
+  /// No description provided for @feedbackPromptTitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंलाई यो एप कस्तो लाग्यो?'**
+  String get feedbackPromptTitle;
+
+  /// No description provided for @feedbackPromptHint.
+  ///
+  /// In ne, this message translates to:
+  /// **'के राम्रो लाग्यो, के सुधार्न सकिन्छ भन्नुहोस्...'**
+  String get feedbackPromptHint;
+
+  /// No description provided for @feedbackSendButton.
+  ///
+  /// In ne, this message translates to:
+  /// **'प्रतिक्रिया पठाउनुहोस्'**
+  String get feedbackSendButton;
+
+  /// No description provided for @feedbackLaterButton.
+  ///
+  /// In ne, this message translates to:
+  /// **'पछि भन्छु'**
+  String get feedbackLaterButton;
+
+  /// No description provided for @feedbackThanks.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंको प्रतिक्रियाको लागि धन्यवाद!'**
+  String get feedbackThanks;
+
+  /// No description provided for @giveFeedback.
+  ///
+  /// In ne, this message translates to:
+  /// **'प्रतिक्रिया दिनुहोस्'**
+  String get giveFeedback;
 }
 
 class _AppLocalizationsDelegate

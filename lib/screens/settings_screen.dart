@@ -8,6 +8,7 @@ import '../services/bookmark_service.dart';
 import '../services/prefs_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/branded_app_bar_title.dart';
+import '../widgets/feedback_dialog.dart';
 import '../widgets/font_controls.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -153,6 +154,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onSelectionChanged: (selection) =>
                     LocaleController.instance.setLocale(Locale(selection.first)),
               ),
+            ),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.rate_review_outlined),
+            title: Text(l10n.giveFeedback),
+            onTap: () => showDialog<void>(
+              context: context,
+              barrierDismissible: false,
+              builder: (_) => const FeedbackDialog(),
             ),
           ),
           const Divider(),

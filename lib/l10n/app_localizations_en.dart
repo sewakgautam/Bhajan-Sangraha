@@ -165,4 +165,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get watchOnYoutube => 'Watch on YouTube';
+
+  @override
+  String get watchAgain => 'Watch video again';
+
+  @override
+  String get feedbackPromptTitle => 'How do you like the app?';
+
+  @override
+  String get feedbackPromptHint =>
+      'Tell us what you think, or what could be better...';
+
+  @override
+  String get feedbackSendButton => 'Send Feedback';
+
+  @override
+  String get feedbackLaterButton => 'Ask Me Later';
+
+  @override
+  String get feedbackThanks => 'Thanks for your feedback!';
+
+  @override
+  String get giveFeedback => 'Give Feedback';
 }

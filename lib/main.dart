@@ -19,6 +19,7 @@ import 'screens/splash_screen.dart';
 import 'services/ad_service.dart';
 import 'services/auth_service.dart';
 import 'services/bookmark_service.dart';
+import 'services/feedback_service.dart';
 import 'services/festival_service.dart';
 import 'services/hive_service.dart';
 import 'services/notification_service.dart';
@@ -28,6 +29,7 @@ import 'services/update_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/banner_ad_widget.dart';
 import 'widgets/bottom_nav.dart';
+import 'widgets/feedback_dialog.dart';
 
 void main() {
   // Catches anything that reaches neither FlutterError.onError (framework
@@ -125,6 +127,7 @@ class _AppBootstrapState extends State<_AppBootstrap> {
       unawaited(AdService.instance.initialize());
       await FestivalService.instance.loadFestivals();
       unawaited(NotificationService.instance.init());
+      unawaited(FeedbackService.instance.init());
 
       final hasBhajans = HiveService.instance.hasBhajans;
       if (hasBhajans) {
@@ -234,6 +237,23 @@ class RootShell extends StatefulWidget {
 
 class _RootShellState extends State<RootShell> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Checked once per RootShell lifetime (app open), after the first
+    // frame so the dialog never competes with the initial route transition.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowFeedbackPrompt());
+  }
+
+  Future<void> _maybeShowFeedbackPrompt() async {
+    if (!mounted || !FeedbackService.instance.shouldPrompt) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const FeedbackDialog(),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

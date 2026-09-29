@@ -29,5 +29,17 @@ service cloud.firestore {
     match /users/{uid}/bookmarks/{doc} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+
+    // In-app "how's the app?" prompt (lib/services/feedback_service.dart).
+    // Sign-in is optional in this app, so writes aren't scoped to an
+    // account — anyone can submit one, but nobody can read, edit, or
+    // delete existing feedback from the client; only the console/Cloud
+    // Functions can.
+    match /feedback/{doc} {
+      allow create: if request.resource.data.message is string
+          && request.resource.data.message.size() > 0
+          && request.resource.data.message.size() <= 500;
+      allow read, update, delete: if false;
+    }
   }
 }

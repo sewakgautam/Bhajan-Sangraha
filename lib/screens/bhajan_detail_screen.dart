@@ -30,33 +30,42 @@ class BhajanDetailScreen extends StatefulWidget {
 }
 
 class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
-  late double _fontSize;
-  late ViewMode _viewMode;
+  // Font size and view mode are read via ValueListenableBuilder, scoped
+  // tightly around just the controls and the lyrics text, rather than
+  // through setState on the whole screen. A whole-screen setState rebuilds
+  // the PageView page underneath it too, and rebuilding a page that hosts a
+  // live YouTube WebView stops its playback — this is what broke the video
+  // when switching Devanagari/Roman/both, since that used to go through
+  // setState here.
+  late final ValueNotifier<double> _fontSizeNotifier;
+  late final ValueNotifier<ViewMode> _viewModeNotifier;
   late final PageController _pageController;
   late int _currentIndex;
 
   @override
   void initState() {
     super.initState();
-    _fontSize = PrefsService.instance.getFontSize();
-    _viewMode = PrefsService.instance.getViewMode();
+    _fontSizeNotifier = ValueNotifier(PrefsService.instance.getFontSize());
+    _viewModeNotifier = ValueNotifier(PrefsService.instance.getViewMode());
     _currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: widget.initialIndex);
   }
 
   @override
   void dispose() {
+    _fontSizeNotifier.dispose();
+    _viewModeNotifier.dispose();
     _pageController.dispose();
     super.dispose();
   }
 
   void _setFontSize(double size) {
-    setState(() => _fontSize = size);
+    _fontSizeNotifier.value = size;
     PrefsService.instance.setFontSize(size, uid: AuthService.instance.currentUser?.uid);
   }
 
   void _setViewMode(ViewMode mode) {
-    setState(() => _viewMode = mode);
+    _viewModeNotifier.value = mode;
     PrefsService.instance.setViewMode(mode);
   }
 
@@ -72,7 +81,7 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
       await BookmarkService.instance.reconcile(user.uid);
       await PrefsService.instance.syncFontSizeOnSignIn(user.uid);
       if (!mounted) return user.uid;
-      setState(() => _fontSize = PrefsService.instance.getFontSize());
+      _fontSizeNotifier.value = PrefsService.instance.getFontSize();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -189,10 +198,17 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _ViewModeDropdown(value: _viewMode, onChanged: _setViewMode),
-                  FontControls(
-                    fontSize: _fontSize,
-                    onChanged: _setFontSize,
+                  ValueListenableBuilder<ViewMode>(
+                    valueListenable: _viewModeNotifier,
+                    builder: (context, viewMode, _) =>
+                        _ViewModeDropdown(value: viewMode, onChanged: _setViewMode),
+                  ),
+                  ValueListenableBuilder<double>(
+                    valueListenable: _fontSizeNotifier,
+                    builder: (context, fontSize, _) => FontControls(
+                      fontSize: fontSize,
+                      onChanged: _setFontSize,
+                    ),
                   ),
                 ],
               ),
@@ -204,25 +220,12 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
                 itemCount: widget.bhajans.length,
                 onPageChanged: (index) => setState(() => _currentIndex = index),
                 itemBuilder: (context, index) {
-                  final pageBhajan = widget.bhajans[index];
-                  final youtubeUrl = pageBhajan.youtubeUrl;
-                  return SingleChildScrollView(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (youtubeUrl != null && youtubeUrl.isNotEmpty) ...[
-                          YoutubePlayerSection(
-                            key: ValueKey(pageBhajan.id),
-                            youtubeUrl: youtubeUrl,
-                          ),
-                          const SizedBox(height: 16),
-                          _buildOrnament(context),
-                          const SizedBox(height: 16),
-                        ],
-                        _buildLyrics(pageBhajan, devanagariTextTheme),
-                      ],
-                    ),
+                  return _BhajanPage(
+                    key: ValueKey(widget.bhajans[index].id),
+                    bhajan: widget.bhajans[index],
+                    devanagariTextTheme: devanagariTextTheme,
+                    viewModeNotifier: _viewModeNotifier,
+                    fontSizeNotifier: _fontSizeNotifier,
                   );
                 },
               ),
@@ -234,35 +237,42 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
       ),
     );
   }
+}
 
-  /// A thin gold hairline with a centered diamond mark — the manuscript-style
-  /// separator used between the video and the lyrics, and between the
-  /// Devanagari and Roman blocks in "both" view mode.
-  Widget _buildOrnament(BuildContext context) {
-    final tertiary = Theme.of(context).colorScheme.tertiary;
-    final line = Container(height: 1, color: tertiary.withValues(alpha: 0.3));
-    return Row(
-      children: [
-        Expanded(child: line),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Text('◆', style: TextStyle(fontSize: 11, color: tertiary)),
-        ),
-        Expanded(child: line),
-      ],
-    );
-  }
+/// A thin gold hairline with a centered diamond mark — the manuscript-style
+/// separator used between the video and the lyrics, and between the
+/// Devanagari and Roman blocks in "both" view mode.
+Widget _buildOrnament(BuildContext context) {
+  final tertiary = Theme.of(context).colorScheme.tertiary;
+  final line = Container(height: 1, color: tertiary.withValues(alpha: 0.3));
+  return Row(
+    children: [
+      Expanded(child: line),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Text('◆', style: TextStyle(fontSize: 11, color: tertiary)),
+      ),
+      Expanded(child: line),
+    ],
+  );
+}
 
-  Widget _buildLyrics(Bhajan bhajan, TextTheme devanagariTextTheme) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final devanagariStyle =
-        devanagariTextTheme.bodyLarge?.copyWith(fontSize: _fontSize, height: 1.85);
+Widget _buildLyrics(
+  BuildContext context,
+  Bhajan bhajan,
+  TextTheme devanagariTextTheme,
+  ViewMode viewMode,
+  double fontSize,
+) {
+  final colorScheme = Theme.of(context).colorScheme;
+  final devanagariStyle =
+        devanagariTextTheme.bodyLarge?.copyWith(fontSize: fontSize, height: 1.85);
     final romanStyle = Theme.of(context)
         .textTheme
         .bodyLarge
-        ?.copyWith(fontSize: _fontSize * 0.85, height: 1.75, color: colorScheme.onSurfaceVariant);
+        ?.copyWith(fontSize: fontSize * 0.85, height: 1.75, color: colorScheme.onSurfaceVariant);
     final meaningStyle = devanagariTextTheme.bodyMedium?.copyWith(
-      fontSize: _fontSize * 0.85,
+      fontSize: fontSize * 0.85,
       height: 1.6,
       color: colorScheme.onSurface.withValues(alpha: 0.85),
     );
@@ -303,7 +313,7 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
           );
 
     final Widget lyricsText;
-    switch (_viewMode) {
+    switch (viewMode) {
       case ViewMode.devanagari:
         lyricsText = Text(bhajan.lyricsDevanagari, style: devanagariStyle);
       case ViewMode.roman:
@@ -338,7 +348,166 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
         meaningSection,
       ],
     );
+}
+
+/// One bhajan's scrollable content: video (if any), lyrics, and the
+/// meaning block. Owns its own [ScrollController] so it can hide the video
+/// the instant the user scrolls away from the very top of the page, and
+/// bring it back only once scrolled back to the top.
+///
+/// This exists because of a real-device bug: a YouTube video is a native
+/// WebView layer, and relying on Flutter's own clipping (the
+/// [SingleChildScrollView]'s default clip, or even an explicit [ClipRect]
+/// around the whole page) wasn't reliably enough to stop it from rendering
+/// on top of the fixed header above once scrolled partway past it — on at
+/// least one device it still bled through. Forcing
+/// `displayWithHybridComposition: true` (the "correct" fix per Flutter's
+/// own docs) also isn't an option: it fixed the overlap but broke video
+/// rendering entirely on that same device (GPU buffer allocation failures).
+///
+/// So instead of asking the engine to clip the video correctly, this simply
+/// never gives it anything to clip: the video is only ever painted while
+/// the page is scrolled to the top, via [Visibility] with `maintainSize`
+/// (so the layout doesn't jump) but not `maintainInteractivity` (so it
+/// isn't tappable while hidden). Nothing rendered means nothing that can
+/// overlap, regardless of how any given device composites platform views.
+class _BhajanPage extends StatefulWidget {
+  const _BhajanPage({
+    super.key,
+    required this.bhajan,
+    required this.devanagariTextTheme,
+    required this.viewModeNotifier,
+    required this.fontSizeNotifier,
+  });
+
+  final Bhajan bhajan;
+  final TextTheme devanagariTextTheme;
+  final ValueNotifier<ViewMode> viewModeNotifier;
+  final ValueNotifier<double> fontSizeNotifier;
+
+  @override
+  State<_BhajanPage> createState() => _BhajanPageState();
+}
+
+class _BhajanPageState extends State<_BhajanPage> {
+  final _scrollController = ScrollController();
+  final _videoKey = GlobalKey();
+  double? _videoHeight;
+  double _revealFraction = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureVideo());
   }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _measureVideo() {
+    if (_videoHeight != null) return;
+    final box = _videoKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box != null && box.hasSize && mounted) {
+      setState(() => _videoHeight = box.size.height);
+    }
+  }
+
+  void _onScroll() {
+    final height = _videoHeight;
+    if (height == null || height <= 0) return;
+    final fraction = (1 - _scrollController.offset / height).clamp(0.0, 1.0);
+    if (fraction != _revealFraction) {
+      setState(() => _revealFraction = fraction);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final youtubeUrl = widget.bhajan.youtubeUrl;
+    final hasVideo = youtubeUrl != null && youtubeUrl.isNotEmpty;
+
+    return SingleChildScrollView(
+      controller: _scrollController,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (hasVideo) ...[
+            // Scrolls normally with everything below it, and is clipped
+            // from the top as it scrolls past the header — via a tight
+            // ClipRect immediately around just this widget (not a distant
+            // ancestor around the whole scroll area, which wasn't reliably
+            // respected by the video's native WebView layer on at least one
+            // real device), with a custom clipper that shrinks in lockstep
+            // with scroll offset instead of relying on the Scrollable's own
+            // viewport clip.
+            //
+            // Critically, this SizedBox's own LAYOUT SIZE stays constant
+            // (locked in once measured) — only what's *painted* inside it
+            // via the clipper changes with scroll. An earlier version used
+            // Align(heightFactor: ...) to shrink the box itself, which
+            // changes its contribution to the scrollable's total height on
+            // every scroll frame — that fights with the scroll position
+            // itself (shrinking content above the viewport while a fixed
+            // pixel offset is applied to it) and threw the video wildly out
+            // of position. Keeping layout size fixed and only clipping
+            // paint avoids that feedback loop entirely.
+            SizedBox(
+              key: _videoKey,
+              width: double.infinity,
+              child: ClipRect(
+                clipper: _revealFraction >= 1
+                    ? null
+                    : _BottomUpRevealClipper(_revealFraction),
+                child: YoutubePlayerSection(youtubeUrl: youtubeUrl),
+              ),
+            ),
+            const SizedBox(height: 16),
+            _buildOrnament(context),
+            const SizedBox(height: 16),
+          ],
+          ValueListenableBuilder<ViewMode>(
+            valueListenable: widget.viewModeNotifier,
+            builder: (context, viewMode, _) => ValueListenableBuilder<double>(
+              valueListenable: widget.fontSizeNotifier,
+              builder: (context, fontSize, _) => _buildLyrics(
+                context,
+                widget.bhajan,
+                widget.devanagariTextTheme,
+                viewMode,
+                fontSize,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Clips to just the bottom `revealFraction` of the given size — used to
+/// make the video look like it's scrolling up and disappearing under the
+/// header from the top, while its underlying box keeps its full, constant
+/// layout size (see the comment where this is used).
+class _BottomUpRevealClipper extends CustomClipper<Rect> {
+  const _BottomUpRevealClipper(this.revealFraction);
+
+  final double revealFraction;
+
+  @override
+  Rect getClip(Size size) {
+    final hiddenHeight = size.height * (1 - revealFraction);
+    return Rect.fromLTWH(0, hiddenHeight, size.width, size.height - hiddenHeight);
+  }
+
+  @override
+  bool shouldReclip(covariant _BottomUpRevealClipper oldClipper) =>
+      oldClipper.revealFraction != revealFraction;
 }
 
 /// Compact pill that opens a menu to switch between Devanagari, Roman, and

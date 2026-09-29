@@ -68,5 +68,12 @@
       "categoryName": {"type": "String"}
     }
   },
-  "watchOnYoutube": "युट्युबमा हेर्नुहोस्"
+  "watchOnYoutube": "युट्युबमा हेर्नुहोस्",
+  "watchAgain": "भिडियो फेरि हेर्नुहोस्",
+  "feedbackPromptTitle": "तपाईंलाई यो एप कस्तो लाग्यो?",
+  "feedbackPromptHint": "के राम्रो लाग्यो, के सुधार्न सकिन्छ भन्नुहोस्...",
+  "feedbackSendButton": "प्रतिक्रिया पठाउनुहोस्",
+  "feedbackLaterButton": "पछि भन्छु",
+  "feedbackThanks": "तपाईंको प्रतिक्रियाको लागि धन्यवाद!",
+  "giveFeedback": "प्रतिक्रिया दिनुहोस्"
 }
