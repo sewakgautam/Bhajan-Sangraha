@@ -568,5 +568,74 @@
         "type": "int"
       }
     }
+  },
+  "settingsAccount": "खाता",
+  "@settingsAccount": {
+    "description": "Settings"
+  },
+  "settingsReading": "पढाई",
+  "@settingsReading": {
+    "description": "Settings"
+  },
+  "settingsAppearance": "देखावट",
+  "@settingsAppearance": {
+    "description": "Settings"
+  },
+  "settingsMore": "अन्य",
+  "@settingsMore": {
+    "description": "Settings"
+  },
+  "settingsPreview": "नमूना",
+  "@settingsPreview": {
+    "description": "Settings"
+  },
+  "settingsThemeHelp": "उज्यालो, अँध्यारो, वा फोनको सेटिङ अनुसार",
+  "@settingsThemeHelp": {
+    "description": "Settings"
+  },
+  "settingsLanguageHelp": "एपको भाषा",
+  "@settingsLanguageHelp": {
+    "description": "Settings"
+  },
+  "settingsFontHelp": "भजनको बोल कति ठूलो देखिने",
+  "@settingsFontHelp": {
+    "description": "Settings"
+  },
+  "settingsSources": "स्रोत र श्रेय",
+  "@settingsSources": {
+    "description": "Settings"
+  },
+  "settingsSourcesBody": "केही श्लोक र स्तोत्र विकिस्रोतबाट लिइएका छन्, CC BY-SA 4.0 अनुसार। प्रत्येक भजनको पृष्ठमा त्यसको स्रोत लेखिएको छ।",
+  "@settingsSourcesBody": {
+    "description": "Settings"
+  },
+  "settingsSignedOutHint": "भजन सुरक्षित गर्न र अरू फोनमा पनि पाउन खाता जोड्नुहोस्",
+  "@settingsSignedOutHint": {
+    "description": "Settings"
+  },
+  "settingsVersion": "संस्करण {version}",
+  "@settingsVersion": {
+    "description": "Settings",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAnonHint": "तपाईं मण्डलीमा जोडिनुभएको छ तर खाता छैन। फोन हराए वा एप हटाए मण्डलीको पालो र प्रतिनिधिको अधिकार फिर्ता आउँदैन — खाता जोड्नुहोस्।",
+  "@settingsAnonHint": {
+    "description": "Settings"
+  },
+  "settingsLinkAccount": "खाता जोड्नुहोस्",
+  "@settingsLinkAccount": {
+    "description": "Settings"
+  },
+  "settingsLinked": "खाता जोडियो — मण्डली उस्तै रह्यो",
+  "@settingsLinked": {
+    "description": "Settings"
+  },
+  "settingsSwitched": "यो Google खाता अर्कै हो, त्यसैले पुरानो पहिचान रहेन। मण्डलीमा फेरि जोडिनुपर्छ।",
+  "@settingsSwitched": {
+    "description": "Settings"
   }
 }

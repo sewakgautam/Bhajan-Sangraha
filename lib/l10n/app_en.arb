@@ -181,5 +181,21 @@
   "mandaliEndedNoNext": "The kirtan has finished",
   "mandaliTime": "Time",
   "mandaliDuration": "How long",
-  "mandaliHours": "{hours} hours"
+  "mandaliHours": "{hours} hours",
+  "settingsAccount": "Account",
+  "settingsReading": "Reading",
+  "settingsAppearance": "Appearance",
+  "settingsMore": "More",
+  "settingsPreview": "Preview",
+  "settingsThemeHelp": "Light, dark, or follow the phone",
+  "settingsLanguageHelp": "The language of the app",
+  "settingsFontHelp": "How large the bhajan lyrics appear",
+  "settingsSources": "Sources and credits",
+  "settingsSourcesBody": "Some shlok and stotra come from Wikisource under CC BY-SA 4.0. Every bhajan page names where its text came from.",
+  "settingsSignedOutHint": "Sign in to keep your bookmarks and find them on another phone",
+  "settingsVersion": "Version {version}",
+  "settingsAnonHint": "You are in a mandali but have no account. If you lose this phone or remove the app, your place in the line and any representative rights cannot be recovered. Add an account to keep them.",
+  "settingsLinkAccount": "Add an account",
+  "settingsLinked": "Account added — your mandali is unchanged",
+  "settingsSwitched": "That Google account already existed, so the old identity could not be kept. You will need to join your mandali again."
 }

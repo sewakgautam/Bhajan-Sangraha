@@ -128,6 +128,14 @@ class AppTheme {
   /// Keeping one family means a line mixing Nepali and English is drawn by a
   /// single typeface instead of two with different metrics, which is what
   /// made the mixed headings look broken.
+  ///
+  /// One known cost. That cmap check covered every character in the bhajan
+  /// corpus, and the corpus contains no Devanagari DIGITS. Poppins does map
+  /// U+0966-096F, to glyphs 127-136, but draws them as Western figures — so
+  /// a Bikram Sambat date encoded as "मंसिर १५, २०८३" appears on screen as
+  /// "मंसिर 15, 2083". Rendering the same codepoints in Noto Sans Devanagari
+  /// on a device shows them correctly, so the only fix is a second family
+  /// for numerals, which gives up the single-typeface property above.
   static TextTheme devanagariTextTheme(TextTheme base) =>
       GoogleFonts.poppinsTextTheme(base);
 }

@@ -520,4 +520,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String mandaliHours(int hours) {
     return '$hours hours';
   }
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get settingsReading => 'Reading';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsMore => 'More';
+
+  @override
+  String get settingsPreview => 'Preview';
+
+  @override
+  String get settingsThemeHelp => 'Light, dark, or follow the phone';
+
+  @override
+  String get settingsLanguageHelp => 'The language of the app';
+
+  @override
+  String get settingsFontHelp => 'How large the bhajan lyrics appear';
+
+  @override
+  String get settingsSources => 'Sources and credits';
+
+  @override
+  String get settingsSourcesBody =>
+      'Some shlok and stotra come from Wikisource under CC BY-SA 4.0. Every bhajan page names where its text came from.';
+
+  @override
+  String get settingsSignedOutHint =>
+      'Sign in to keep your bookmarks and find them on another phone';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get settingsAnonHint =>
+      'You are in a mandali but have no account. If you lose this phone or remove the app, your place in the line and any representative rights cannot be recovered. Add an account to keep them.';
+
+  @override
+  String get settingsLinkAccount => 'Add an account';
+
+  @override
+  String get settingsLinked => 'Account added — your mandali is unchanged';
+
+  @override
+  String get settingsSwitched =>
+      'That Google account already existed, so the old identity could not be kept. You will need to join your mandali again.';
 }

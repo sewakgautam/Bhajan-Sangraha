@@ -61,7 +61,7 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
 
   void _setFontSize(double size) {
     _fontSizeNotifier.value = size;
-    PrefsService.instance.setFontSize(size, uid: AuthService.instance.currentUser?.uid);
+    PrefsService.instance.setFontSize(size, uid: AuthService.instance.accountUid);
   }
 
   void _setViewMode(ViewMode mode) {
@@ -72,8 +72,10 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
   /// Bookmarking requires sign-in. Returns the signed-in uid, signing the
   /// user in first if needed; null if they cancelled or sign-in failed.
   Future<String?> _ensureSignedInUid() async {
-    final existing = AuthService.instance.currentUser;
-    if (existing != null) return existing.uid;
+    // accountUid, not currentUser: the anonymous identity the mandali
+    // feature creates is not an account anyone can sign back into.
+    final existing = AuthService.instance.accountUid;
+    if (existing != null) return existing;
 
     try {
       final user = await AuthService.instance.signInWithGoogle();
@@ -106,7 +108,7 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
     final bhajan = widget.bhajans[_currentIndex];
     final devanagariTextTheme =
         AppTheme.devanagariTextTheme(Theme.of(context).textTheme);
-    final signedInUid = AuthService.instance.currentUser?.uid;
+    final signedInUid = AuthService.instance.accountUid;
 
     final isBookmarked = signedInUid != null &&
         BookmarkService.instance.isBookmarked(bhajan.id, uid: signedInUid);

@@ -55,6 +55,25 @@ class AppDates {
     return b.toString();
   }
 
+  /// Formats a BS date, with the digits in the script of the locale.
+  ///
+  /// The mapping is belt and braces: NepaliDateFormat already emits
+  /// Devanagari digits under Language.nepali, and _toNeDigits is a no-op on
+  /// those. It is here so the output does not depend on that library's
+  /// global state.
+  ///
+  /// Note that on screen these currently LOOK like Western figures. Poppins
+  /// maps U+0966-096F to its own glyphs and draws them as Western digits,
+  /// so the app renders "मंसिर 15, 2083" however the string is encoded.
+  /// Verified by rendering the same codepoints in Poppins and in Noto Sans
+  /// Devanagari side by side on a device. Changing that is a typography
+  /// decision, not a formatting one -- see the note in app_theme.dart.
+  static String _bs(String pattern, DateTime dt, Locale locale) {
+    _applyScript(locale);
+    final out = NepaliDateFormat(pattern).format(_bsDate(dt));
+    return _isNe(locale) ? _toNeDigits(out) : out;
+  }
+
   // intl ships no date symbols for 'ne', so the Gregorian month and weekday
   // names are supplied here. Without them a Nepali reader on the AD setting
   // got "December १, २०२६" — Nepali digits inside an English month.
@@ -100,8 +119,7 @@ class AppDates {
   /// "मंसिर १५, २०८३" / "Mangsir 15, 2083" / "December 1, 2026".
   static String date(DateTime dt, Locale locale) {
     if (_isBs) {
-      _applyScript(locale);
-      return NepaliDateFormat('MMMM d, y').format(_bsDate(dt));
+      return _bs('MMMM d, y', dt, locale);
     }
     if (_isNe(locale)) {
       return '${_neMonth(dt)} ${_toNeDigits('${dt.day}, ${dt.year}')}';
@@ -112,8 +130,7 @@ class AppDates {
   /// With the weekday, for a banner with room: "मंगलबार, मंसिर १५, २०८३".
   static String dateWithWeekday(DateTime dt, Locale locale) {
     if (_isBs) {
-      _applyScript(locale);
-      return NepaliDateFormat('EEE, MMMM d, y').format(_bsDate(dt));
+      return _bs('EEE, MMMM d, y', dt, locale);
     }
     if (_isNe(locale)) {
       return '${_neWeekday(dt)}, ${_neMonth(dt)} '
@@ -125,8 +142,7 @@ class AppDates {
   /// Short form for a list row: "मंगलबार, मंसिर १५" / "Tue, Dec 1".
   static String shortDate(DateTime dt, Locale locale) {
     if (_isBs) {
-      _applyScript(locale);
-      return NepaliDateFormat('EEE, MMMM d').format(_bsDate(dt));
+      return _bs('EEE, MMMM d', dt, locale);
     }
     if (_isNe(locale)) {
       return '${_neWeekday(dt)}, ${_neMonth(dt)} ${_toNeDigits('${dt.day}')}';
@@ -156,8 +172,7 @@ class AppDates {
   /// The year on its own, for a section heading.
   static String year(DateTime dt, Locale locale) {
     if (_isBs) {
-      _applyScript(locale);
-      return NepaliDateFormat('y').format(_bsDate(dt));
+      return _bs('y', dt, locale);
     }
     return _isNe(locale)
         ? _toNeDigits('${dt.year}')

@@ -120,6 +120,39 @@ void main() {
     );
   });
 
+  test('a Nepali date never contains an ASCII digit', () async {
+    // The unit tests asserted the exact Devanagari string and passed, while
+    // the running app showed "मंसिर 15, 2083" from the same call: whether
+    // NepaliDateFormat converts digits depends on library global state. This
+    // asserts the property rather than one formatting of it, so it holds
+    // however that library behaves.
+    final ascii = RegExp(r'[0-9]');
+    for (final cal in CalendarSystem.values) {
+      await CalendarController.instance.setSystem(cal);
+      for (final dt in [
+        DateTime(2026, 12, 1, 19, 0),
+        DateTime(2026, 4, 14, 6, 5),
+        DateTime(2027, 1, 1, 0, 30),
+      ]) {
+        for (final s in [
+          AppDates.date(dt, ne),
+          AppDates.dateWithWeekday(dt, ne),
+          AppDates.shortDate(dt, ne),
+          AppDates.time(dt, ne),
+          AppDates.dateAndTime(dt, ne),
+          AppDates.year(dt, ne),
+          AppDates.number(42, ne),
+        ]) {
+          expect(
+            ascii.hasMatch(s),
+            isFalse,
+            reason: '\'$s\' has Latin digits in the Nepali locale ($cal)',
+          );
+        }
+      }
+    }
+  });
+
   test('the calendar label names the system in the right script', () async {
     await useBs();
     expect(AppDates.calendarLabel(ne), 'वि.सं.');

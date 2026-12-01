@@ -521,4 +521,58 @@ class AppLocalizationsNe extends AppLocalizations {
   String mandaliHours(int hours) {
     return '$hours घण्टा';
   }
+
+  @override
+  String get settingsAccount => 'खाता';
+
+  @override
+  String get settingsReading => 'पढाई';
+
+  @override
+  String get settingsAppearance => 'देखावट';
+
+  @override
+  String get settingsMore => 'अन्य';
+
+  @override
+  String get settingsPreview => 'नमूना';
+
+  @override
+  String get settingsThemeHelp => 'उज्यालो, अँध्यारो, वा फोनको सेटिङ अनुसार';
+
+  @override
+  String get settingsLanguageHelp => 'एपको भाषा';
+
+  @override
+  String get settingsFontHelp => 'भजनको बोल कति ठूलो देखिने';
+
+  @override
+  String get settingsSources => 'स्रोत र श्रेय';
+
+  @override
+  String get settingsSourcesBody =>
+      'केही श्लोक र स्तोत्र विकिस्रोतबाट लिइएका छन्, CC BY-SA 4.0 अनुसार। प्रत्येक भजनको पृष्ठमा त्यसको स्रोत लेखिएको छ।';
+
+  @override
+  String get settingsSignedOutHint =>
+      'भजन सुरक्षित गर्न र अरू फोनमा पनि पाउन खाता जोड्नुहोस्';
+
+  @override
+  String settingsVersion(String version) {
+    return 'संस्करण $version';
+  }
+
+  @override
+  String get settingsAnonHint =>
+      'तपाईं मण्डलीमा जोडिनुभएको छ तर खाता छैन। फोन हराए वा एप हटाए मण्डलीको पालो र प्रतिनिधिको अधिकार फिर्ता आउँदैन — खाता जोड्नुहोस्।';
+
+  @override
+  String get settingsLinkAccount => 'खाता जोड्नुहोस्';
+
+  @override
+  String get settingsLinked => 'खाता जोडियो — मण्डली उस्तै रह्यो';
+
+  @override
+  String get settingsSwitched =>
+      'यो Google खाता अर्कै हो, त्यसैले पुरानो पहिचान रहेन। मण्डलीमा फेरि जोडिनुपर्छ।';
 }

@@ -56,7 +56,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final uid = AuthService.instance.currentUser?.uid;
+    final uid = AuthService.instance.accountUid;
     final devanagariTextTheme = AppTheme.devanagariTextTheme(
       Theme.of(context).textTheme,
     );

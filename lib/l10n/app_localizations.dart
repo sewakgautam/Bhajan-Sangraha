@@ -1021,6 +1021,102 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'{hours} घण्टा'**
   String mandaliHours(int hours);
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'खाता'**
+  String get settingsAccount;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'पढाई'**
+  String get settingsReading;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'देखावट'**
+  String get settingsAppearance;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'अन्य'**
+  String get settingsMore;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'नमूना'**
+  String get settingsPreview;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'उज्यालो, अँध्यारो, वा फोनको सेटिङ अनुसार'**
+  String get settingsThemeHelp;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'एपको भाषा'**
+  String get settingsLanguageHelp;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'भजनको बोल कति ठूलो देखिने'**
+  String get settingsFontHelp;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'स्रोत र श्रेय'**
+  String get settingsSources;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'केही श्लोक र स्तोत्र विकिस्रोतबाट लिइएका छन्, CC BY-SA 4.0 अनुसार। प्रत्येक भजनको पृष्ठमा त्यसको स्रोत लेखिएको छ।'**
+  String get settingsSourcesBody;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'भजन सुरक्षित गर्न र अरू फोनमा पनि पाउन खाता जोड्नुहोस्'**
+  String get settingsSignedOutHint;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'संस्करण {version}'**
+  String settingsVersion(String version);
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईं मण्डलीमा जोडिनुभएको छ तर खाता छैन। फोन हराए वा एप हटाए मण्डलीको पालो र प्रतिनिधिको अधिकार फिर्ता आउँदैन — खाता जोड्नुहोस्।'**
+  String get settingsAnonHint;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'खाता जोड्नुहोस्'**
+  String get settingsLinkAccount;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'खाता जोडियो — मण्डली उस्तै रह्यो'**
+  String get settingsLinked;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'यो Google खाता अर्कै हो, त्यसैले पुरानो पहिचान रहेन। मण्डलीमा फेरि जोडिनुपर्छ।'**
+  String get settingsSwitched;
 }
 
 class _AppLocalizationsDelegate

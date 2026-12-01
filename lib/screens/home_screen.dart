@@ -99,8 +99,10 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Bookmarking requires sign-in. Returns the signed-in uid, signing the
   /// user in first if needed; null if they cancelled or sign-in failed.
   Future<String?> _ensureSignedInUid() async {
-    final existing = AuthService.instance.currentUser;
-    if (existing != null) return existing.uid;
+    // hasAccount, not currentUser: an anonymous mandali identity is not an
+    // account anyone can sign back into.
+    final existing = AuthService.instance.accountUid;
+    if (existing != null) return existing;
 
     try {
       final user = await AuthService.instance.signInWithGoogle();
@@ -178,7 +180,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onTap: () =>
                 setState(() => _selectedCategoryId = _greeting.categoryId),
           ),
-          if (AuthService.instance.currentUser == null)
+          if (!AuthService.instance.hasAccount)
             SignInBanner(
               onSignIn: () async {
                 await _ensureSignedInUid();
@@ -223,8 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         }
                         final bhajanIndex = index - adsBeforeThisRow;
                         final bhajan = bhajans[bhajanIndex];
-                        final signedInUid =
-                            AuthService.instance.currentUser?.uid;
+                        final signedInUid = AuthService.instance.accountUid;
                         return BhajanCard(
                           bhajan: bhajan,
                           categoryLabel: _categoryLabel(
