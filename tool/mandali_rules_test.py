@@ -4,10 +4,25 @@ Two anonymous identities, A (creates the group) and B (joins it). Every
 attack B should not be able to perform is attempted for real against the
 deployed rules. Everything created is deleted at the end.
 """
-import json, urllib.request, urllib.error, random, string, sys
+import json, os, urllib.request, urllib.error, random, sys
 
-KEY = 'AIzaSyDEuJFlIBUHXAjtx-11Iq2KWFZSsinDn94'
-PROJ = 'bhajan-sangraha-pahadilabs'
+# Read from the environment rather than hardcoding it.
+#
+# A Firebase Android/Web API key is public by design — this same value is in
+# android/app/google-services.json and lib/firebase_options.dart, and ships
+# inside the APK — so this is not protecting a secret. It is here because a
+# third literal copy trips secret scanners, and an alert that is always a
+# false positive is an alert nobody reads.
+#
+#   FIREBASE_WEB_API_KEY=... python3 tool/mandali_rules_test.py
+KEY = os.environ.get('FIREBASE_WEB_API_KEY', '')
+PROJ = os.environ.get('FIREBASE_PROJECT_ID', 'bhajan-sangraha-pahadilabs')
+
+if not KEY:
+    sys.exit(
+        'Set FIREBASE_WEB_API_KEY first. The value is the apiKey in\n'
+        'android/app/google-services.json or lib/firebase_options.dart.'
+    )
 BASE = f'https://firestore.googleapis.com/v1/projects/{PROJ}/databases/(default)/documents'
 
 def anon():
