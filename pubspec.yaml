@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+14
+version: 1.0.0+15
 
 environment:
   sdk: ^3.12.0
@@ -33,6 +33,16 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: ^0.20.2
+
+  # Bikram Sambat. The BS calendar's month lengths vary year to year and are
+  # table data, not a formula, so this is a package rather than something
+  # hand-rolled -- a wrong table means wrong kirtan dates.
+  #
+  # Pinned to the 3.x / 7.x line on purpose: nepali_utils 4.0.0 needs Dart
+  # ^3.13.0 and nepali_date_picker 8+ needs Flutter >=3.47, while this
+  # project is on Flutter 3.44 / Dart 3.12.
+  nepali_utils: ^3.0.8
+  nepali_date_picker: ^7.0.1
   firebase_core: ^3.6.0
   cloud_firestore: ^5.4.4
   hive: ^2.2.3

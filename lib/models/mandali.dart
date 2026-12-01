@@ -61,6 +61,40 @@ class Mandali {
       suspendReason: d['suspendReason'] as String?,
     );
   }
+
+  /// Round-trips through the Hive cache.
+  ///
+  /// Plain JSON-able maps rather than a generated Hive adapter: the mandali
+  /// models change shape far more often than Bhajan does, and a new typeId
+  /// that later disagrees with what is on disk takes the whole box down with
+  /// it. Maps degrade to defaults instead.
+  factory Mandali.fromMap(Map map) {
+    final d = Map<String, dynamic>.from(map);
+    final until = d['suspendedUntil'];
+    return Mandali(
+      id: (d['id'] as String?) ?? '',
+      name: (d['name'] as String?) ?? '',
+      createdBy: (d['createdBy'] as String?) ?? '',
+      admins: List<String>.from(d['admins'] as List? ?? const []),
+      mode: MandaliMode.parse(d['mode'] as String?),
+      memberCount: (d['memberCount'] as num?)?.toInt() ?? 0,
+      suspendedUntil: until is int
+          ? DateTime.fromMillisecondsSinceEpoch(until)
+          : null,
+      suspendReason: d['suspendReason'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'createdBy': createdBy,
+    'admins': admins,
+    'mode': mode.wire,
+    'memberCount': memberCount,
+    'suspendedUntil': suspendedUntil?.millisecondsSinceEpoch,
+    'suspendReason': suspendReason,
+  };
 }
 
 /// One person in the mandali.
@@ -84,10 +118,9 @@ class MandaliMember {
 
   /// What to call this person's venue in a card: their own label if they gave
   /// one, otherwise "<name> को घर".
-  String get venue =>
-      (houseLabel != null && houseLabel!.trim().isNotEmpty)
-          ? houseLabel!.trim()
-          : '$name को घर';
+  String get venue => (houseLabel != null && houseLabel!.trim().isNotEmpty)
+      ? houseLabel!.trim()
+      : '$name को घर';
 
   factory MandaliMember.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const {};
@@ -99,6 +132,25 @@ class MandaliMember {
       houseLabel: d['houseLabel'] as String?,
     );
   }
+
+  factory MandaliMember.fromMap(Map map) {
+    final d = Map<String, dynamic>.from(map);
+    return MandaliMember(
+      uid: (d['uid'] as String?) ?? '',
+      name: (d['name'] as String?) ?? '',
+      position: (d['position'] as num?)?.toInt(),
+      isAdmin: (d['isAdmin'] as bool?) ?? false,
+      houseLabel: d['houseLabel'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+    'uid': uid,
+    'name': name,
+    'position': position,
+    'isAdmin': isAdmin,
+    'houseLabel': houseLabel,
+  };
 }
 
 enum SessionStatus {
@@ -107,10 +159,10 @@ enum SessionStatus {
   done;
 
   static SessionStatus parse(String? v) => switch (v) {
-        'ongoing' => SessionStatus.ongoing,
-        'done' => SessionStatus.done,
-        _ => SessionStatus.upcoming,
-      };
+    'ongoing' => SessionStatus.ongoing,
+    'done' => SessionStatus.done,
+    _ => SessionStatus.upcoming,
+  };
 
   String get wire => name;
 }
@@ -172,4 +224,30 @@ class MandaliSession {
       durationMinutes: (d['durationMinutes'] as num?)?.toInt() ?? 120,
     );
   }
+
+  factory MandaliSession.fromMap(Map map) {
+    final d = Map<String, dynamic>.from(map);
+    final at = d['scheduledAt'];
+    return MandaliSession(
+      id: (d['id'] as String?) ?? '',
+      scheduledAt: at is int ? DateTime.fromMillisecondsSinceEpoch(at) : null,
+      venueLabel: (d['venueLabel'] as String?) ?? '',
+      status: SessionStatus.parse(d['status'] as String?),
+      isMandir: (d['isMandir'] as bool?) ?? false,
+      hostUid: d['hostUid'] as String?,
+      note: d['note'] as String?,
+      durationMinutes: (d['durationMinutes'] as num?)?.toInt() ?? 120,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'scheduledAt': scheduledAt?.millisecondsSinceEpoch,
+    'venueLabel': venueLabel,
+    'status': status.wire,
+    'isMandir': isMandir,
+    'hostUid': hostUid,
+    'note': note,
+    'durationMinutes': durationMinutes,
+  };
 }

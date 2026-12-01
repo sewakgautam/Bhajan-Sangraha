@@ -58,6 +58,27 @@
   "themeSystem": "प्रणाली",
   "about": "हाम्रो बारेमा",
   "language": "भाषा",
+  "calendar": "पात्रो",
+  "@calendar": {
+    "description": "Settings"
+  },
+  "calendarBs": "विक्रम सम्बत्",
+  "@calendarBs": {
+    "description": "Settings"
+  },
+  "calendarAd": "ईसवी सन्",
+  "@calendarAd": {
+    "description": "Settings"
+  },
+  "calendarExample": "उदाहरण: {date}",
+  "@calendarExample": {
+    "description": "Settings",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "syncFailedMessage": "भजनहरू लोड गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच्नुहोस्।",
   "retry": "फेरि प्रयास गर्नुहोस्",
   "festivalGreeting": "{festivalName} को शुभकामना!",
@@ -150,6 +171,22 @@
     "description": "Mandali feature"
   },
   "@mandaliJoin": {
+    "description": "Mandali feature"
+  },
+  "mandaliChecking": "मण्डली खोजिँदै…",
+  "@mandaliChecking": {
+    "description": "Mandali feature"
+  },
+  "mandaliJoining": "जोडिँदै…",
+  "@mandaliJoining": {
+    "description": "Mandali feature"
+  },
+  "mandaliJoinFailed": "जोडिन सकिएन, फेरि प्रयास गर्नुहोस्",
+  "@mandaliJoinFailed": {
+    "description": "Mandali feature"
+  },
+  "mandaliOffline": "अहिले इन्टरनेट छैन — पहिले सुरक्षित गरिएको देखाइँदै",
+  "@mandaliOffline": {
     "description": "Mandali feature"
   },
   "@mandaliJoinCode": {

@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 
 import '../models/mandali.dart';
+import 'mandali_cache.dart';
 import 'mandali_changes.dart';
 import 'mandali_reminder_service.dart';
 
@@ -54,49 +55,164 @@ class MandaliService {
   }
 
   // ------------------------------------------------------------ reading
+  //
+  // Every read here is cache-first: the Hive copy is emitted on the first
+  // frame, then Firestore's own stream takes over and writes through. The
+  // screens therefore draw the real programme immediately instead of a
+  // spinner, and keep working with no connection at all.
 
-  Stream<Mandali?> watch(String id) =>
-      _col.doc(id).snapshots().map((d) => d.exists ? Mandali.fromDoc(d) : null);
+  /// Emits [cached] at once if there is one, then everything [live] produces,
+  /// saving each as it arrives.
+  ///
+  /// A failing live stream does not clear the screen. Offline, or when the
+  /// rules refuse a read, the cached copy is the best thing available and
+  /// throwing away a correct timetable to show an error helps nobody.
+  static Stream<T> _cacheFirst<T>(
+    T? cached,
+    Stream<T> live,
+    Future<void> Function(T) save,
+  ) async* {
+    if (cached != null) yield cached;
+    await for (final value in live.handleError((_) {})) {
+      await save(value);
+      yield value;
+    }
+  }
 
-  Future<Mandali?> fetch(String id) async {
-    final d = await _col.doc(id).get();
-    return d.exists ? Mandali.fromDoc(d) : null;
+  Stream<Mandali?> watch(String id) => _cacheFirst<Mandali?>(
+    MandaliCache.instance.mandali(id),
+    _col.doc(id).snapshots().map((d) => d.exists ? Mandali.fromDoc(d) : null),
+    (m) async {
+      if (m != null) await MandaliCache.instance.saveMandali(m);
+    },
+  );
+
+  /// One mandali, preferring the network but falling back to the cache.
+  ///
+  /// [cacheOnly] skips the network entirely, for callers that must not block
+  /// — the join flow uses it to hand the next screen something to draw.
+  Future<Mandali?> fetch(String id, {bool cacheOnly = false}) async =>
+      (await fetchTracked(id, cacheOnly: cacheOnly)).mandali;
+
+  /// As [fetch], but says whether the answer came off the disk.
+  ///
+  /// The caller cannot otherwise tell: a cache fallback returns a perfectly
+  /// good Mandali, so a screen checking only for nulls concludes everything
+  /// is current and never tells the user they are looking at saved data.
+  Future<({Mandali? mandali, bool fromCache})> fetchTracked(
+    String id, {
+    bool cacheOnly = false,
+  }) async {
+    if (cacheOnly) {
+      return (mandali: MandaliCache.instance.mandali(id), fromCache: true);
+    }
+    try {
+      final d = await _col.doc(id).get();
+      if (!d.exists) return (mandali: null, fromCache: false);
+      final m = Mandali.fromDoc(d);
+      await MandaliCache.instance.saveMandali(m);
+      return (mandali: m, fromCache: false);
+    } catch (_) {
+      return (mandali: MandaliCache.instance.mandali(id), fromCache: true);
+    }
   }
 
   /// Members in rotation order. Firestore cannot order by a field some docs
   /// lack, so ordering happens here: anyone without a position (random mode,
   /// or a new joiner the admin has not placed yet) sorts to the end by name.
-  Stream<List<MandaliMember>> watchMembers(String id) =>
+  static int _byRotation(MandaliMember a, MandaliMember b) {
+    final ap = a.position, bp = b.position;
+    if (ap != null && bp != null) return ap.compareTo(bp);
+    if (ap != null) return -1;
+    if (bp != null) return 1;
+    return a.name.compareTo(b.name);
+  }
+
+  Stream<List<MandaliMember>> watchMembers(String id) {
+    final cached = MandaliCache.instance.members(id);
+    if (cached != null) cached.sort(_byRotation);
+    return _cacheFirst<List<MandaliMember>>(
+      cached,
       _col.doc(id).collection('members').snapshots().map((s) {
         final list = s.docs.map(MandaliMember.fromDoc).toList();
-        list.sort((a, b) {
-          final ap = a.position, bp = b.position;
-          if (ap != null && bp != null) return ap.compareTo(bp);
-          if (ap != null) return -1;
-          if (bp != null) return 1;
-          return a.name.compareTo(b.name);
-        });
+        list.sort(_byRotation);
         return list;
-      });
+      }),
+      (list) => MandaliCache.instance.saveMembers(id, list),
+    );
+  }
 
   Stream<List<MandaliSession>> watchSessions(String id, {int limit = 20}) =>
-      _col
+      _cacheFirst<List<MandaliSession>>(
+        MandaliCache.instance.sessions(id),
+        _col
+            .doc(id)
+            .collection('sessions')
+            .orderBy('scheduledAt')
+            .limit(limit)
+            .snapshots()
+            .map((s) => s.docs.map(MandaliSession.fromDoc).toList()),
+        (list) => MandaliCache.instance.saveSessions(id, list),
+      );
+
+  /// Sessions once, from the server.
+  ///
+  /// Not `watchSessions(id).first`: that stream is cache-first, so `.first`
+  /// hands back the copy already on disk. The reminder sync needs what the
+  /// representative actually changed, or it reschedules against stale data
+  /// and announces nothing — which is exactly what it exists to do.
+  Future<List<MandaliSession>> fetchSessions(
+    String id, {
+    int limit = 30,
+  }) async {
+    try {
+      final snap = await _col
           .doc(id)
           .collection('sessions')
           .orderBy('scheduledAt')
           .limit(limit)
-          .snapshots()
-          .map((s) => s.docs.map(MandaliSession.fromDoc).toList());
+          .get();
+      final list = snap.docs.map(MandaliSession.fromDoc).toList();
+      await MandaliCache.instance.saveSessions(id, list);
+      return list;
+    } catch (_) {
+      return MandaliCache.instance.sessions(id) ?? const [];
+    }
+  }
+
+  /// Members once, from the server, for the same reason as [fetchSessions].
+  Future<List<MandaliMember>> fetchMembers(String id) async {
+    try {
+      final snap = await _col.doc(id).collection('members').get();
+      final list = snap.docs.map(MandaliMember.fromDoc).toList()
+        ..sort(_byRotation);
+      await MandaliCache.instance.saveMembers(id, list);
+      return list;
+    } catch (_) {
+      final cached =
+          MandaliCache.instance.members(id) ?? const <MandaliMember>[];
+      return [...cached]..sort(_byRotation);
+    }
+  }
 
   /// The mandalis this device belongs to, remembered locally by the caller.
-  Future<List<Mandali>> fetchMany(Iterable<String> ids) async {
-    final out = <Mandali>[];
-    for (final id in ids) {
-      final m = await fetch(id);
-      if (m != null) out.add(m);
-    }
+  ///
+  /// Fetched in parallel, not one after another: this used to await each
+  /// group in turn, so three mandalis meant three round trips back to back
+  /// before the list appeared.
+  Future<({List<Mandali> mandalis, bool anyFromCache})> fetchMany(
+    Iterable<String> ids,
+  ) async {
+    final results = await Future.wait(ids.map((id) => fetchTracked(id)));
+    final out = [
+      for (final r in results)
+        if (r.mandali != null) r.mandali!,
+    ];
     out.sort((a, b) => a.name.compareTo(b.name));
-    return out;
+    return (
+      mandalis: out,
+      anyFromCache: results.any((r) => r.fromCache && r.mandali != null),
+    );
   }
 
   // ------------------------------------------------------------ writing
@@ -147,6 +263,27 @@ class MandaliService {
       'position': 1,
       'joinedAt': FieldValue.serverTimestamp(),
     });
+
+    // Seed the cache so the screen that opens next renders immediately
+    // rather than waiting for the first snapshot to come back.
+    await MandaliCache.instance.saveMandali(
+      Mandali(
+        id: id,
+        name: name.trim(),
+        createdBy: me,
+        admins: [me],
+        mode: mode,
+        memberCount: 1,
+      ),
+    );
+    await MandaliCache.instance.saveMembers(id, [
+      MandaliMember(
+        uid: me,
+        name: adminName.trim(),
+        position: 1,
+        isAdmin: true,
+      ),
+    ]);
     return id;
   }
 
@@ -175,6 +312,9 @@ class MandaliService {
       });
       await _col.doc(id).update({'memberCount': FieldValue.increment(1)});
     }
+    // Cached here, not left to the next screen's stream, so the mandali
+    // screen has something to draw on its very first frame.
+    await MandaliCache.instance.saveMandali(mandali);
     return mandali;
   }
 
@@ -185,6 +325,7 @@ class MandaliService {
     await _col.doc(id).update({'memberCount': FieldValue.increment(-1)});
     // Otherwise rejoining later would announce the whole programme as new.
     await MandaliChanges.instance.forget(id);
+    await MandaliCache.instance.forget(id);
   }
 
   /// Pauses the mandali until [until], with a reason everyone can see.
@@ -193,7 +334,11 @@ class MandaliService {
   /// running again on its own once the date passes, because the alternative
   /// — cancelling eight weeks of sessions and re-entering them afterwards —
   /// is work nobody will do at a time like that.
-  Future<void> suspend(String id, {required DateTime until, String? reason}) async {
+  Future<void> suspend(
+    String id, {
+    required DateTime until,
+    String? reason,
+  }) async {
     await _col.doc(id).update({
       'suspendedUntil': Timestamp.fromDate(until),
       'suspendReason': reason?.trim(),

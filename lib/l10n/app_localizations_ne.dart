@@ -148,6 +148,20 @@ class AppLocalizationsNe extends AppLocalizations {
   String get language => 'भाषा';
 
   @override
+  String get calendar => 'पात्रो';
+
+  @override
+  String get calendarBs => 'विक्रम सम्बत्';
+
+  @override
+  String get calendarAd => 'ईसवी सन्';
+
+  @override
+  String calendarExample(String date) {
+    return 'उदाहरण: $date';
+  }
+
+  @override
   String get syncFailedMessage =>
       'भजनहरू लोड गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच्नुहोस्।';
 
@@ -340,6 +354,19 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get mandaliTomorrow => 'भोलि';
+
+  @override
+  String get mandaliChecking => 'मण्डली खोजिँदै…';
+
+  @override
+  String get mandaliJoining => 'जोडिँदै…';
+
+  @override
+  String get mandaliJoinFailed => 'जोडिन सकिएन, फेरि प्रयास गर्नुहोस्';
+
+  @override
+  String get mandaliOffline =>
+      'अहिले इन्टरनेट छैन — पहिले सुरक्षित गरिएको देखाइँदै';
 
   @override
   String mandaliChangeNew(String venue) {

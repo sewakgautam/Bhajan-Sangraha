@@ -362,6 +362,30 @@ abstract class AppLocalizations {
   /// **'भाषा'**
   String get language;
 
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'पात्रो'**
+  String get calendar;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'विक्रम सम्बत्'**
+  String get calendarBs;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'ईसवी सन्'**
+  String get calendarAd;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'उदाहरण: {date}'**
+  String calendarExample(String date);
+
   /// No description provided for @syncFailedMessage.
   ///
   /// In ne, this message translates to:
@@ -733,6 +757,30 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'भोलि'**
   String get mandaliTomorrow;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली खोजिँदै…'**
+  String get mandaliChecking;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'जोडिँदै…'**
+  String get mandaliJoining;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'जोडिन सकिएन, फेरि प्रयास गर्नुहोस्'**
+  String get mandaliJoinFailed;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'अहिले इन्टरनेट छैन — पहिले सुरक्षित गरिएको देखाइँदै'**
+  String get mandaliOffline;
 
   /// Mandali notifications
   ///

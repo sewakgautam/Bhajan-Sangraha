@@ -147,6 +147,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get language => 'Language';
 
   @override
+  String get calendar => 'Calendar';
+
+  @override
+  String get calendarBs => 'Bikram Sambat';
+
+  @override
+  String get calendarAd => 'Gregorian';
+
+  @override
+  String calendarExample(String date) {
+    return 'For example: $date';
+  }
+
+  @override
   String get syncFailedMessage =>
       'Could not load bhajans. Check your connection.';
 
@@ -339,6 +353,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mandaliTomorrow => 'Tomorrow';
+
+  @override
+  String get mandaliChecking => 'Finding the mandali…';
+
+  @override
+  String get mandaliJoining => 'Joining…';
+
+  @override
+  String get mandaliJoinFailed => 'Could not join. Please try again.';
+
+  @override
+  String get mandaliOffline => 'No connection — showing what was saved earlier';
 
   @override
   String mandaliChangeNew(String venue) {

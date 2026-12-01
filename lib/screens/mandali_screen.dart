@@ -2,14 +2,21 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+
+import 'package:nepali_date_picker/nepali_date_picker.dart'
+    as picker
+    show showAdaptiveDatePicker;
+import 'package:nepali_utils/nepali_utils.dart' show Language, NepaliDateTime;
 
 import '../l10n/app_localizations.dart';
 import '../models/mandali.dart';
 import '../services/mandali_links.dart';
+import '../services/mandali_cache.dart';
+import '../services/prefs_service.dart';
 import '../services/mandali_service.dart';
 import '../services/my_mandalis.dart';
+import '../utils/app_dates.dart';
 
 /// The mandali itself.
 ///
@@ -25,11 +32,15 @@ class MandaliScreen extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final svc = MandaliService.instance;
 
+    // initialData, so a mandali already on disk is on screen in the first
+    // frame. The cache-first stream alone still yields on a microtask, which
+    // is one frame of spinner for data the device already had.
     return StreamBuilder<Mandali?>(
+      initialData: MandaliCache.instance.mandali(mandaliId),
       stream: svc.watch(mandaliId),
       builder: (context, ms) {
         final mandali = ms.data;
-        if (ms.connectionState == ConnectionState.waiting) {
+        if (mandali == null && ms.connectionState == ConnectionState.waiting) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
@@ -64,6 +75,7 @@ class MandaliScreen extends StatelessWidget {
                   if (v == 'leave') {
                     await svc.leave(mandali.id);
                     await MyMandalis.instance.remove(mandali.id);
+                    await MandaliCache.instance.forget(mandali.id);
                     if (context.mounted) Navigator.of(context).pop();
                   }
                 },
@@ -91,6 +103,7 @@ class MandaliScreen extends StatelessWidget {
                 )
               : null,
           body: StreamBuilder<List<MandaliSession>>(
+            initialData: MandaliCache.instance.sessions(mandali.id),
             stream: svc.watchSessions(mandali.id),
             builder: (context, ss) {
               final sessions = ss.data ?? const <MandaliSession>[];
@@ -104,6 +117,7 @@ class MandaliScreen extends StatelessWidget {
                   .toList();
 
               return StreamBuilder<List<MandaliMember>>(
+                initialData: MandaliCache.instance.members(mandali.id),
                 stream: svc.watchMembers(mandali.id),
                 builder: (context, mems) {
                   final members = mems.data ?? const <MandaliMember>[];
@@ -315,7 +329,9 @@ class MandaliScreen extends StatelessWidget {
               children: [
                 for (final d in [7, 13, 30, 45])
                   ActionChip(
-                    label: Text('$d'),
+                    label: Text(
+                      AppDates.number(d, Localizations.localeOf(ctx)),
+                    ),
                     onPressed: () => Navigator.of(ctx).pop(d),
                   ),
               ],
@@ -343,18 +359,32 @@ class MandaliScreen extends StatelessWidget {
 
   Future<void> _addSession(BuildContext context, Mandali mandali) async {
     final l10n = AppLocalizations.of(context)!;
-    final members = await MandaliService.instance
-        .watchMembers(mandali.id)
-        .first;
+    // Fresh, not cache-first: this builds the rotation that gets written
+    // back, so it has to reflect the line as it stands now.
+    final members = await MandaliService.instance.fetchMembers(mandali.id);
     if (!context.mounted) return;
 
     final now = DateTime.now();
-    final date = await showDatePicker(
-      context: context,
-      initialDate: now,
-      firstDate: now.subtract(const Duration(days: 1)),
-      lastDate: now.add(const Duration(days: 365)),
-    );
+    // A Bikram Sambat picker when the user is on BS. Picking "December 8"
+    // to mean "मंसिर २२" is the translation this setting exists to remove,
+    // and it is worse in the picker than anywhere else — that is where the
+    // mistake becomes a wrong kirtan date for the whole mandali.
+    final date = CalendarController.instance.isBs
+        ? (await picker.showAdaptiveDatePicker(
+            context: context,
+            initialDate: NepaliDateTime.now(),
+            firstDate: NepaliDateTime.now().subtract(const Duration(days: 1)),
+            lastDate: NepaliDateTime.now().add(const Duration(days: 365)),
+            language: Localizations.localeOf(context).languageCode == 'ne'
+                ? Language.nepali
+                : Language.english,
+          ))?.toDateTime()
+        : await showDatePicker(
+            context: context,
+            initialDate: now,
+            firstDate: now.subtract(const Duration(days: 1)),
+            lastDate: now.add(const Duration(days: 365)),
+          );
     if (date == null || !context.mounted) return;
 
     // The time matters now: it is what decides when the kirtan is announced
@@ -491,7 +521,12 @@ class _PausedBanner extends StatelessWidget {
           if (until != null) ...[
             const SizedBox(height: 6),
             Text(
-              l10n.mandaliSuspendedUntil(DateFormat.yMMMEd().format(until)),
+              l10n.mandaliSuspendedUntil(
+                AppDates.dateWithWeekday(
+                  until,
+                  Localizations.localeOf(context),
+                ),
+              ),
               style: theme.textTheme.titleMedium?.copyWith(
                 color: scheme.onErrorContainer.withValues(alpha: 0.85),
               ),
@@ -618,10 +653,11 @@ class _StatusCard extends StatelessWidget {
     final d = DateTime(dt.year, dt.month, dt.day);
     final today = DateTime(now.year, now.month, now.day);
     final diff = d.difference(today).inDays;
-    final time = DateFormat.jm().format(dt);
+    final locale = Localizations.localeOf(context);
+    final time = AppDates.time(dt, locale);
     if (diff == 0) return '${l10n.mandaliToday} · $time';
     if (diff == 1) return '${l10n.mandaliTomorrow} · $time';
-    return '${DateFormat.MMMEd().format(dt)} · $time';
+    return AppDates.dateAndTime(dt, locale);
   }
 }
 

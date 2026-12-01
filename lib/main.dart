@@ -105,7 +105,8 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     // necessary — total splash time is max(init time, 2s), not init time + 2s.
     final minSplashDuration = Future<void>.delayed(const Duration(seconds: 2));
 
-    // ThemeController and LocaleController read Hive synchronously the
+    // ThemeController, LocaleController and CalendarController read Hive
+    // synchronously the
     // instant BhajanSangrahaApp first builds (see below), so Hive must be
     // ready before anything else runs — kept outside the try block below so
     // an unrelated failure there (flaky network on the update check or
@@ -185,7 +186,8 @@ class _AppBootstrapState extends State<_AppBootstrap> {
 
   @override
   Widget build(BuildContext context) {
-    // Must not touch ThemeController/LocaleController before Hive is ready —
+    // Must not touch the Theme/Locale/Calendar controllers before Hive is
+    // ready —
     // they read from it synchronously on first access — so this stays a
     // plain, self-contained MaterialApp until _ready flips.
     if (!_ready) {
@@ -223,6 +225,9 @@ class BhajanSangrahaApp extends StatelessWidget {
       animation: Listenable.merge([
         ThemeController.instance,
         LocaleController.instance,
+        // Switching calendar has to redraw every date already on screen,
+        // not just the ones on screens built after the change.
+        CalendarController.instance,
       ]),
       builder: (context, _) {
         return MaterialApp(

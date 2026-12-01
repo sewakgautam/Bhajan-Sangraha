@@ -153,9 +153,12 @@ class MandaliReminderService {
       // again by themselves once the pause expires.
       if (mandali.isSuspended) continue;
 
-      final sessions = await MandaliService.instance
-          .watchSessions(id, limit: 30)
-          .first;
+      // Straight from the server: watchSessions is cache-first, and `.first`
+      // on it would reschedule reminders against the copy already on disk.
+      final sessions = await MandaliService.instance.fetchSessions(
+        id,
+        limit: 30,
+      );
 
       // Anything the representative altered since this device last looked is
       // worth telling the user about now, not only when the kirtan nears.
