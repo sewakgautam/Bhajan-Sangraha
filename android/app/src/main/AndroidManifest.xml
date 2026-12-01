@@ -2,6 +2,10 @@
     <!-- Required on Android 13+ (API 33) for the app to show FCM notifications;
          FirebaseMessaging.requestPermission() triggers the runtime prompt. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Android drops scheduled alarms on reboot. This lets
+         flutter_local_notifications' boot receiver put the kirtan reminders
+         back, so a phone restarted on Saturday still buzzes on Sunday. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Required by AdMob (google_mobile_ads). Without it the advertising ID
          is zeroed out on-device, breaking ad targeting/measurement — Play
          Console flags this explicitly since the Play Services Ads SDK no
@@ -49,6 +53,23 @@
                       android:pathPrefix="/m/"/>
             </intent-filter>
         </activity>
+        <!-- Fires a scheduled kirtan reminder when its time arrives. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
+            android:exported="false"/>
+        <!-- Re-registers the pending reminders after a reboot or an app
+             update, both of which clear Android's alarm table. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

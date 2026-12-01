@@ -19,6 +19,8 @@ import 'screens/mandali_scan_screen.dart';
 import 'screens/mandali_screen.dart';
 import 'services/deep_link_service.dart';
 import 'services/my_mandalis.dart';
+import 'services/mandali_background.dart';
+import 'services/mandali_reminder_service.dart';
 import 'screens/settings_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/ad_service.dart';
@@ -48,19 +50,22 @@ void main() {
   // as the very first line of main()) trips Flutter's "Zone mismatch"
   // assertion, since the binding then belongs to the root zone while runApp
   // runs in this one.
-  runZonedGuarded(() {
-    final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
-    // Keeps the OS splash up past Flutter's first frame so there's no blank
-    // flash before our own splash below takes over.
-    FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
-    runApp(const _AppBootstrap());
-  }, (error, stack) {
-    if (Firebase.apps.isNotEmpty) {
-      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-    } else {
-      debugPrint('Uncaught error before Firebase init: $error\n$stack');
-    }
-  });
+  runZonedGuarded(
+    () {
+      final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+      // Keeps the OS splash up past Flutter's first frame so there's no blank
+      // flash before our own splash below takes over.
+      FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
+      runApp(const _AppBootstrap());
+    },
+    (error, stack) {
+      if (Firebase.apps.isNotEmpty) {
+        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      } else {
+        debugPrint('Uncaught error before Firebase init: $error\n$stack');
+      }
+    },
+  );
 }
 
 /// Renders our exact splash.jpg as Flutter's first frame, then swaps to the
@@ -85,7 +90,9 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     super.initState();
     // Our splash below is now Flutter's first frame — hand off from the OS
     // splash to it immediately rather than waiting on init.
-    WidgetsBinding.instance.addPostFrameCallback((_) => FlutterNativeSplash.remove());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => FlutterNativeSplash.remove(),
+    );
     // Devotees read lyrics or watch an aarti video for minutes without
     // touching the screen — keep the display on for as long as the app is
     // in the foreground instead of letting the OS dim/lock it.
@@ -108,11 +115,14 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     await HiveService.instance.migrateBookmarksIfNeeded();
 
     try {
-      await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
       // Routes framework errors (widget build/layout/paint) to Crashlytics
       // as fatal from here on. Must come after Firebase init since
       // Crashlytics needs a live app to report through.
-      FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+      FlutterError.onError =
+          FirebaseCrashlytics.instance.recordFlutterFatalError;
       PlatformDispatcher.instance.onError = (error, stack) {
         FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
         return true;
@@ -210,7 +220,10 @@ class BhajanSangrahaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: Listenable.merge([ThemeController.instance, LocaleController.instance]),
+      animation: Listenable.merge([
+        ThemeController.instance,
+        LocaleController.instance,
+      ]),
       builder: (context, _) {
         return MaterialApp(
           title: 'Bhajan Sangraha',
@@ -240,7 +253,8 @@ class RootShell extends StatefulWidget {
   State<RootShell> createState() => _RootShellState();
 }
 
-class _RootShellState extends State<RootShell> with MandaliLinkHandler<RootShell> {
+class _RootShellState extends State<RootShell>
+    with MandaliLinkHandler<RootShell> {
   int _index = 0;
 
   /// A link can arrive before the Navigator is ready, and two can arrive in
@@ -251,9 +265,23 @@ class _RootShellState extends State<RootShell> with MandaliLinkHandler<RootShell
   void initState() {
     super.initState();
     startMandaliLinks();
+    // Re-sync on every app open as well as on the background schedule: if
+    // the representative changed something an hour ago, the person opening
+    // the app now should not wait for the next background pass.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _syncMandaliReminders(),
+    );
     // Checked once per RootShell lifetime (app open), after the first
     // frame so the dialog never competes with the initial route transition.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowFeedbackPrompt());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _maybeShowFeedbackPrompt(),
+    );
+  }
+
+  Future<void> _syncMandaliReminders() async {
+    if (MyMandalis.instance.ids.isEmpty) return;
+    await MandaliReminderService.instance.sync();
+    await MandaliBackground.instance.start();
   }
 
   @override

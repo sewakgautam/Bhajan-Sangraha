@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/mandali.dart';
+import '../services/mandali_reminder_service.dart';
 import '../services/mandali_service.dart';
 import '../services/my_mandalis.dart';
 
@@ -44,6 +45,7 @@ class _MandaliCreateScreenState extends State<MandaliCreateScreen> {
         adminName: _myName.text,
       );
       await MyMandalis.instance.add(id);
+      await MandaliReminderService.instance.requestPermission();
       navigator.pop(id);
     } catch (e) {
       if (!mounted) return;

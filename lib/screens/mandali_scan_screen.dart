@@ -3,6 +3,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/mandali_links.dart';
+import '../services/mandali_reminder_service.dart';
 import '../services/mandali_service.dart';
 import '../services/my_mandalis.dart';
 
@@ -117,5 +118,9 @@ Future<void> joinFlow(BuildContext context, String code) async {
 
   await MandaliService.instance.join(id: code, name: name);
   await MyMandalis.instance.add(code);
+  // Asked here rather than at app start: the prompt makes sense once there
+  // is actually a kirtan to be reminded about.
+  await MandaliReminderService.instance.requestPermission();
+  await MandaliReminderService.instance.sync();
   navigator.pop(code);
 }

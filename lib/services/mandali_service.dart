@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 
 import '../models/mandali.dart';
+import 'mandali_reminder_service.dart';
 
 /// Create, join and run a mandali.
 ///
@@ -18,7 +19,8 @@ class MandaliService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
   final fb.FirebaseAuth _auth = fb.FirebaseAuth.instance;
 
-  CollectionReference<Map<String, dynamic>> get _col => _db.collection('mandalis');
+  CollectionReference<Map<String, dynamic>> get _col =>
+      _db.collection('mandalis');
 
   String? get uid => _auth.currentUser?.uid;
 
@@ -40,9 +42,8 @@ class MandaliService {
 
   // ------------------------------------------------------------ reading
 
-  Stream<Mandali?> watch(String id) => _col.doc(id).snapshots().map(
-        (d) => d.exists ? Mandali.fromDoc(d) : null,
-      );
+  Stream<Mandali?> watch(String id) =>
+      _col.doc(id).snapshots().map((d) => d.exists ? Mandali.fromDoc(d) : null);
 
   Future<Mandali?> fetch(String id) async {
     final d = await _col.doc(id).get();
@@ -65,13 +66,14 @@ class MandaliService {
         return list;
       });
 
-  Stream<List<MandaliSession>> watchSessions(String id, {int limit = 20}) => _col
-      .doc(id)
-      .collection('sessions')
-      .orderBy('scheduledAt')
-      .limit(limit)
-      .snapshots()
-      .map((s) => s.docs.map(MandaliSession.fromDoc).toList());
+  Stream<List<MandaliSession>> watchSessions(String id, {int limit = 20}) =>
+      _col
+          .doc(id)
+          .collection('sessions')
+          .orderBy('scheduledAt')
+          .limit(limit)
+          .snapshots()
+          .map((s) => s.docs.map(MandaliSession.fromDoc).toList());
 
   /// The mandalis this device belongs to, remembered locally by the caller.
   Future<List<Mandali>> fetchMany(Iterable<String> ids) async {
@@ -147,7 +149,10 @@ class MandaliService {
     final ref = _col.doc(id).collection('members').doc(me);
     final existing = await ref.get();
     if (existing.exists) {
-      await ref.update({'name': name.trim(), 'updatedAt': FieldValue.serverTimestamp()});
+      await ref.update({
+        'name': name.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
     } else {
       // No 'position' key: the rules reject a joiner who sets their own.
       await ref.set({
@@ -167,8 +172,10 @@ class MandaliService {
     await _col.doc(id).update({'memberCount': FieldValue.increment(-1)});
   }
 
-  Future<void> setMode(String id, MandaliMode mode) =>
-      _col.doc(id).update({'mode': mode.wire, 'updatedAt': FieldValue.serverTimestamp()});
+  Future<void> setMode(String id, MandaliMode mode) => _col.doc(id).update({
+    'mode': mode.wire,
+    'updatedAt': FieldValue.serverTimestamp(),
+  });
 
   /// Writes positions 1..n to match the given order, in one batch so the line
   /// is never briefly half-renumbered.
@@ -186,12 +193,11 @@ class MandaliService {
     String memberUid, {
     String? name,
     String? houseLabel,
-  }) =>
-      _col.doc(id).collection('members').doc(memberUid).update({
-        if (name != null) 'name': name.trim(),
-        if (houseLabel != null) 'houseLabel': houseLabel.trim(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+  }) => _col.doc(id).collection('members').doc(memberUid).update({
+    if (name != null) 'name': name.trim(),
+    if (houseLabel != null) 'houseLabel': houseLabel.trim(),
+    'updatedAt': FieldValue.serverTimestamp(),
+  });
 
   Future<void> removeMember(String id, String memberUid) async {
     await _col.doc(id).collection('members').doc(memberUid).delete();
@@ -207,17 +213,20 @@ class MandaliService {
     String? hostUid,
     bool isMandir = false,
     String? note,
-  }) =>
-      _col.doc(id).collection('sessions').add({
-        'scheduledAt': Timestamp.fromDate(scheduledAt),
-        'venueLabel': venueLabel.trim(),
-        'hostUid': hostUid,
-        'isMandir': isMandir,
-        'status': SessionStatus.upcoming.wire,
-        'note': note?.trim(),
-        'createdAt': FieldValue.serverTimestamp(),
-        'createdBy': uid,
-      });
+  }) async {
+    await _col.doc(id).collection('sessions').add({
+      'scheduledAt': Timestamp.fromDate(scheduledAt),
+      'venueLabel': venueLabel.trim(),
+      'hostUid': hostUid,
+      'isMandir': isMandir,
+      'status': SessionStatus.upcoming.wire,
+      'note': note?.trim(),
+      'createdAt': FieldValue.serverTimestamp(),
+      'createdBy': uid,
+    });
+    // The programme changed, so this device's reminders are now stale.
+    await MandaliReminderService.instance.sync();
+  }
 
   /// Marks one session ongoing and every other upcoming one not. Only one
   /// kirtan can be happening, and the card at the top of the screen reads
@@ -239,7 +248,9 @@ class MandaliService {
   }
 
   Future<void> setSessionStatus(String id, String sessionId, SessionStatus s) =>
-      _col.doc(id).collection('sessions').doc(sessionId).update({'status': s.wire});
+      _col.doc(id).collection('sessions').doc(sessionId).update({
+        'status': s.wire,
+      });
 
   Future<void> deleteSession(String id, String sessionId) =>
       _col.doc(id).collection('sessions').doc(sessionId).delete();
@@ -268,6 +279,7 @@ class MandaliService {
       });
     }
     await batch.commit();
+    await MandaliReminderService.instance.sync();
   }
 }
 

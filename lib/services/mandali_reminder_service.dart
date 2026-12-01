@@ -1,0 +1,202 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+import '../models/mandali.dart';
+import 'mandali_service.dart';
+import 'my_mandalis.dart';
+
+/// Reminders for upcoming kirtan.
+///
+/// These are LOCAL notifications, scheduled on the device, not pushes from a
+/// server. Once scheduled, Android fires them whether or not the app is
+/// running, so a reminder does not depend on the phone having signal that
+/// evening — which matters when half the mandali is on a hill.
+///
+/// Keeping them in step with Firestore is the background job's work: it
+/// re-reads the sessions periodically and rewrites the schedule, so a change
+/// the representative makes still reaches a phone nobody has opened.
+const AndroidNotificationChannel mandaliChannel = AndroidNotificationChannel(
+  'mandali_kirtan',
+  'Kirtan reminders',
+  description: 'Reminders for your mandali\'s upcoming kirtan.',
+  importance: Importance.high,
+);
+
+/// Notification ids live in their own range so they cannot collide with the
+/// daily-quote notification, which uses 1001.
+const int _idBase = 20000;
+const int _idSpan = 10000;
+
+class MandaliReminderService {
+  MandaliReminderService._();
+  static final MandaliReminderService instance = MandaliReminderService._();
+
+  final _plugin = FlutterLocalNotificationsPlugin();
+  bool _ready = false;
+
+  /// How far ahead to reach. Sessions beyond this are picked up by a later
+  /// refresh; scheduling everything would burn alarm slots for little gain.
+  static const _horizon = Duration(days: 60);
+
+  Future<void> _ensureReady() async {
+    if (_ready) return;
+
+    // zonedSchedule needs a real timezone, and "the device's timezone" is
+    // the only correct answer — a mandali in Nepal must not be reminded on
+    // UTC. The database is only loaded once.
+    tzdata.initializeTimeZones();
+    try {
+      tz.setLocalLocation(
+        tz.getLocation(await FlutterTimezone.getLocalTimezone()),
+      );
+    } catch (_) {
+      // An unknown zone name should not cost the user their reminders.
+      tz.setLocalLocation(tz.getLocation('Asia/Kathmandu'));
+    }
+
+    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+    await _plugin.initialize(
+      settings: const InitializationSettings(android: androidInit),
+    );
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(mandaliChannel);
+    _ready = true;
+  }
+
+  /// Asks for the Android 13+ notification permission. Safe to call again.
+  Future<bool> requestPermission() async {
+    await _ensureReady();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    return await android?.requestNotificationsPermission() ?? true;
+  }
+
+  /// A stable id per session, so re-running the sync replaces a reminder
+  /// rather than adding a second copy of it.
+  static int _notificationId(String sessionId, int slot) =>
+      _idBase + ((sessionId.hashCode.abs() % _idSpan) * 2) + slot;
+
+  /// Rebuilds the whole schedule from Firestore.
+  ///
+  /// Cancels this feature's existing reminders first: a session the
+  /// representative deleted or moved must not keep its old alarm, and
+  /// cancelling by range is simpler to reason about than diffing.
+  Future<int> sync() async {
+    await _ensureReady();
+
+    final ids = MyMandalis.instance.ids;
+    if (ids.isEmpty) {
+      await _cancelAll();
+      return 0;
+    }
+
+    await MandaliService.instance.ensureSignedIn();
+    await _cancelAll();
+
+    final now = tz.TZDateTime.now(tz.local);
+    final cutoff = now.add(_horizon);
+    var scheduled = 0;
+
+    for (final id in ids) {
+      final mandali = await MandaliService.instance.fetch(id);
+      if (mandali == null) continue;
+
+      final sessions = await MandaliService.instance
+          .watchSessions(id, limit: 30)
+          .first;
+      for (final s in sessions) {
+        final at = s.scheduledAt;
+        if (at == null || s.status == SessionStatus.done) continue;
+
+        final start = tz.TZDateTime.from(at, tz.local);
+        if (start.isAfter(cutoff)) continue;
+
+        // The evening before, at 7pm — the user asked for a day's notice,
+        // and a reminder that arrives at 3am is a reminder nobody reads.
+        final eveBefore = tz.TZDateTime(
+          tz.local,
+          start.year,
+          start.month,
+          start.day - 1,
+          19,
+        );
+        // And two hours ahead on the day itself.
+        final sameDay = start.subtract(const Duration(hours: 2));
+
+        scheduled += await _scheduleOne(
+          id: _notificationId(s.id, 0),
+          when: eveBefore,
+          now: now,
+          title: mandali.name,
+          body: 'भोलि कीर्तन — ${s.venueLabel}',
+        );
+        scheduled += await _scheduleOne(
+          id: _notificationId(s.id, 1),
+          when: sameDay,
+          now: now,
+          title: mandali.name,
+          body: 'आज कीर्तन — ${s.venueLabel}',
+        );
+      }
+    }
+    return scheduled;
+  }
+
+  Future<int> _scheduleOne({
+    required int id,
+    required tz.TZDateTime when,
+    required tz.TZDateTime now,
+    required String title,
+    required String body,
+  }) async {
+    // A reminder for a moment that has passed would fire immediately.
+    if (!when.isAfter(now)) return 0;
+    try {
+      await _plugin.zonedSchedule(
+        id: id,
+        scheduledDate: when,
+        title: title,
+        body: body,
+        // inexactAllowWhileIdle deliberately, not an exact alarm: Android 13+
+        // gates exact alarms behind SCHEDULE_EXACT_ALARM, which Play restricts
+        // to alarm-clock-like apps. A kirtan reminder is fine a few minutes
+        // either side, and this needs no permission and no prompt.
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            mandaliChannel.id,
+            mandaliChannel.name,
+            channelDescription: mandaliChannel.description,
+            importance: Importance.high,
+            priority: Priority.high,
+            styleInformation: BigTextStyleInformation(
+              body,
+              contentTitle: title,
+            ),
+          ),
+        ),
+      );
+      return 1;
+    } catch (e) {
+      debugPrint('Mandali reminder not scheduled: $e');
+      return 0;
+    }
+  }
+
+  Future<void> _cancelAll() async {
+    final pending = await _plugin.pendingNotificationRequests();
+    for (final p in pending) {
+      if (p.id >= _idBase && p.id < _idBase + _idSpan * 2) {
+        await _plugin.cancel(id: p.id);
+      }
+    }
+  }
+}

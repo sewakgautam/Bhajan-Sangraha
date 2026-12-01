@@ -57,6 +57,11 @@ dependencies:
   # Opens the app when a bhajansangraha.pahadilabs.dev/m/<code> link is tapped
   # or scanned by a plain camera app.
   app_links: ^6.3.2
+  # Mandali reminders: schedule local notifications in the device's own
+  # timezone, and refresh them periodically in the background.
+  timezone: ^0.11.1
+  flutter_timezone: ^4.1.1
+  workmanager: ^0.10.0
 
 dev_dependencies:
   flutter_test:
