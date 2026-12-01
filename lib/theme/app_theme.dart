@@ -117,8 +117,17 @@ class AppTheme {
     );
   }
 
-  /// Devanagari-specific text styles, applied only where Devanagari text is
-  /// rendered — Poppins (the app's default) has no Devanagari glyphs.
+  /// Devanagari text styles.
+  ///
+  /// This used to fall back to Noto Sans Devanagari on the belief that Poppins
+  /// has no Devanagari glyphs. It does: the Poppins TTF that google_fonts
+  /// fetches maps 94 codepoints in U+0900–097F and carries GSUB/GPOS, so
+  /// conjuncts and matras shape correctly. Every character used anywhere in
+  /// the bhajan corpus was checked against its cmap — none is missing.
+  ///
+  /// Keeping one family means a line mixing Nepali and English is drawn by a
+  /// single typeface instead of two with different metrics, which is what
+  /// made the mixed headings look broken.
   static TextTheme devanagariTextTheme(TextTheme base) =>
-      GoogleFonts.notoSansDevanagariTextTheme(base);
+      GoogleFonts.poppinsTextTheme(base);
 }
