@@ -733,6 +733,60 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'भोलि'**
   String get mandaliTomorrow;
+
+  /// Mandali notifications
+  ///
+  /// In ne, this message translates to:
+  /// **'नयाँ कीर्तन थपियो — {venue}'**
+  String mandaliChangeNew(String venue);
+
+  /// Mandali notifications
+  ///
+  /// In ne, this message translates to:
+  /// **'कीर्तन सारियो — {venue}'**
+  String mandaliChangeMoved(String venue);
+
+  /// Mandali notifications
+  ///
+  /// In ne, this message translates to:
+  /// **'यसपटक मन्दिरमा कीर्तन'**
+  String get mandaliChangeMandir;
+
+  /// Mandali notifications
+  ///
+  /// In ne, this message translates to:
+  /// **'कीर्तन रद्द भयो'**
+  String get mandaliChangeCancelled;
+
+  /// Mandali notifications
+  ///
+  /// In ne, this message translates to:
+  /// **'कीर्तन सुरु भयो — {venue}'**
+  String mandaliChangeStarted(String venue);
+
+  /// Mandali notifications
+  ///
+  /// In ne, this message translates to:
+  /// **'{count} वटा परिवर्तन भयो'**
+  String mandaliChangeMany(int count);
+
+  /// Mandali notifications
+  ///
+  /// In ne, this message translates to:
+  /// **'भोलि कीर्तन — {venue}'**
+  String mandaliReminderTomorrow(String venue);
+
+  /// Mandali notifications
+  ///
+  /// In ne, this message translates to:
+  /// **'आज कीर्तन — {venue}'**
+  String mandaliReminderToday(String venue);
+
+  /// Mandali notifications
+  ///
+  /// In ne, this message translates to:
+  /// **'गाउँमा चिनिने नाम लेख्नुहोस्'**
+  String get mandaliNameHint;
 }
 
 class _AppLocalizationsDelegate

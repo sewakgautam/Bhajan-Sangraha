@@ -4,7 +4,12 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'package:flutter/widgets.dart' show Locale;
+
+import '../l10n/app_localizations.dart';
 import '../models/mandali.dart';
+import 'hive_service.dart';
+import 'mandali_changes.dart';
 import 'mandali_service.dart';
 import 'my_mandalis.dart';
 
@@ -30,6 +35,10 @@ const AndroidNotificationChannel mandaliChannel = AndroidNotificationChannel(
 const int _idBase = 20000;
 const int _idSpan = 10000;
 
+/// Change announcements get their own range again, one slot per mandali, so a
+/// later change replaces the earlier banner instead of stacking.
+const int _changeIdBase = 40000;
+
 class MandaliReminderService {
   MandaliReminderService._();
   static final MandaliReminderService instance = MandaliReminderService._();
@@ -40,6 +49,16 @@ class MandaliReminderService {
   /// How far ahead to reach. Sessions beyond this are picked up by a later
   /// refresh; scheduling everything would burn alarm slots for little gain.
   static const _horizon = Duration(days: 60);
+
+  /// Strings for a notification built in the background, where there is no
+  /// BuildContext. The generated delegate loads synchronously, so the same
+  /// arb files serve both the UI and the isolate rather than the Nepali
+  /// being hardcoded here.
+  Future<AppLocalizations> _strings() async {
+    final code =
+        HiveService.instance.metaBox.get('app_locale') as String? ?? 'ne';
+    return AppLocalizations.delegate.load(Locale(code));
+  }
 
   Future<void> _ensureReady() async {
     if (_ready) return;
@@ -101,6 +120,7 @@ class MandaliReminderService {
     await MandaliService.instance.ensureSignedIn();
     await _cancelAll();
 
+    final l10n = await _strings();
     final now = tz.TZDateTime.now(tz.local);
     final cutoff = now.add(_horizon);
     var scheduled = 0;
@@ -112,6 +132,14 @@ class MandaliReminderService {
       final sessions = await MandaliService.instance
           .watchSessions(id, limit: 30)
           .first;
+
+      // Anything the representative altered since this device last looked is
+      // worth telling the user about now, not only when the kirtan nears.
+      final changes = MandaliChanges.instance.diffAndStore(id, sessions);
+      if (changes.isNotEmpty) {
+        await _announce(mandali, changes, l10n);
+      }
+
       for (final s in sessions) {
         final at = s.scheduledAt;
         if (at == null || s.status == SessionStatus.done) continue;
@@ -136,18 +164,67 @@ class MandaliReminderService {
           when: eveBefore,
           now: now,
           title: mandali.name,
-          body: 'भोलि कीर्तन — ${s.venueLabel}',
+          body: l10n.mandaliReminderTomorrow(s.venueLabel),
         );
         scheduled += await _scheduleOne(
           id: _notificationId(s.id, 1),
           when: sameDay,
           now: now,
           title: mandali.name,
-          body: 'आज कीर्तन — ${s.venueLabel}',
+          body: l10n.mandaliReminderToday(s.venueLabel),
         );
       }
     }
     return scheduled;
+  }
+
+  /// Shows one notification summarising what the representative changed.
+  ///
+  /// One per mandali, not one per change: three edits in a row should read as
+  /// "3 changes", not fill the shade.
+  Future<void> _announce(
+    Mandali mandali,
+    List<MandaliChange> changes,
+    AppLocalizations l10n,
+  ) async {
+    final body = changes.length == 1
+        ? switch (changes.first.kind) {
+            MandaliChangeKind.added => l10n.mandaliChangeNew(
+              changes.first.venue,
+            ),
+            MandaliChangeKind.moved => l10n.mandaliChangeMoved(
+              changes.first.venue,
+            ),
+            MandaliChangeKind.toMandir => l10n.mandaliChangeMandir,
+            MandaliChangeKind.cancelled => l10n.mandaliChangeCancelled,
+            MandaliChangeKind.started => l10n.mandaliChangeStarted(
+              changes.first.venue,
+            ),
+          }
+        : l10n.mandaliChangeMany(changes.length);
+
+    try {
+      await _plugin.show(
+        id: _changeIdBase + (mandali.id.hashCode.abs() % _idSpan),
+        title: mandali.name,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            mandaliChannel.id,
+            mandaliChannel.name,
+            channelDescription: mandaliChannel.description,
+            importance: Importance.high,
+            priority: Priority.high,
+            styleInformation: BigTextStyleInformation(
+              body,
+              contentTitle: mandali.name,
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Mandali change notice not shown: $e');
+    }
   }
 
   Future<int> _scheduleOne({

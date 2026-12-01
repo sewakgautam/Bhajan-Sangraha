@@ -288,5 +288,71 @@
   },
   "@mandaliTomorrow": {
     "description": "Mandali feature"
+  },
+  "mandaliChangeNew": "नयाँ कीर्तन थपियो — {venue}",
+  "@mandaliChangeNew": {
+    "description": "Mandali notifications",
+    "placeholders": {
+      "venue": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliChangeMoved": "कीर्तन सारियो — {venue}",
+  "@mandaliChangeMoved": {
+    "description": "Mandali notifications",
+    "placeholders": {
+      "venue": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliChangeMandir": "यसपटक मन्दिरमा कीर्तन",
+  "@mandaliChangeMandir": {
+    "description": "Mandali notifications"
+  },
+  "mandaliChangeCancelled": "कीर्तन रद्द भयो",
+  "@mandaliChangeCancelled": {
+    "description": "Mandali notifications"
+  },
+  "mandaliChangeStarted": "कीर्तन सुरु भयो — {venue}",
+  "@mandaliChangeStarted": {
+    "description": "Mandali notifications",
+    "placeholders": {
+      "venue": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliChangeMany": "{count} वटा परिवर्तन भयो",
+  "@mandaliChangeMany": {
+    "description": "Mandali notifications",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mandaliReminderTomorrow": "भोलि कीर्तन — {venue}",
+  "@mandaliReminderTomorrow": {
+    "description": "Mandali notifications",
+    "placeholders": {
+      "venue": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliReminderToday": "आज कीर्तन — {venue}",
+  "@mandaliReminderToday": {
+    "description": "Mandali notifications",
+    "placeholders": {
+      "venue": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliNameHint": "गाउँमा चिनिने नाम लेख्नुहोस्",
+  "@mandaliNameHint": {
+    "description": "Mandali notifications"
   }
 }

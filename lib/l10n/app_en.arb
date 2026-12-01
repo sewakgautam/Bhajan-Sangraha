@@ -133,5 +133,14 @@
   "mandaliVenue": "Where",
   "mandaliWhen": "When",
   "mandaliToday": "Today",
-  "mandaliTomorrow": "Tomorrow"
+  "mandaliTomorrow": "Tomorrow",
+  "mandaliChangeNew": "New kirtan added — {venue}",
+  "mandaliChangeMoved": "Kirtan moved — {venue}",
+  "mandaliChangeMandir": "This time the kirtan is at the mandir",
+  "mandaliChangeCancelled": "A kirtan was cancelled",
+  "mandaliChangeStarted": "Kirtan has started — {venue}",
+  "mandaliChangeMany": "{count} changes to the programme",
+  "mandaliReminderTomorrow": "Kirtan tomorrow — {venue}",
+  "mandaliReminderToday": "Kirtan today — {venue}",
+  "mandaliNameHint": "The name people know you by in the village"
 }

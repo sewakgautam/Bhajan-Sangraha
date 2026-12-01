@@ -17,7 +17,9 @@ class MandaliCreateScreen extends StatefulWidget {
 
 class _MandaliCreateScreenState extends State<MandaliCreateScreen> {
   final _name = TextEditingController();
-  final _myName = TextEditingController();
+  late final _myName = TextEditingController(
+    text: MandaliService.instance.suggestedName ?? '',
+  );
   MandaliMode _mode = MandaliMode.line;
   bool _busy = false;
 
@@ -80,6 +82,8 @@ class _MandaliCreateScreenState extends State<MandaliCreateScreen> {
             style: theme.textTheme.titleMedium,
             decoration: InputDecoration(
               labelText: l10n.mandaliYourName,
+              helperText: l10n.mandaliNameHint,
+              helperMaxLines: 2,
               border: const OutlineInputBorder(),
             ),
           ),
@@ -111,7 +115,10 @@ class _MandaliCreateScreenState extends State<MandaliCreateScreen> {
             ),
             child: _busy
                 ? const SizedBox(
-                    height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                    height: 22,
+                    width: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : Text(l10n.mandaliCreate, style: theme.textTheme.titleMedium),
           ),
         ],
@@ -142,7 +149,9 @@ class _ModeTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Material(
-      color: selected ? scheme.primaryContainer : scheme.surfaceContainerHighest,
+      color: selected
+          ? scheme.primaryContainer
+          : scheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -151,8 +160,13 @@ class _ModeTile extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Icon(icon, size: 30,
-                  color: selected ? scheme.onPrimaryContainer : scheme.onSurfaceVariant),
+              Icon(
+                icon,
+                size: 30,
+                color: selected
+                    ? scheme.onPrimaryContainer
+                    : scheme.onSurfaceVariant,
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -160,9 +174,12 @@ class _ModeTile extends StatelessWidget {
                   children: [
                     Text(title, style: theme.textTheme.titleMedium),
                     const SizedBox(height: 3),
-                    Text(help,
-                        style: theme.textTheme.bodyMedium
-                            ?.copyWith(color: scheme.onSurfaceVariant)),
+                    Text(
+                      help,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               ),

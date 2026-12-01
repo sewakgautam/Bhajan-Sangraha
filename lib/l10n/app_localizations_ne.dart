@@ -340,4 +340,43 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get mandaliTomorrow => 'भोलि';
+
+  @override
+  String mandaliChangeNew(String venue) {
+    return 'नयाँ कीर्तन थपियो — $venue';
+  }
+
+  @override
+  String mandaliChangeMoved(String venue) {
+    return 'कीर्तन सारियो — $venue';
+  }
+
+  @override
+  String get mandaliChangeMandir => 'यसपटक मन्दिरमा कीर्तन';
+
+  @override
+  String get mandaliChangeCancelled => 'कीर्तन रद्द भयो';
+
+  @override
+  String mandaliChangeStarted(String venue) {
+    return 'कीर्तन सुरु भयो — $venue';
+  }
+
+  @override
+  String mandaliChangeMany(int count) {
+    return '$count वटा परिवर्तन भयो';
+  }
+
+  @override
+  String mandaliReminderTomorrow(String venue) {
+    return 'भोलि कीर्तन — $venue';
+  }
+
+  @override
+  String mandaliReminderToday(String venue) {
+    return 'आज कीर्तन — $venue';
+  }
+
+  @override
+  String get mandaliNameHint => 'गाउँमा चिनिने नाम लेख्नुहोस्';
 }

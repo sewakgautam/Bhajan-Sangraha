@@ -16,7 +16,9 @@ class MandaliScanScreen extends StatefulWidget {
 }
 
 class _MandaliScanScreenState extends State<MandaliScanScreen> {
-  final _controller = MobileScannerController(detectionSpeed: DetectionSpeed.noDuplicates);
+  final _controller = MobileScannerController(
+    detectionSpeed: DetectionSpeed.noDuplicates,
+  );
   bool _handled = false;
 
   @override
@@ -29,7 +31,10 @@ class _MandaliScanScreenState extends State<MandaliScanScreen> {
     if (_handled) return;
     final raw = capture.barcodes
         .map((b) => b.rawValue)
-        .firstWhere((v) => v != null && parseMandaliCode(v) != null, orElse: () => null);
+        .firstWhere(
+          (v) => v != null && parseMandaliCode(v) != null,
+          orElse: () => null,
+        );
     final code = raw == null ? null : parseMandaliCode(raw);
     if (code == null) return;
 
@@ -57,10 +62,9 @@ class _MandaliScanScreenState extends State<MandaliScanScreen> {
               child: Text(
                 l10n.mandaliScanHelp,
                 textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(color: Colors.white),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(color: Colors.white),
               ),
             ),
           ),
@@ -87,7 +91,14 @@ Future<void> joinFlow(BuildContext context, String code) async {
     return;
   }
 
-  final controller = TextEditingController();
+  // Prefilled with the Google name when there is one, and selected, so a
+  // single tap replaces it with the village name.
+  final suggested = MandaliService.instance.suggestedName ?? '';
+  final controller = TextEditingController(text: suggested);
+  controller.selection = TextSelection(
+    baseOffset: 0,
+    extentOffset: suggested.length,
+  );
   final name = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -98,11 +109,16 @@ Future<void> joinFlow(BuildContext context, String code) async {
         textCapitalization: TextCapitalization.words,
         decoration: InputDecoration(
           labelText: l10n.mandaliYourName,
+          helperText: l10n.mandaliNameHint,
+          helperMaxLines: 2,
           border: const OutlineInputBorder(),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l10n.mandaliCancel)),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: Text(l10n.mandaliCancel),
+        ),
         FilledButton(
           onPressed: () => Navigator.of(ctx).pop(controller.text),
           child: Text(l10n.mandaliJoin),

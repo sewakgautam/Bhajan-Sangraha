@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 
 import '../models/mandali.dart';
+import 'mandali_changes.dart';
 import 'mandali_reminder_service.dart';
 
 /// Create, join and run a mandali.
@@ -23,6 +24,18 @@ class MandaliService {
       _db.collection('mandalis');
 
   String? get uid => _auth.currentUser?.uid;
+
+  /// A name to offer when someone joins — their Google name if they signed
+  /// in, otherwise nothing.
+  ///
+  /// Only ever a starting point. The name on the account is the name on the
+  /// ID, and a mandali list is read by neighbours: Devi Kumari on paper is
+  /// Kumari Kanxi in the village, and the list has to say the one people
+  /// recognise. So this is prefilled and fully editable, never imposed.
+  String? get suggestedName {
+    final n = _auth.currentUser?.displayName?.trim();
+    return (n != null && n.isNotEmpty) ? n : null;
+  }
 
   /// Codes are read aloud and typed by hand, so the alphabet leaves out the
   /// pairs people confuse: O/0, I/1, L. 8 characters of the remaining 32
@@ -170,6 +183,8 @@ class MandaliService {
     if (me == null) return;
     await _col.doc(id).collection('members').doc(me).delete();
     await _col.doc(id).update({'memberCount': FieldValue.increment(-1)});
+    // Otherwise rejoining later would announce the whole programme as new.
+    await MandaliChanges.instance.forget(id);
   }
 
   Future<void> setMode(String id, MandaliMode mode) => _col.doc(id).update({
