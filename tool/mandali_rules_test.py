@@ -1,0 +1,127 @@
+"""End-to-end check that the mandali rules actually hold in production.
+
+Two anonymous identities, A (creates the group) and B (joins it). Every
+attack B should not be able to perform is attempted for real against the
+deployed rules. Everything created is deleted at the end.
+"""
+import json, urllib.request, urllib.error, random, string, sys
+
+KEY = 'AIzaSyDEuJFlIBUHXAjtx-11Iq2KWFZSsinDn94'
+PROJ = 'bhajan-sangraha-pahadilabs'
+BASE = f'https://firestore.googleapis.com/v1/projects/{PROJ}/databases/(default)/documents'
+
+def anon():
+    r = urllib.request.urlopen(urllib.request.Request(
+        f'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key={KEY}',
+        data=b'{"returnSecureToken":true}',
+        headers={'Content-Type': 'application/json'}, method='POST'))
+    d = json.load(r)
+    return d['idToken'], d['localId']
+
+def call(tok, path, method='GET', body=None, query=''):
+    req = urllib.request.Request(
+        f'{BASE}/{path}{query}',
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={'Authorization': f'Bearer {tok}', 'Content-Type': 'application/json'},
+        method=method)
+    try:
+        return json.load(urllib.request.urlopen(req)), None
+    except urllib.error.HTTPError as e:
+        return None, e.code
+
+S = lambda v: {'stringValue': v}
+I = lambda v: {'integerValue': str(v)}
+A = lambda vs: {'arrayValue': {'values': [S(v) for v in vs]}}
+
+results = []
+def check(label, got_ok, want_ok):
+    ok = got_ok == want_ok
+    results.append(ok)
+    verdict = 'PASS' if ok else '*** FAIL ***'
+    print(f"  [{verdict}] {label}  (expected {'allow' if want_ok else 'DENY'})")
+
+ta, ua = anon()
+tb, ub = anon()
+print(f"A={ua[:10]}…  B={ub[:10]}…\n")
+
+code = ''.join(random.choice('ABCDEFGHJKMNPQRSTUVWXYZ23456789') for _ in range(8))
+
+# --- creation ---------------------------------------------------------
+_, err = call(ta, f'mandalis?documentId={code}', 'POST', {'fields': {
+    'name': S('Rules Test'), 'createdBy': S(ua), 'admins': A([ua]),
+    'mode': S('line'), 'memberCount': I(1)}})
+check('A creates a mandali naming itself admin', err is None, True)
+
+bad = code + 'X'
+_, err = call(tb, f'mandalis?documentId={bad[:8]}Z', 'POST', {'fields': {
+    'name': S('Hijack'), 'createdBy': S(ub), 'admins': A([ua]),
+    'mode': S('line')}})
+check('B creates a mandali naming SOMEONE ELSE admin', err is None, False)
+
+_, err = call(ta, f'mandalis/{code}/members/{ua}', 'PATCH', {'fields': {
+    'name': S('Admin'), 'role': S('admin'), 'position': I(1)}})
+check("A writes its own admin member row", err is None, True)
+
+# --- joining ----------------------------------------------------------
+doc, err = call(tb, f'mandalis/{code}')
+check('B reads the mandali with the code', err is None, True)
+
+_, err = call(tb, f'mandalis/{code}/members/{ub}', 'PATCH', {'fields': {
+    'name': S('Joiner'), 'role': S('member')}})
+check('B joins as a plain member', err is None, True)
+
+# --- escalation attempts ---------------------------------------------
+_, err = call(tb, f'mandalis/{code}/members/{ub}', 'PATCH',
+              {'fields': {'name': S('Joiner'), 'role': S('member'), 'position': I(1)}},
+              '?updateMask.fieldPaths=position')
+check('B sets its OWN position (jump the queue)', err is None, False)
+
+_, err = call(tb, f'mandalis/{code}/members/{ub}', 'PATCH',
+              {'fields': {'role': S('admin')}}, '?updateMask.fieldPaths=role')
+check('B promotes ITSELF to admin', err is None, False)
+
+_, err = call(tb, f'mandalis/{code}/members/{ua}', 'PATCH',
+              {'fields': {'name': S('Hacked')}}, '?updateMask.fieldPaths=name')
+check("B renames the ADMIN's member row", err is None, False)
+
+_, err = call(tb, f'mandalis/{code}', 'PATCH',
+              {'fields': {'admins': A([ua, ub])}}, '?updateMask.fieldPaths=admins')
+check('B adds itself to the admins list', err is None, False)
+
+_, err = call(tb, f'mandalis/{code}/sessions', 'POST', {'fields': {
+    'venueLabel': S('Fake kirtan'), 'status': S('upcoming')}})
+check('B creates a session (admin-only)', err is None, False)
+
+_, err = call(tb, f'mandalis/{code}', 'DELETE')
+check('B deletes the whole mandali', err is None, False)
+
+# --- admin powers -----------------------------------------------------
+sess, err = call(ta, f'mandalis/{code}/sessions', 'POST', {'fields': {
+    'venueLabel': S('Hari ko ghar'), 'status': S('upcoming'), 'isMandir': {'booleanValue': False}}})
+check('A creates a session', err is None, True)
+
+_, err = call(ta, f'mandalis/{code}/members/{ub}', 'PATCH',
+              {'fields': {'position': I(2)}}, '?updateMask.fieldPaths=position')
+check("A sets B's position in the line", err is None, True)
+
+_, err = call(ta, f'mandalis/{code}', 'PATCH',
+              {'fields': {'name': S('T'), 'admins': A([ub])}},
+              '?updateMask.fieldPaths=admins')
+check('A removes ITSELF from admins (stranding the group)', err is None, False)
+
+_, err = call(tb, f'mandalis/{code}/members/{ub}', 'PATCH',
+              {'fields': {'name': S('New Name')}}, '?updateMask.fieldPaths=name')
+check('B edits its own name', err is None, True)
+
+_, err = call(tb, f'mandalis/{code}/members/{ub}', 'DELETE')
+check('B leaves the mandali', err is None, True)
+
+# --- cleanup ----------------------------------------------------------
+if sess: call(ta, '/'.join(sess['name'].split('/documents/')[1:]), 'DELETE')
+call(ta, f'mandalis/{code}/members/{ua}', 'DELETE')
+call(ta, f'mandalis/{code}', 'DELETE')
+gone, err = call(ta, f'mandalis/{code}')
+print(f"\ncleanup: test mandali {code} removed = {err == 404}")
+
+print(f"\n{sum(results)}/{len(results)} checks passed")
+sys.exit(0 if all(results) else 1)

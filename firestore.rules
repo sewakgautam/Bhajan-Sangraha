@@ -79,14 +79,24 @@ service cloud.firestore {
       match /members/{uid} {
         allow read: if request.auth != null;
 
-        // Join: your own row only, as a plain member. position is the
-        // admin's to assign, so a joiner cannot insert themselves at the
-        // front of the line.
+        // Your own row only, either way.
+        //
+        // The representative writes their row right after creating the group,
+        // carrying role 'admin' and position 1 — an end-to-end test against
+        // these rules caught that an earlier version rejected exactly that,
+        // which would have left every new mandali without its creator in it.
+        //
+        // Everyone else joins as a plain member and may not carry a position:
+        // that is the admin's to assign, so a joiner cannot insert themselves
+        // at the front of the line or promote themselves.
         allow create: if request.auth != null
             && uid == request.auth.uid
             && validName(request.resource.data.name)
-            && request.resource.data.role == 'member'
-            && !('position' in request.resource.data.keys());
+            && (
+                 isMandaliAdmin(id)
+                 || (request.resource.data.role == 'member'
+                     && !('position' in request.resource.data.keys()))
+               );
 
         allow update: if request.auth != null && (
               isMandaliAdmin(id)
