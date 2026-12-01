@@ -37,6 +37,10 @@ class HiveService {
     _bhajansBox = await _openBoxResilient<Bhajan>(bhajansBoxName);
     _metaBox = await _openBoxResilient(metaBoxName);
     _bookmarksBox = await _openBoxResilient<Bookmark>(bookmarksBoxName);
+    // init() runs again in tests against a fresh directory, so anything
+    // cached from a previous box must go.
+    _invalidateBhajanCache();
+    _invalidateCategoryCache();
   }
 
   /// Opens [name], recreating it from scratch if the on-disk box can't be
@@ -56,10 +60,55 @@ class HiveService {
 
   bool get hasBhajans => _bhajansBox.isNotEmpty;
 
+  // Derived views of the corpus, held until something writes to it.
+  //
+  // These used to be rebuilt on every call, and the callers are screen
+  // getters read during build: the home screen copied all of the bhajans
+  // out of Hive and sorted them once per frame, and its category label
+  // lookup — called from inside the list's itemBuilder — re-read and
+  // re-sorted the categories for every row drawn during a scroll. At 78
+  // bhajans that was merely wasteful; at 423 it is visible.
+  List<Bhajan>? _sortedBhajans;
+  Map<String, Bhajan>? _bhajansById;
+  List<Category>? _sortedCategories;
+  Map<String, Category>? _categoriesById;
+
+  void _invalidateBhajanCache() {
+    _sortedBhajans = null;
+    _bhajansById = null;
+  }
+
+  void _invalidateCategoryCache() {
+    _sortedCategories = null;
+    _categoriesById = null;
+  }
+
+  /// Every bhajan, in a fresh list. Prefer [bhajansByNumber] when the order
+  /// is wanted, which is almost always.
   List<Bhajan> getAllBhajans() => _bhajansBox.values.toList();
+
+  /// Every bhajan ordered by number, computed once per corpus change.
+  ///
+  /// The returned list is unmodifiable: callers used to write
+  /// `getAllBhajans()..sort(...)`, and handing out a sortable reference to a
+  /// cached list invites one of them to reorder everyone else's copy.
+  List<Bhajan> bhajansByNumber() {
+    return _sortedBhajans ??= List.unmodifiable(
+      _bhajansBox.values.toList()..sort((a, b) => a.number.compareTo(b.number)),
+    );
+  }
+
+  /// Bhajans keyed by id. The bookmarks screen built this map from scratch
+  /// on every frame.
+  Map<String, Bhajan> bhajansById() {
+    return _bhajansById ??= Map.unmodifiable({
+      for (final b in _bhajansBox.values) b.id: b,
+    });
+  }
 
   Future<void> upsertBhajans(List<Bhajan> bhajans) async {
     await _bhajansBox.putAll({for (final b in bhajans) b.id: b});
+    _invalidateBhajanCache();
   }
 
   List<Category> getCategories() {
@@ -68,8 +117,24 @@ class HiveService {
     return raw.cast<Category>();
   }
 
+  /// Categories in display order, computed once per change.
+  List<Category> categoriesSorted() {
+    return _sortedCategories ??= List.unmodifiable(
+      getCategories()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder)),
+    );
+  }
+
+  /// Categories keyed by id, for label lookups that would otherwise be a
+  /// linear scan per list row.
+  Map<String, Category> categoriesById() {
+    return _categoriesById ??= Map.unmodifiable({
+      for (final c in getCategories()) c.id: c,
+    });
+  }
+
   Future<void> setCategories(List<Category> categories) async {
     await _metaBox.put('categories', categories);
+    _invalidateCategoryCache();
   }
 
   List<GitaQuote> getGitaQuotes() {
@@ -130,8 +195,9 @@ class HiveService {
         _metaBox.get('bookmarks_scoped_v1', defaultValue: false) as bool;
     if (alreadyMigrated) return;
 
-    final unscopedKeys =
-        _bookmarksBox.keys.where((k) => !k.toString().contains(':')).toList();
+    final unscopedKeys = _bookmarksBox.keys
+        .where((k) => !k.toString().contains(':'))
+        .toList();
     if (unscopedKeys.isNotEmpty) {
       await _bookmarksBox.deleteAll(unscopedKeys);
     }

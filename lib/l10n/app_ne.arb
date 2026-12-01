@@ -81,6 +81,18 @@
   },
   "syncFailedMessage": "भजनहरू लोड गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच्नुहोस्।",
   "retry": "फेरि प्रयास गर्नुहोस्",
+  "syncProgress": "{done} / {total} भजन",
+  "@syncProgress": {
+    "description": "Splash",
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "festivalGreeting": "{festivalName} को शुभकामना!",
   "@festivalGreeting": {
     "placeholders": {

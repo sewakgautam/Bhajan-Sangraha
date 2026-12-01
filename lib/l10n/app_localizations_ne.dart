@@ -169,6 +169,11 @@ class AppLocalizationsNe extends AppLocalizations {
   String get retry => 'फेरि प्रयास गर्नुहोस्';
 
   @override
+  String syncProgress(String done, String total) {
+    return '$done / $total भजन';
+  }
+
+  @override
   String festivalGreeting(String festivalName) {
     return '$festivalName को शुभकामना!';
   }

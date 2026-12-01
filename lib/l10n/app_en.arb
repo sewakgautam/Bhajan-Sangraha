@@ -64,6 +64,7 @@
   "calendarExample": "For example: {date}",
   "syncFailedMessage": "Could not load bhajans. Check your connection.",
   "retry": "Retry",
+  "syncProgress": "{done} / {total} bhajans",
   "festivalGreeting": "Happy {festivalName}!",
   "@festivalGreeting": {
     "placeholders": {

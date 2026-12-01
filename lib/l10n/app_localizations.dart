@@ -398,6 +398,12 @@ abstract class AppLocalizations {
   /// **'फेरि प्रयास गर्नुहोस्'**
   String get retry;
 
+  /// Splash
+  ///
+  /// In ne, this message translates to:
+  /// **'{done} / {total} भजन'**
+  String syncProgress(String done, String total);
+
   /// No description provided for @festivalGreeting.
   ///
   /// In ne, this message translates to:

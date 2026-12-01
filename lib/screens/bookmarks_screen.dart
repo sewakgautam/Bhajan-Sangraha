@@ -29,7 +29,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            AppLocalizations.of(context)!.signedInAndSynced(user.displayName ?? ''),
+            AppLocalizations.of(
+              context,
+            )!.signedInAndSynced(user.displayName ?? ''),
           ),
         ),
       );
@@ -43,10 +45,10 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
 
   String _categoryLabel(BuildContext context, String categoryId) {
     final isNepali = Localizations.localeOf(context).languageCode == 'ne';
-    for (final category in HiveService.instance.getCategories()) {
-      if (category.id == categoryId) {
-        return isNepali ? category.nameDevanagari : category.nameEnglish;
-      }
+    // Keyed, not a Hive read and linear scan per bookmark row.
+    final category = HiveService.instance.categoriesById()[categoryId];
+    if (category != null) {
+      return isNepali ? category.nameDevanagari : category.nameEnglish;
     }
     return categoryId;
   }
@@ -55,7 +57,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final uid = AuthService.instance.currentUser?.uid;
-    final devanagariTextTheme = AppTheme.devanagariTextTheme(Theme.of(context).textTheme);
+    final devanagariTextTheme = AppTheme.devanagariTextTheme(
+      Theme.of(context).textTheme,
+    );
     final appBarTitle = BrandedAppBarTitle(
       title: l10n.navBookmarks,
       style: devanagariTextTheme.headlineSmall,
@@ -90,14 +94,15 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       );
     }
 
-    final bhajanById = {
-      for (final bhajan in HiveService.instance.getAllBhajans()) bhajan.id: bhajan,
-    };
+    // Cached by HiveService; this was rebuilt from all 423 bhajans on every
+    // frame of this screen.
+    final bhajanById = HiveService.instance.bhajansById();
     final bookmarks = BookmarkService.instance.getAll(uid: uid)
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     final bookmarkedBhajans = [
       for (final bookmark in bookmarks)
-        if (bhajanById[bookmark.bhajanId] != null) bhajanById[bookmark.bhajanId]!,
+        if (bhajanById[bookmark.bhajanId] != null)
+          bhajanById[bookmark.bhajanId]!,
     ];
 
     return Scaffold(
@@ -119,10 +124,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                 final reordered = [...bookmarkedBhajans];
                 final moved = reordered.removeAt(oldIndex);
                 reordered.insert(newIndex, moved);
-                await BookmarkService.instance.reorder(
-                  [for (final bhajan in reordered) bhajan.id],
-                  uid: uid,
-                );
+                await BookmarkService.instance.reorder([
+                  for (final bhajan in reordered) bhajan.id,
+                ], uid: uid);
                 if (mounted) setState(() {});
               },
               itemBuilder: (context, index) {
@@ -134,13 +138,19 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                   isBookmarked: true,
                   onBookmarkToggle: () async {
                     final messenger = ScaffoldMessenger.of(context);
-                    final nowBookmarked =
-                        await BookmarkService.instance.toggle(bhajan.id, uid: uid);
+                    final nowBookmarked = await BookmarkService.instance.toggle(
+                      bhajan.id,
+                      uid: uid,
+                    );
                     if (!mounted) return;
                     setState(() {});
                     messenger.showSnackBar(
                       SnackBar(
-                        content: Text(nowBookmarked ? l10n.bookmarkAdded : l10n.bookmarkRemoved),
+                        content: Text(
+                          nowBookmarked
+                              ? l10n.bookmarkAdded
+                              : l10n.bookmarkRemoved,
+                        ),
                         duration: const Duration(seconds: 2),
                       ),
                     );

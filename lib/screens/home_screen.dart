@@ -41,25 +41,42 @@ class _HomeScreenState extends State<HomeScreen> {
   /// changes like a bookmark toggle.
   late final Greeting _greeting = GreetingService.instance.randomGreeting();
 
-  List<Category> get _categories {
-    final categories = HiveService.instance.getCategories();
-    categories.sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-    return categories;
-  }
+  List<Category> get _categories => HiveService.instance.categoriesSorted();
+
+  /// The rows to draw, cached against the selection and the corpus.
+  ///
+  /// Read during build, so recomputing it meant copying every bhajan out of
+  /// Hive and sorting the lot once per frame.
+  List<Bhajan>? _filteredCache;
+  String? _filteredFor;
+  List<Bhajan>? _filteredSource;
 
   List<Bhajan> get _filteredBhajans {
-    final all = HiveService.instance.getAllBhajans()
-      ..sort((a, b) => a.number.compareTo(b.number));
-    if (_selectedCategoryId == null) return all;
-    return all.where((b) => b.category == _selectedCategoryId).toList();
+    final all = HiveService.instance.bhajansByNumber();
+    // Identity, not length: a sync that edits a bhajan without adding one
+    // leaves the count alone, but HiveService hands back a new list object
+    // whenever the corpus has changed.
+    if (_filteredCache != null &&
+        _filteredFor == _selectedCategoryId &&
+        identical(_filteredSource, all)) {
+      return _filteredCache!;
+    }
+    _filteredFor = _selectedCategoryId;
+    _filteredSource = all;
+    return _filteredCache = _selectedCategoryId == null
+        ? all
+        : List.unmodifiable(
+            all.where((b) => b.category == _selectedCategoryId),
+          );
   }
 
   String _categoryLabel(BuildContext context, String categoryId) {
     final isNepali = Localizations.localeOf(context).languageCode == 'ne';
-    for (final category in _categories) {
-      if (category.id == categoryId) {
-        return isNepali ? category.nameDevanagari : category.nameEnglish;
-      }
+    // Keyed lookup, not a scan: this is called from the list's itemBuilder,
+    // so it runs for every row drawn while scrolling.
+    final category = HiveService.instance.categoriesById()[categoryId];
+    if (category != null) {
+      return isNepali ? category.nameDevanagari : category.nameEnglish;
     }
     return categoryId;
   }
@@ -124,13 +141,19 @@ class _HomeScreenState extends State<HomeScreen> {
             gradient: RadialGradient(
               center: const Alignment(-0.7, -1.6),
               radius: 1.6,
-              colors: [colorScheme.primary.withValues(alpha: 0.12), Colors.transparent],
+              colors: [
+                colorScheme.primary.withValues(alpha: 0.12),
+                Colors.transparent,
+              ],
             ),
           ),
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: colorScheme.tertiary.withValues(alpha: 0.35)),
+          child: Container(
+            height: 1,
+            color: colorScheme.tertiary.withValues(alpha: 0.35),
+          ),
         ),
         actions: [
           Padding(
@@ -138,9 +161,9 @@ class _HomeScreenState extends State<HomeScreen> {
             child: CircleIconButton(
               icon: Icons.search,
               onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const SearchScreen()),
-                );
+                Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const SearchScreen()));
               },
             ),
           ),
@@ -152,7 +175,8 @@ class _HomeScreenState extends State<HomeScreen> {
             greeting: _greeting,
             greetingName: _greetingName(context, _greeting),
             categoryLabel: _categoryLabel(context, _greeting.categoryId),
-            onTap: () => setState(() => _selectedCategoryId = _greeting.categoryId),
+            onTap: () =>
+                setState(() => _selectedCategoryId = _greeting.categoryId),
           ),
           if (AuthService.instance.currentUser == null)
             SignInBanner(
@@ -166,7 +190,9 @@ class _HomeScreenState extends State<HomeScreen> {
               festival: activeFestival,
               festivalName: _festivalName(context, activeFestival),
               categoryLabel: _categoryLabel(context, activeFestival.categoryId),
-              onTap: () => setState(() => _selectedCategoryId = activeFestival.categoryId),
+              onTap: () => setState(
+                () => _selectedCategoryId = activeFestival.categoryId,
+              ),
             ),
           CategoryChips(
             categories: categories,
@@ -187,33 +213,44 @@ class _HomeScreenState extends State<HomeScreen> {
                       // One extra row per full interval of bhajans, for the
                       // native ad slotted in after it.
                       itemCount:
-                          bhajans.length + (bhajans.length ~/ _nativeAdInterval),
+                          bhajans.length +
+                          (bhajans.length ~/ _nativeAdInterval),
                       itemBuilder: (context, index) {
-                        final adsBeforeThisRow = index ~/ (_nativeAdInterval + 1);
+                        final adsBeforeThisRow =
+                            index ~/ (_nativeAdInterval + 1);
                         if ((index + 1) % (_nativeAdInterval + 1) == 0) {
                           return const NativeAdCard();
                         }
                         final bhajanIndex = index - adsBeforeThisRow;
                         final bhajan = bhajans[bhajanIndex];
-                        final signedInUid = AuthService.instance.currentUser?.uid;
+                        final signedInUid =
+                            AuthService.instance.currentUser?.uid;
                         return BhajanCard(
                           bhajan: bhajan,
-                          categoryLabel: _categoryLabel(context, bhajan.category),
-                          isBookmarked: signedInUid != null &&
-                              BookmarkService.instance
-                                  .isBookmarked(bhajan.id, uid: signedInUid),
+                          categoryLabel: _categoryLabel(
+                            context,
+                            bhajan.category,
+                          ),
+                          isBookmarked:
+                              signedInUid != null &&
+                              BookmarkService.instance.isBookmarked(
+                                bhajan.id,
+                                uid: signedInUid,
+                              ),
                           onBookmarkToggle: () async {
                             final messenger = ScaffoldMessenger.of(context);
                             final uid = await _ensureSignedInUid();
                             if (uid == null) return;
-                            final nowBookmarked =
-                                await BookmarkService.instance.toggle(bhajan.id, uid: uid);
+                            final nowBookmarked = await BookmarkService.instance
+                                .toggle(bhajan.id, uid: uid);
                             if (!mounted) return;
                             setState(() {});
                             messenger.showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  nowBookmarked ? l10n.bookmarkAdded : l10n.bookmarkRemoved,
+                                  nowBookmarked
+                                      ? l10n.bookmarkAdded
+                                      : l10n.bookmarkRemoved,
                                 ),
                                 duration: const Duration(seconds: 2),
                               ),

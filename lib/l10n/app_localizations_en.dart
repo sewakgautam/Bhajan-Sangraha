@@ -168,6 +168,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retry => 'Retry';
 
   @override
+  String syncProgress(String done, String total) {
+    return '$done / $total bhajans';
+  }
+
+  @override
   String festivalGreeting(String festivalName) {
     return 'Happy $festivalName!';
   }
