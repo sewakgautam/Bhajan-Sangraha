@@ -29,7 +29,9 @@
   "signedInAndSynced": "{name} को रूपमा साइन इन गरियो। बुकमार्कहरू सिंक भयो।",
   "@signedInAndSynced": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "signInFailed": "साइन इन असफल भयो। फेरि प्रयास गर्नुहोस्।",
@@ -44,7 +46,9 @@
   "quoteCopied": "{chapterVerse} कपी भयो",
   "@quoteCopied": {
     "placeholders": {
-      "chapterVerse": {"type": "String"}
+      "chapterVerse": {
+        "type": "String"
+      }
     }
   },
   "fontSize": "फन्ट साइज",
@@ -59,13 +63,17 @@
   "festivalGreeting": "{festivalName} को शुभकामना!",
   "@festivalGreeting": {
     "placeholders": {
-      "festivalName": {"type": "String"}
+      "festivalName": {
+        "type": "String"
+      }
     }
   },
   "festivalCta": "{categoryName} भजनहरू हेर्न ट्याप गर्नुहोस्",
   "@festivalCta": {
     "placeholders": {
-      "categoryName": {"type": "String"}
+      "categoryName": {
+        "type": "String"
+      }
     }
   },
   "watchOnYoutube": "युट्युबमा हेर्नुहोस्",
@@ -75,5 +83,210 @@
   "feedbackSendButton": "प्रतिक्रिया पठाउनुहोस्",
   "feedbackLaterButton": "पछि भन्छु",
   "feedbackThanks": "तपाईंको प्रतिक्रियाको लागि धन्यवाद!",
-  "giveFeedback": "प्रतिक्रिया दिनुहोस्"
+  "giveFeedback": "प्रतिक्रिया दिनुहोस्",
+  "mandaliTitle": "मण्डली",
+  "mandaliNavLabel": "मण्डली",
+  "mandaliMine": "मेरो मण्डली",
+  "mandaliNone": "तपाईं अहिले कुनै मण्डलीमा हुनुहुन्न",
+  "mandaliCreate": "मण्डली बनाउनुहोस्",
+  "mandaliJoin": "QR स्क्यान गरी जोडिनुहोस्",
+  "mandaliJoinCode": "कोड लेख्नुहोस्",
+  "mandaliName": "मण्डलीको नाम",
+  "mandaliYourName": "तपाईंको नाम",
+  "mandaliHouseLabel": "तपाईंको घरको नाम",
+  "mandaliModeQuestion": "कीर्तन कसरी मिलाउने?",
+  "mandaliModeLine": "लाइन कीर्तन",
+  "mandaliModeLineHelp": "पालैपालो एक एक घरमा",
+  "mandaliModeRandom": "क्रम नमिलाई",
+  "mandaliModeRandomHelp": "पालो तोकिँदैन, समय मात्र राखिन्छ",
+  "mandaliOngoing": "अहिले कीर्तन भइरहेको",
+  "mandaliNextUp": "अब पालो",
+  "mandaliNextWeek": "अर्को हप्ता",
+  "mandaliNoPlan": "अहिलेसम्म कीर्तन तय भएको छैन",
+  "mandaliAtMandir": "मन्दिरमा",
+  "mandaliLine": "लाइन",
+  "mandaliLineHelp": "क्रम बदल्न तानेर सार्नुहोस्",
+  "mandaliMembers": "सदस्यहरू",
+  "mandaliShowQr": "जोडिनको लागि QR देखाउनुहोस्",
+  "mandaliQrHelp": "जोडिन यो QR क्यामेराले स्क्यान गर्नुहोस्",
+  "mandaliCode": "कोड",
+  "mandaliCopyLink": "लिंक कपी गर्नुहोस्",
+  "mandaliLinkCopied": "लिंक कपी भयो",
+  "mandaliAddSession": "कीर्तन थप्नुहोस्",
+  "mandaliFillWeeks": "अर्को ८ हप्ता भरिदिनुहोस्",
+  "mandaliFilledWeeks": "अर्को ८ हप्ता थपियो",
+  "mandaliGoToMandir": "यसपटक मन्दिरमा",
+  "mandaliMarkOngoing": "अहिले भइरहेको भन्नुहोस्",
+  "mandaliMarkDone": "सकियो भन्नुहोस्",
+  "mandaliDelete": "हटाउनुहोस्",
+  "mandaliLeave": "मण्डली छोड्नुहोस्",
+  "mandaliLeft": "तपाईं मण्डलीबाट बाहिरिनुभयो",
+  "mandaliAdmin": "प्रतिनिधि",
+  "mandaliRemove": "हटाउनुहोस्",
+  "mandaliSave": "सेभ गर्नुहोस्",
+  "mandaliCancel": "रद्द गर्नुहोस्",
+  "mandaliJoined": "तपाईं {name} मा जोडिनुभयो",
+  "mandaliNotFound": "त्यो कोडको मण्डली भेटिएन",
+  "mandaliScanTitle": "QR स्क्यान गर्नुहोस्",
+  "mandaliScanHelp": "मण्डलीको QR मा क्यामेरा देखाउनुहोस्",
+  "mandaliNeedName": "कृपया आफ्नो नाम लेख्नुहोस्",
+  "mandaliVenue": "कहाँ",
+  "mandaliWhen": "कहिले",
+  "mandaliToday": "आज",
+  "mandaliTomorrow": "भोलि",
+  "@mandaliTitle": {
+    "description": "Mandali feature"
+  },
+  "@mandaliNavLabel": {
+    "description": "Mandali feature"
+  },
+  "@mandaliMine": {
+    "description": "Mandali feature"
+  },
+  "@mandaliNone": {
+    "description": "Mandali feature"
+  },
+  "@mandaliCreate": {
+    "description": "Mandali feature"
+  },
+  "@mandaliJoin": {
+    "description": "Mandali feature"
+  },
+  "@mandaliJoinCode": {
+    "description": "Mandali feature"
+  },
+  "@mandaliName": {
+    "description": "Mandali feature"
+  },
+  "@mandaliYourName": {
+    "description": "Mandali feature"
+  },
+  "@mandaliHouseLabel": {
+    "description": "Mandali feature"
+  },
+  "@mandaliModeQuestion": {
+    "description": "Mandali feature"
+  },
+  "@mandaliModeLine": {
+    "description": "Mandali feature"
+  },
+  "@mandaliModeLineHelp": {
+    "description": "Mandali feature"
+  },
+  "@mandaliModeRandom": {
+    "description": "Mandali feature"
+  },
+  "@mandaliModeRandomHelp": {
+    "description": "Mandali feature"
+  },
+  "@mandaliOngoing": {
+    "description": "Mandali feature"
+  },
+  "@mandaliNextUp": {
+    "description": "Mandali feature"
+  },
+  "@mandaliNextWeek": {
+    "description": "Mandali feature"
+  },
+  "@mandaliNoPlan": {
+    "description": "Mandali feature"
+  },
+  "@mandaliAtMandir": {
+    "description": "Mandali feature"
+  },
+  "@mandaliLine": {
+    "description": "Mandali feature"
+  },
+  "@mandaliLineHelp": {
+    "description": "Mandali feature"
+  },
+  "@mandaliMembers": {
+    "description": "Mandali feature"
+  },
+  "@mandaliShowQr": {
+    "description": "Mandali feature"
+  },
+  "@mandaliQrHelp": {
+    "description": "Mandali feature"
+  },
+  "@mandaliCode": {
+    "description": "Mandali feature"
+  },
+  "@mandaliCopyLink": {
+    "description": "Mandali feature"
+  },
+  "@mandaliLinkCopied": {
+    "description": "Mandali feature"
+  },
+  "@mandaliAddSession": {
+    "description": "Mandali feature"
+  },
+  "@mandaliFillWeeks": {
+    "description": "Mandali feature"
+  },
+  "@mandaliFilledWeeks": {
+    "description": "Mandali feature"
+  },
+  "@mandaliGoToMandir": {
+    "description": "Mandali feature"
+  },
+  "@mandaliMarkOngoing": {
+    "description": "Mandali feature"
+  },
+  "@mandaliMarkDone": {
+    "description": "Mandali feature"
+  },
+  "@mandaliDelete": {
+    "description": "Mandali feature"
+  },
+  "@mandaliLeave": {
+    "description": "Mandali feature"
+  },
+  "@mandaliLeft": {
+    "description": "Mandali feature"
+  },
+  "@mandaliAdmin": {
+    "description": "Mandali feature"
+  },
+  "@mandaliRemove": {
+    "description": "Mandali feature"
+  },
+  "@mandaliSave": {
+    "description": "Mandali feature"
+  },
+  "@mandaliCancel": {
+    "description": "Mandali feature"
+  },
+  "@mandaliJoined": {
+    "description": "Mandali feature",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@mandaliNotFound": {
+    "description": "Mandali feature"
+  },
+  "@mandaliScanTitle": {
+    "description": "Mandali feature"
+  },
+  "@mandaliScanHelp": {
+    "description": "Mandali feature"
+  },
+  "@mandaliNeedName": {
+    "description": "Mandali feature"
+  },
+  "@mandaliVenue": {
+    "description": "Mandali feature"
+  },
+  "@mandaliWhen": {
+    "description": "Mandali feature"
+  },
+  "@mandaliToday": {
+    "description": "Mandali feature"
+  },
+  "@mandaliTomorrow": {
+    "description": "Mandali feature"
+  }
 }

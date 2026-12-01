@@ -29,7 +29,9 @@
   "signedInAndSynced": "Signed in as {name}. Bookmarks synced.",
   "@signedInAndSynced": {
     "placeholders": {
-      "name": {"type": "String"}
+      "name": {
+        "type": "String"
+      }
     }
   },
   "signInFailed": "Sign in failed. Try again.",
@@ -44,7 +46,9 @@
   "quoteCopied": "{chapterVerse} copied",
   "@quoteCopied": {
     "placeholders": {
-      "chapterVerse": {"type": "String"}
+      "chapterVerse": {
+        "type": "String"
+      }
     }
   },
   "fontSize": "Font size",
@@ -59,13 +63,17 @@
   "festivalGreeting": "Happy {festivalName}!",
   "@festivalGreeting": {
     "placeholders": {
-      "festivalName": {"type": "String"}
+      "festivalName": {
+        "type": "String"
+      }
     }
   },
   "festivalCta": "Tap to view {categoryName} bhajans",
   "@festivalCta": {
     "placeholders": {
-      "categoryName": {"type": "String"}
+      "categoryName": {
+        "type": "String"
+      }
     }
   },
   "watchOnYoutube": "Watch on YouTube",
@@ -75,5 +83,55 @@
   "feedbackSendButton": "Send Feedback",
   "feedbackLaterButton": "Ask Me Later",
   "feedbackThanks": "Thanks for your feedback!",
-  "giveFeedback": "Give Feedback"
+  "giveFeedback": "Give Feedback",
+  "mandaliTitle": "Mandali",
+  "mandaliNavLabel": "Mandali",
+  "mandaliMine": "My mandali",
+  "mandaliNone": "You are not in any mandali yet",
+  "mandaliCreate": "Create a mandali",
+  "mandaliJoin": "Join with QR",
+  "mandaliJoinCode": "Enter code",
+  "mandaliName": "Mandali name",
+  "mandaliYourName": "Your name",
+  "mandaliHouseLabel": "Your house name",
+  "mandaliModeQuestion": "How is the kirtan arranged?",
+  "mandaliModeLine": "Line kirtan",
+  "mandaliModeLineHelp": "Each house takes a turn, in order",
+  "mandaliModeRandom": "Random",
+  "mandaliModeRandomHelp": "No fixed order, just a timetable",
+  "mandaliOngoing": "Kirtan going on now",
+  "mandaliNextUp": "Next",
+  "mandaliNextWeek": "Next week",
+  "mandaliNoPlan": "No kirtan planned yet",
+  "mandaliAtMandir": "At the mandir",
+  "mandaliLine": "The line",
+  "mandaliLineHelp": "Drag to change the order",
+  "mandaliMembers": "Members",
+  "mandaliShowQr": "Show QR to join",
+  "mandaliQrHelp": "Scan this with any camera to join",
+  "mandaliCode": "Code",
+  "mandaliCopyLink": "Copy link",
+  "mandaliLinkCopied": "Link copied",
+  "mandaliAddSession": "Add a kirtan",
+  "mandaliFillWeeks": "Fill the next 8 weeks",
+  "mandaliFilledWeeks": "Added the next 8 weeks",
+  "mandaliGoToMandir": "Go to the mandir instead",
+  "mandaliMarkOngoing": "Mark as going on now",
+  "mandaliMarkDone": "Mark finished",
+  "mandaliDelete": "Delete",
+  "mandaliLeave": "Leave this mandali",
+  "mandaliLeft": "You left the mandali",
+  "mandaliAdmin": "Representative",
+  "mandaliRemove": "Remove",
+  "mandaliSave": "Save",
+  "mandaliCancel": "Cancel",
+  "mandaliJoined": "You joined {name}",
+  "mandaliNotFound": "No mandali found with that code",
+  "mandaliScanTitle": "Scan the QR",
+  "mandaliScanHelp": "Point the camera at the mandali QR",
+  "mandaliNeedName": "Please write your name",
+  "mandaliVenue": "Where",
+  "mandaliWhen": "When",
+  "mandaliToday": "Today",
+  "mandaliTomorrow": "Tomorrow"
 }

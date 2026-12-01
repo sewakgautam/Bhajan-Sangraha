@@ -1,0 +1,138 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+/// How the mandali decides whose turn it is to host.
+enum MandaliMode {
+  /// A fixed rotation: members hold positions 1, 2, 3… and host in turn.
+  line,
+
+  /// No fixed order; the representative simply posts a timetable.
+  random;
+
+  static MandaliMode parse(String? v) =>
+      v == 'random' ? MandaliMode.random : MandaliMode.line;
+
+  String get wire => name;
+}
+
+/// A kirtan group. The document id doubles as the join code carried by the QR.
+class Mandali {
+  const Mandali({
+    required this.id,
+    required this.name,
+    required this.createdBy,
+    required this.admins,
+    required this.mode,
+    this.memberCount = 0,
+  });
+
+  final String id;
+  final String name;
+  final String createdBy;
+  final List<String> admins;
+  final MandaliMode mode;
+  final int memberCount;
+
+  bool isAdmin(String? uid) => uid != null && admins.contains(uid);
+
+  factory Mandali.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final d = doc.data() ?? const {};
+    return Mandali(
+      id: doc.id,
+      name: (d['name'] as String?) ?? '',
+      createdBy: (d['createdBy'] as String?) ?? '',
+      admins: List<String>.from(d['admins'] as List? ?? const []),
+      mode: MandaliMode.parse(d['mode'] as String?),
+      memberCount: (d['memberCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+/// One person in the mandali.
+///
+/// [position] is the place in the rotation and is only ever written by an
+/// admin — the security rules reject a joiner who tries to set their own.
+class MandaliMember {
+  const MandaliMember({
+    required this.uid,
+    required this.name,
+    required this.position,
+    required this.isAdmin,
+    this.houseLabel,
+  });
+
+  final String uid;
+  final String name;
+  final int? position;
+  final bool isAdmin;
+  final String? houseLabel;
+
+  /// What to call this person's venue in a card: their own label if they gave
+  /// one, otherwise "<name> को घर".
+  String get venue =>
+      (houseLabel != null && houseLabel!.trim().isNotEmpty)
+          ? houseLabel!.trim()
+          : '$name को घर';
+
+  factory MandaliMember.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final d = doc.data() ?? const {};
+    return MandaliMember(
+      uid: doc.id,
+      name: (d['name'] as String?) ?? '',
+      position: (d['position'] as num?)?.toInt(),
+      isAdmin: (d['role'] as String?) == 'admin',
+      houseLabel: d['houseLabel'] as String?,
+    );
+  }
+}
+
+enum SessionStatus {
+  upcoming,
+  ongoing,
+  done;
+
+  static SessionStatus parse(String? v) => switch (v) {
+        'ongoing' => SessionStatus.ongoing,
+        'done' => SessionStatus.done,
+        _ => SessionStatus.upcoming,
+      };
+
+  String get wire => name;
+}
+
+/// One kirtan occasion.
+///
+/// [isMandir] is the "line broken" case: instead of the next house in the
+/// rotation, the kirtan goes to the temple that week.
+class MandaliSession {
+  const MandaliSession({
+    required this.id,
+    required this.scheduledAt,
+    required this.venueLabel,
+    required this.status,
+    required this.isMandir,
+    this.hostUid,
+    this.note,
+  });
+
+  final String id;
+  final DateTime? scheduledAt;
+  final String venueLabel;
+  final SessionStatus status;
+  final bool isMandir;
+  final String? hostUid;
+  final String? note;
+
+  factory MandaliSession.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final d = doc.data() ?? const {};
+    final ts = d['scheduledAt'];
+    return MandaliSession(
+      id: doc.id,
+      scheduledAt: ts is Timestamp ? ts.toDate() : null,
+      venueLabel: (d['venueLabel'] as String?) ?? '',
+      status: SessionStatus.parse(d['status'] as String?),
+      isMandir: (d['isMandir'] as bool?) ?? false,
+      hostUid: d['hostUid'] as String?,
+      note: d['note'] as String?,
+    );
+  }
+}

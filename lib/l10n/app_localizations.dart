@@ -433,6 +433,306 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'प्रतिक्रिया दिनुहोस्'**
   String get giveFeedback;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली'**
+  String get mandaliTitle;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली'**
+  String get mandaliNavLabel;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मेरो मण्डली'**
+  String get mandaliMine;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईं अहिले कुनै मण्डलीमा हुनुहुन्न'**
+  String get mandaliNone;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली बनाउनुहोस्'**
+  String get mandaliCreate;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'QR स्क्यान गरी जोडिनुहोस्'**
+  String get mandaliJoin;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'कोड लेख्नुहोस्'**
+  String get mandaliJoinCode;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डलीको नाम'**
+  String get mandaliName;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंको नाम'**
+  String get mandaliYourName;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंको घरको नाम'**
+  String get mandaliHouseLabel;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'कीर्तन कसरी मिलाउने?'**
+  String get mandaliModeQuestion;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'लाइन कीर्तन'**
+  String get mandaliModeLine;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'पालैपालो एक एक घरमा'**
+  String get mandaliModeLineHelp;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'क्रम नमिलाई'**
+  String get mandaliModeRandom;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'पालो तोकिँदैन, समय मात्र राखिन्छ'**
+  String get mandaliModeRandomHelp;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'अहिले कीर्तन भइरहेको'**
+  String get mandaliOngoing;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'अब पालो'**
+  String get mandaliNextUp;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'अर्को हप्ता'**
+  String get mandaliNextWeek;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'अहिलेसम्म कीर्तन तय भएको छैन'**
+  String get mandaliNoPlan;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मन्दिरमा'**
+  String get mandaliAtMandir;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'लाइन'**
+  String get mandaliLine;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'क्रम बदल्न तानेर सार्नुहोस्'**
+  String get mandaliLineHelp;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'सदस्यहरू'**
+  String get mandaliMembers;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'जोडिनको लागि QR देखाउनुहोस्'**
+  String get mandaliShowQr;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'जोडिन यो QR क्यामेराले स्क्यान गर्नुहोस्'**
+  String get mandaliQrHelp;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'कोड'**
+  String get mandaliCode;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'लिंक कपी गर्नुहोस्'**
+  String get mandaliCopyLink;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'लिंक कपी भयो'**
+  String get mandaliLinkCopied;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'कीर्तन थप्नुहोस्'**
+  String get mandaliAddSession;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'अर्को ८ हप्ता भरिदिनुहोस्'**
+  String get mandaliFillWeeks;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'अर्को ८ हप्ता थपियो'**
+  String get mandaliFilledWeeks;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'यसपटक मन्दिरमा'**
+  String get mandaliGoToMandir;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'अहिले भइरहेको भन्नुहोस्'**
+  String get mandaliMarkOngoing;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'सकियो भन्नुहोस्'**
+  String get mandaliMarkDone;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'हटाउनुहोस्'**
+  String get mandaliDelete;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली छोड्नुहोस्'**
+  String get mandaliLeave;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईं मण्डलीबाट बाहिरिनुभयो'**
+  String get mandaliLeft;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'प्रतिनिधि'**
+  String get mandaliAdmin;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'हटाउनुहोस्'**
+  String get mandaliRemove;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'सेभ गर्नुहोस्'**
+  String get mandaliSave;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'रद्द गर्नुहोस्'**
+  String get mandaliCancel;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईं {name} मा जोडिनुभयो'**
+  String mandaliJoined(String name);
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'त्यो कोडको मण्डली भेटिएन'**
+  String get mandaliNotFound;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'QR स्क्यान गर्नुहोस्'**
+  String get mandaliScanTitle;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डलीको QR मा क्यामेरा देखाउनुहोस्'**
+  String get mandaliScanHelp;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'कृपया आफ्नो नाम लेख्नुहोस्'**
+  String get mandaliNeedName;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'कहाँ'**
+  String get mandaliVenue;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'कहिले'**
+  String get mandaliWhen;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'आज'**
+  String get mandaliToday;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'भोलि'**
+  String get mandaliTomorrow;
 }
 
 class _AppLocalizationsDelegate

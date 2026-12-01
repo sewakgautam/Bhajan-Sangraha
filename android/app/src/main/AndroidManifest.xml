@@ -32,6 +32,22 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+
+            <!-- Mandali join links.
+                 autoVerify makes this an Android App Link: Android checks
+                 https://bhajansangraha.pahadilabs.dev/.well-known/assetlinks.json
+                 and, if this app's signing fingerprint is listed there, opens
+                 the link here instead of the browser. Without that file
+                 verification fails silently and the link just opens the web
+                 page — which is the intended fallback, not a break. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"
+                      android:host="bhajansangraha.pahadilabs.dev"
+                      android:pathPrefix="/m/"/>
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

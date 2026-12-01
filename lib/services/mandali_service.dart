@@ -1,0 +1,274 @@
+import 'dart:math';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' as fb;
+
+import '../models/mandali.dart';
+
+/// Create, join and run a mandali.
+///
+/// Every call needs a uid, so [ensureSignedIn] signs the device in
+/// anonymously when nobody has used Google. That is not about identity — it
+/// gives the device a stable uid, which is what lets the security rules
+/// confine someone to editing their own row.
+class MandaliService {
+  MandaliService._();
+  static final MandaliService instance = MandaliService._();
+
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final fb.FirebaseAuth _auth = fb.FirebaseAuth.instance;
+
+  CollectionReference<Map<String, dynamic>> get _col => _db.collection('mandalis');
+
+  String? get uid => _auth.currentUser?.uid;
+
+  /// Codes are read aloud and typed by hand, so the alphabet leaves out the
+  /// pairs people confuse: O/0, I/1, L. 8 characters of the remaining 32
+  /// gives about 1.1e12 combinations, far beyond guessing.
+  static const _alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  static final _rng = Random.secure();
+
+  static String newCode() =>
+      List.generate(8, (_) => _alphabet[_rng.nextInt(_alphabet.length)]).join();
+
+  Future<String> ensureSignedIn() async {
+    final existing = _auth.currentUser;
+    if (existing != null) return existing.uid;
+    final cred = await _auth.signInAnonymously();
+    return cred.user!.uid;
+  }
+
+  // ------------------------------------------------------------ reading
+
+  Stream<Mandali?> watch(String id) => _col.doc(id).snapshots().map(
+        (d) => d.exists ? Mandali.fromDoc(d) : null,
+      );
+
+  Future<Mandali?> fetch(String id) async {
+    final d = await _col.doc(id).get();
+    return d.exists ? Mandali.fromDoc(d) : null;
+  }
+
+  /// Members in rotation order. Firestore cannot order by a field some docs
+  /// lack, so ordering happens here: anyone without a position (random mode,
+  /// or a new joiner the admin has not placed yet) sorts to the end by name.
+  Stream<List<MandaliMember>> watchMembers(String id) =>
+      _col.doc(id).collection('members').snapshots().map((s) {
+        final list = s.docs.map(MandaliMember.fromDoc).toList();
+        list.sort((a, b) {
+          final ap = a.position, bp = b.position;
+          if (ap != null && bp != null) return ap.compareTo(bp);
+          if (ap != null) return -1;
+          if (bp != null) return 1;
+          return a.name.compareTo(b.name);
+        });
+        return list;
+      });
+
+  Stream<List<MandaliSession>> watchSessions(String id, {int limit = 20}) => _col
+      .doc(id)
+      .collection('sessions')
+      .orderBy('scheduledAt')
+      .limit(limit)
+      .snapshots()
+      .map((s) => s.docs.map(MandaliSession.fromDoc).toList());
+
+  /// The mandalis this device belongs to, remembered locally by the caller.
+  Future<List<Mandali>> fetchMany(Iterable<String> ids) async {
+    final out = <Mandali>[];
+    for (final id in ids) {
+      final m = await fetch(id);
+      if (m != null) out.add(m);
+    }
+    out.sort((a, b) => a.name.compareTo(b.name));
+    return out;
+  }
+
+  // ------------------------------------------------------------ writing
+
+  /// Creates the group and adds the creator as its first member, at
+  /// position 1. Returns the new id, which is also the join code.
+  Future<String> create({
+    required String name,
+    required MandaliMode mode,
+    required String adminName,
+  }) async {
+    final me = await ensureSignedIn();
+
+    // A collision would overwrite someone else's group, so claim the id in a
+    // transaction that fails if the document already exists.
+    String? id;
+    for (var attempt = 0; attempt < 5 && id == null; attempt++) {
+      final candidate = newCode();
+      final ref = _col.doc(candidate);
+      try {
+        await _db.runTransaction((tx) async {
+          final snap = await tx.get(ref);
+          if (snap.exists) throw _CodeTaken();
+          tx.set(ref, {
+            'name': name.trim(),
+            'createdBy': me,
+            'admins': [me],
+            'mode': mode.wire,
+            'memberCount': 1,
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        });
+        id = candidate;
+      } on _CodeTaken {
+        continue;
+      }
+    }
+    if (id == null) {
+      throw StateError('Could not allocate a mandali code');
+    }
+
+    // The admin's own row. Written separately because the rules validate the
+    // member document on its own terms.
+    await _col.doc(id).collection('members').doc(me).set({
+      'name': adminName.trim(),
+      'role': 'admin',
+      'position': 1,
+      'joinedAt': FieldValue.serverTimestamp(),
+    });
+    return id;
+  }
+
+  /// Join by code. Idempotent: re-scanning the QR updates the name rather
+  /// than failing, and never disturbs a position the admin has set.
+  Future<Mandali> join({required String id, required String name}) async {
+    final me = await ensureSignedIn();
+    final mandali = await fetch(id);
+    if (mandali == null) {
+      throw StateError('No mandali with that code');
+    }
+
+    final ref = _col.doc(id).collection('members').doc(me);
+    final existing = await ref.get();
+    if (existing.exists) {
+      await ref.update({'name': name.trim(), 'updatedAt': FieldValue.serverTimestamp()});
+    } else {
+      // No 'position' key: the rules reject a joiner who sets their own.
+      await ref.set({
+        'name': name.trim(),
+        'role': 'member',
+        'joinedAt': FieldValue.serverTimestamp(),
+      });
+      await _col.doc(id).update({'memberCount': FieldValue.increment(1)});
+    }
+    return mandali;
+  }
+
+  Future<void> leave(String id) async {
+    final me = uid;
+    if (me == null) return;
+    await _col.doc(id).collection('members').doc(me).delete();
+    await _col.doc(id).update({'memberCount': FieldValue.increment(-1)});
+  }
+
+  Future<void> setMode(String id, MandaliMode mode) =>
+      _col.doc(id).update({'mode': mode.wire, 'updatedAt': FieldValue.serverTimestamp()});
+
+  /// Writes positions 1..n to match the given order, in one batch so the line
+  /// is never briefly half-renumbered.
+  Future<void> reorder(String id, List<MandaliMember> ordered) async {
+    final batch = _db.batch();
+    final members = _col.doc(id).collection('members');
+    for (var i = 0; i < ordered.length; i++) {
+      batch.update(members.doc(ordered[i].uid), {'position': i + 1});
+    }
+    await batch.commit();
+  }
+
+  Future<void> updateMember(
+    String id,
+    String memberUid, {
+    String? name,
+    String? houseLabel,
+  }) =>
+      _col.doc(id).collection('members').doc(memberUid).update({
+        if (name != null) 'name': name.trim(),
+        if (houseLabel != null) 'houseLabel': houseLabel.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+  Future<void> removeMember(String id, String memberUid) async {
+    await _col.doc(id).collection('members').doc(memberUid).delete();
+    await _col.doc(id).update({'memberCount': FieldValue.increment(-1)});
+  }
+
+  // ----------------------------------------------------------- sessions
+
+  Future<void> addSession(
+    String id, {
+    required DateTime scheduledAt,
+    required String venueLabel,
+    String? hostUid,
+    bool isMandir = false,
+    String? note,
+  }) =>
+      _col.doc(id).collection('sessions').add({
+        'scheduledAt': Timestamp.fromDate(scheduledAt),
+        'venueLabel': venueLabel.trim(),
+        'hostUid': hostUid,
+        'isMandir': isMandir,
+        'status': SessionStatus.upcoming.wire,
+        'note': note?.trim(),
+        'createdAt': FieldValue.serverTimestamp(),
+        'createdBy': uid,
+      });
+
+  /// Marks one session ongoing and every other upcoming one not. Only one
+  /// kirtan can be happening, and the card at the top of the screen reads
+  /// whichever is marked.
+  Future<void> setOngoing(String id, String sessionId) async {
+    final sessions = _col.doc(id).collection('sessions');
+    final all = await sessions.get();
+    final batch = _db.batch();
+    for (final doc in all.docs) {
+      final isTarget = doc.id == sessionId;
+      final current = SessionStatus.parse(doc.data()['status'] as String?);
+      if (isTarget) {
+        batch.update(doc.reference, {'status': SessionStatus.ongoing.wire});
+      } else if (current == SessionStatus.ongoing) {
+        batch.update(doc.reference, {'status': SessionStatus.done.wire});
+      }
+    }
+    await batch.commit();
+  }
+
+  Future<void> setSessionStatus(String id, String sessionId, SessionStatus s) =>
+      _col.doc(id).collection('sessions').doc(sessionId).update({'status': s.wire});
+
+  Future<void> deleteSession(String id, String sessionId) =>
+      _col.doc(id).collection('sessions').doc(sessionId).delete();
+
+  /// Fills the rotation forward: one session per week, following the line
+  /// from whoever is next, so the representative does not enter them by hand.
+  Future<void> generateFromLine(
+    String id, {
+    required List<MandaliMember> ordered,
+    required DateTime firstDate,
+    int weeks = 8,
+  }) async {
+    if (ordered.isEmpty) return;
+    final batch = _db.batch();
+    final sessions = _col.doc(id).collection('sessions');
+    for (var i = 0; i < weeks; i++) {
+      final who = ordered[i % ordered.length];
+      batch.set(sessions.doc(), {
+        'scheduledAt': Timestamp.fromDate(firstDate.add(Duration(days: 7 * i))),
+        'venueLabel': who.venue,
+        'hostUid': who.uid,
+        'isMandir': false,
+        'status': SessionStatus.upcoming.wire,
+        'createdAt': FieldValue.serverTimestamp(),
+        'createdBy': uid,
+      });
+    }
+    await batch.commit();
+  }
+}
+
+class _CodeTaken implements Exception {}

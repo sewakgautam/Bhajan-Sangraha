@@ -22,6 +22,7 @@ class BottomNav extends StatelessWidget {
         NavigationDestination(icon: const Icon(Icons.list_alt), label: l10n.navHome),
         NavigationDestination(icon: const Icon(Icons.star), label: l10n.navBookmarks),
         NavigationDestination(icon: const Icon(Icons.menu_book), label: l10n.navQuotes),
+        NavigationDestination(icon: const Icon(Icons.groups), label: l10n.mandaliNavLabel),
         NavigationDestination(icon: const Icon(Icons.settings), label: l10n.navSettings),
       ],
     );

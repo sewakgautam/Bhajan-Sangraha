@@ -187,4 +187,156 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get giveFeedback => 'Give Feedback';
+
+  @override
+  String get mandaliTitle => 'Mandali';
+
+  @override
+  String get mandaliNavLabel => 'Mandali';
+
+  @override
+  String get mandaliMine => 'My mandali';
+
+  @override
+  String get mandaliNone => 'You are not in any mandali yet';
+
+  @override
+  String get mandaliCreate => 'Create a mandali';
+
+  @override
+  String get mandaliJoin => 'Join with QR';
+
+  @override
+  String get mandaliJoinCode => 'Enter code';
+
+  @override
+  String get mandaliName => 'Mandali name';
+
+  @override
+  String get mandaliYourName => 'Your name';
+
+  @override
+  String get mandaliHouseLabel => 'Your house name';
+
+  @override
+  String get mandaliModeQuestion => 'How is the kirtan arranged?';
+
+  @override
+  String get mandaliModeLine => 'Line kirtan';
+
+  @override
+  String get mandaliModeLineHelp => 'Each house takes a turn, in order';
+
+  @override
+  String get mandaliModeRandom => 'Random';
+
+  @override
+  String get mandaliModeRandomHelp => 'No fixed order, just a timetable';
+
+  @override
+  String get mandaliOngoing => 'Kirtan going on now';
+
+  @override
+  String get mandaliNextUp => 'Next';
+
+  @override
+  String get mandaliNextWeek => 'Next week';
+
+  @override
+  String get mandaliNoPlan => 'No kirtan planned yet';
+
+  @override
+  String get mandaliAtMandir => 'At the mandir';
+
+  @override
+  String get mandaliLine => 'The line';
+
+  @override
+  String get mandaliLineHelp => 'Drag to change the order';
+
+  @override
+  String get mandaliMembers => 'Members';
+
+  @override
+  String get mandaliShowQr => 'Show QR to join';
+
+  @override
+  String get mandaliQrHelp => 'Scan this with any camera to join';
+
+  @override
+  String get mandaliCode => 'Code';
+
+  @override
+  String get mandaliCopyLink => 'Copy link';
+
+  @override
+  String get mandaliLinkCopied => 'Link copied';
+
+  @override
+  String get mandaliAddSession => 'Add a kirtan';
+
+  @override
+  String get mandaliFillWeeks => 'Fill the next 8 weeks';
+
+  @override
+  String get mandaliFilledWeeks => 'Added the next 8 weeks';
+
+  @override
+  String get mandaliGoToMandir => 'Go to the mandir instead';
+
+  @override
+  String get mandaliMarkOngoing => 'Mark as going on now';
+
+  @override
+  String get mandaliMarkDone => 'Mark finished';
+
+  @override
+  String get mandaliDelete => 'Delete';
+
+  @override
+  String get mandaliLeave => 'Leave this mandali';
+
+  @override
+  String get mandaliLeft => 'You left the mandali';
+
+  @override
+  String get mandaliAdmin => 'Representative';
+
+  @override
+  String get mandaliRemove => 'Remove';
+
+  @override
+  String get mandaliSave => 'Save';
+
+  @override
+  String get mandaliCancel => 'Cancel';
+
+  @override
+  String mandaliJoined(String name) {
+    return 'You joined $name';
+  }
+
+  @override
+  String get mandaliNotFound => 'No mandali found with that code';
+
+  @override
+  String get mandaliScanTitle => 'Scan the QR';
+
+  @override
+  String get mandaliScanHelp => 'Point the camera at the mandali QR';
+
+  @override
+  String get mandaliNeedName => 'Please write your name';
+
+  @override
+  String get mandaliVenue => 'Where';
+
+  @override
+  String get mandaliWhen => 'When';
+
+  @override
+  String get mandaliToday => 'Today';
+
+  @override
+  String get mandaliTomorrow => 'Tomorrow';
 }

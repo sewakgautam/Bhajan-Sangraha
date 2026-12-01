@@ -188,4 +188,156 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get giveFeedback => 'प्रतिक्रिया दिनुहोस्';
+
+  @override
+  String get mandaliTitle => 'मण्डली';
+
+  @override
+  String get mandaliNavLabel => 'मण्डली';
+
+  @override
+  String get mandaliMine => 'मेरो मण्डली';
+
+  @override
+  String get mandaliNone => 'तपाईं अहिले कुनै मण्डलीमा हुनुहुन्न';
+
+  @override
+  String get mandaliCreate => 'मण्डली बनाउनुहोस्';
+
+  @override
+  String get mandaliJoin => 'QR स्क्यान गरी जोडिनुहोस्';
+
+  @override
+  String get mandaliJoinCode => 'कोड लेख्नुहोस्';
+
+  @override
+  String get mandaliName => 'मण्डलीको नाम';
+
+  @override
+  String get mandaliYourName => 'तपाईंको नाम';
+
+  @override
+  String get mandaliHouseLabel => 'तपाईंको घरको नाम';
+
+  @override
+  String get mandaliModeQuestion => 'कीर्तन कसरी मिलाउने?';
+
+  @override
+  String get mandaliModeLine => 'लाइन कीर्तन';
+
+  @override
+  String get mandaliModeLineHelp => 'पालैपालो एक एक घरमा';
+
+  @override
+  String get mandaliModeRandom => 'क्रम नमिलाई';
+
+  @override
+  String get mandaliModeRandomHelp => 'पालो तोकिँदैन, समय मात्र राखिन्छ';
+
+  @override
+  String get mandaliOngoing => 'अहिले कीर्तन भइरहेको';
+
+  @override
+  String get mandaliNextUp => 'अब पालो';
+
+  @override
+  String get mandaliNextWeek => 'अर्को हप्ता';
+
+  @override
+  String get mandaliNoPlan => 'अहिलेसम्म कीर्तन तय भएको छैन';
+
+  @override
+  String get mandaliAtMandir => 'मन्दिरमा';
+
+  @override
+  String get mandaliLine => 'लाइन';
+
+  @override
+  String get mandaliLineHelp => 'क्रम बदल्न तानेर सार्नुहोस्';
+
+  @override
+  String get mandaliMembers => 'सदस्यहरू';
+
+  @override
+  String get mandaliShowQr => 'जोडिनको लागि QR देखाउनुहोस्';
+
+  @override
+  String get mandaliQrHelp => 'जोडिन यो QR क्यामेराले स्क्यान गर्नुहोस्';
+
+  @override
+  String get mandaliCode => 'कोड';
+
+  @override
+  String get mandaliCopyLink => 'लिंक कपी गर्नुहोस्';
+
+  @override
+  String get mandaliLinkCopied => 'लिंक कपी भयो';
+
+  @override
+  String get mandaliAddSession => 'कीर्तन थप्नुहोस्';
+
+  @override
+  String get mandaliFillWeeks => 'अर्को ८ हप्ता भरिदिनुहोस्';
+
+  @override
+  String get mandaliFilledWeeks => 'अर्को ८ हप्ता थपियो';
+
+  @override
+  String get mandaliGoToMandir => 'यसपटक मन्दिरमा';
+
+  @override
+  String get mandaliMarkOngoing => 'अहिले भइरहेको भन्नुहोस्';
+
+  @override
+  String get mandaliMarkDone => 'सकियो भन्नुहोस्';
+
+  @override
+  String get mandaliDelete => 'हटाउनुहोस्';
+
+  @override
+  String get mandaliLeave => 'मण्डली छोड्नुहोस्';
+
+  @override
+  String get mandaliLeft => 'तपाईं मण्डलीबाट बाहिरिनुभयो';
+
+  @override
+  String get mandaliAdmin => 'प्रतिनिधि';
+
+  @override
+  String get mandaliRemove => 'हटाउनुहोस्';
+
+  @override
+  String get mandaliSave => 'सेभ गर्नुहोस्';
+
+  @override
+  String get mandaliCancel => 'रद्द गर्नुहोस्';
+
+  @override
+  String mandaliJoined(String name) {
+    return 'तपाईं $name मा जोडिनुभयो';
+  }
+
+  @override
+  String get mandaliNotFound => 'त्यो कोडको मण्डली भेटिएन';
+
+  @override
+  String get mandaliScanTitle => 'QR स्क्यान गर्नुहोस्';
+
+  @override
+  String get mandaliScanHelp => 'मण्डलीको QR मा क्यामेरा देखाउनुहोस्';
+
+  @override
+  String get mandaliNeedName => 'कृपया आफ्नो नाम लेख्नुहोस्';
+
+  @override
+  String get mandaliVenue => 'कहाँ';
+
+  @override
+  String get mandaliWhen => 'कहिले';
+
+  @override
+  String get mandaliToday => 'आज';
+
+  @override
+  String get mandaliTomorrow => 'भोलि';
 }

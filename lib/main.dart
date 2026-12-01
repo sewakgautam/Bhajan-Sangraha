@@ -14,6 +14,11 @@ import 'screens/bookmarks_screen.dart';
 import 'screens/force_update_screen.dart';
 import 'screens/gita_quotes_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/mandali_home_screen.dart';
+import 'screens/mandali_scan_screen.dart';
+import 'screens/mandali_screen.dart';
+import 'services/deep_link_service.dart';
+import 'services/my_mandalis.dart';
 import 'screens/settings_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/ad_service.dart';
@@ -235,15 +240,47 @@ class RootShell extends StatefulWidget {
   State<RootShell> createState() => _RootShellState();
 }
 
-class _RootShellState extends State<RootShell> {
+class _RootShellState extends State<RootShell> with MandaliLinkHandler<RootShell> {
   int _index = 0;
+
+  /// A link can arrive before the Navigator is ready, and two can arrive in
+  /// quick succession; this keeps one join flow at a time.
+  bool _handlingLink = false;
 
   @override
   void initState() {
     super.initState();
+    startMandaliLinks();
     // Checked once per RootShell lifetime (app open), after the first
     // frame so the dialog never competes with the initial route transition.
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowFeedbackPrompt());
+  }
+
+  @override
+  Future<void> openMandali(String code) async {
+    if (_handlingLink) return;
+    _handlingLink = true;
+    try {
+      // If this device is already in the mandali, go straight there rather
+      // than asking for a name again.
+      if (MyMandalis.instance.has(code)) {
+        if (!mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => MandaliScreen(mandaliId: code)),
+        );
+        return;
+      }
+      if (!mounted) return;
+      await joinFlow(context, code);
+    } finally {
+      _handlingLink = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    DeepLinkService.instance.dispose();
+    super.dispose();
   }
 
   Future<void> _maybeShowFeedbackPrompt() async {
@@ -261,6 +298,7 @@ class _RootShellState extends State<RootShell> {
       HomeScreen(),
       BookmarksScreen(),
       GitaQuotesScreen(),
+      MandaliHomeScreen(),
       SettingsScreen(),
     ];
 

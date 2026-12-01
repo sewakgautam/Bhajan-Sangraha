@@ -30,6 +30,87 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
+    // ---------------------------------------------------------- Mandali
+    //
+    // A mandali is a kirtan group. The document id IS the join code the QR
+    // encodes, so there is no lookup table and no way to list groups — you
+    // can only reach one whose code you were given. Codes are 8 characters
+    // from a 32-letter alphabet, so guessing one is not practical.
+    //
+    // Anyone signed in reaches these rules, INCLUDING anonymous users: a
+    // person who scans the QR is signed in anonymously so that each device
+    // has a stable uid and can be held to editing only its own row. That is
+    // the whole reason for anonymous auth here — not identity, but the
+    // ability to scope writes.
+
+    function mandali(id) {
+      return get(/databases/$(database)/documents/mandalis/$(id)).data;
+    }
+    function isMandaliAdmin(id) {
+      return request.auth != null && request.auth.uid in mandali(id).admins;
+    }
+    // Fields a member may change on their own row. Anything else — position,
+    // role — is the admin's to set, so a member cannot promote themselves or
+    // jump the queue.
+    function memberSelfEditOnly() {
+      return request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['name', 'houseLabel', 'updatedAt']);
+    }
+    function validName(n) {
+      return n is string && n.size() > 0 && n.size() <= 60;
+    }
+
+    match /mandalis/{id} {
+      allow read: if request.auth != null;
+
+      // The creator must make themselves the sole admin. Without this a
+      // client could create a group already listing someone else as admin.
+      allow create: if request.auth != null
+          && validName(request.resource.data.name)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.admins == [request.auth.uid]
+          && request.resource.data.mode in ['line', 'random'];
+
+      allow update: if isMandaliAdmin(id)
+          // An admin may not write themselves out of the group and strand it.
+          && request.auth.uid in request.resource.data.admins;
+      allow delete: if isMandaliAdmin(id);
+
+      match /members/{uid} {
+        allow read: if request.auth != null;
+
+        // Join: your own row only, as a plain member. position is the
+        // admin's to assign, so a joiner cannot insert themselves at the
+        // front of the line.
+        allow create: if request.auth != null
+            && uid == request.auth.uid
+            && validName(request.resource.data.name)
+            && request.resource.data.role == 'member'
+            && !('position' in request.resource.data.keys());
+
+        allow update: if request.auth != null && (
+              isMandaliAdmin(id)
+              || (uid == request.auth.uid
+                  && memberSelfEditOnly()
+                  && validName(request.resource.data.name))
+            );
+
+        // Leaving is always allowed; an admin may also remove someone.
+        allow delete: if request.auth != null
+            && (uid == request.auth.uid || isMandaliAdmin(id));
+      }
+
+      // Only the representative sets the programme. Everyone else reads it.
+      match /sessions/{sessionId} {
+        allow read: if request.auth != null;
+        allow create, update: if isMandaliAdmin(id)
+            && request.resource.data.venueLabel is string
+            && request.resource.data.venueLabel.size() <= 120
+            && request.resource.data.status in ['upcoming', 'ongoing', 'done'];
+        allow delete: if isMandaliAdmin(id);
+      }
+    }
+
     // In-app "how's the app?" prompt (lib/services/feedback_service.dart).
     // Sign-in is optional in this app, so writes aren't scoped to an
     // account — anyone can submit one, but nobody can read, edit, or

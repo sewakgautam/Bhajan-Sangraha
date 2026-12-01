@@ -51,6 +51,12 @@ dependencies:
   package_info_plus: ^9.0.1
   url_launcher: ^6.3.2
   wakelock_plus: ^1.5.2
+  # Mandali: show the join QR, and scan someone else's.
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^5.2.3
+  # Opens the app when a bhajansangraha.pahadilabs.dev/m/<code> link is tapped
+  # or scanned by a plain camera app.
+  app_links: ^6.3.2
 
 dev_dependencies:
   flutter_test:
