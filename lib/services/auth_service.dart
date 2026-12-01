@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'bookmark_service.dart';
+import 'mandali_reminder_service.dart';
 import 'hive_service.dart';
 
 /// What signing in with Google did to the Firebase identity.
@@ -147,5 +148,16 @@ class AuthService {
     await _googleSignIn.signOut();
     await _auth.signOut();
     await HiveService.instance.clearUserSession();
+    // Kirtan reminders were scheduled for the mandalis of the account that
+    // just left. They are local alarms on this phone and would keep firing
+    // for a group the device is no longer signed in to.
+    //
+    // cancelAllReminders, not sync: sync signs in first, which would hand
+    // the device a new anonymous account as a side effect of signing out.
+    try {
+      await MandaliReminderService.instance.cancelAllReminders();
+    } catch (_) {
+      // Never let a reminder problem block signing out.
+    }
   }
 }

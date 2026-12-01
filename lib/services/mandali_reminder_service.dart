@@ -130,13 +130,18 @@ class MandaliReminderService {
   Future<int> sync() async {
     await _ensureReady();
 
+    // Sign in BEFORE reading the list. The joined-mandali list is scoped by
+    // uid, and in the background isolate there is no signed-in user yet, so
+    // reading it first returned nothing and quietly cancelled every
+    // reminder on the device.
+    await MandaliService.instance.ensureSignedIn();
+
     final ids = MyMandalis.instance.ids;
     if (ids.isEmpty) {
       await _cancelAll();
       return 0;
     }
 
-    await MandaliService.instance.ensureSignedIn();
     await _cancelAll();
 
     final l10n = await _strings();
@@ -319,6 +324,16 @@ class MandaliReminderService {
       debugPrint('Mandali reminder not scheduled: $e');
       return 0;
     }
+  }
+
+  /// Drops every reminder this feature scheduled, without touching auth.
+  ///
+  /// Used on sign-out. Going through [sync] there would call
+  /// ensureSignedIn and hand the device a brand new anonymous account as a
+  /// side effect of signing out.
+  Future<void> cancelAllReminders() async {
+    await _ensureReady();
+    await _cancelAll();
   }
 
   Future<void> _cancelAll() async {
