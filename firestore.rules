@@ -71,9 +71,15 @@ service cloud.firestore {
           && request.resource.data.admins == [request.auth.uid]
           && request.resource.data.mode in ['line', 'random'];
 
+      // The invariant worth protecting is that a mandali always has at
+      // least one admin — not that the admin writing the change is one of
+      // them. Requiring the latter made handing the group over impossible:
+      // `admins` could only ever be written at creation, so a
+      // representative who moved away or changed phone left a mandali that
+      // nobody could add a kirtan to again.
       allow update: if isMandaliAdmin(id)
-          // An admin may not write themselves out of the group and strand it.
-          && request.auth.uid in request.resource.data.admins;
+          && request.resource.data.admins is list
+          && request.resource.data.admins.size() >= 1;
       allow delete: if isMandaliAdmin(id);
 
       match /members/{uid} {
@@ -105,9 +111,16 @@ service cloud.firestore {
                   && validName(request.resource.data.name))
             );
 
-        // Leaving is always allowed; an admin may also remove someone.
+        // Leaving is allowed, and an admin may remove someone else. The one
+        // case refused is the last admin deleting their own row: that left a
+        // mandali whose only admin was not in it and which no one could be
+        // promoted in, because promoting needs an admin. They have to hand
+        // over first, or delete the mandali.
         allow delete: if request.auth != null
-            && (uid == request.auth.uid || isMandaliAdmin(id));
+            && (uid == request.auth.uid || isMandaliAdmin(id))
+            && !(uid == request.auth.uid
+                 && isMandaliAdmin(id)
+                 && mandali(id).admins.size() == 1);
       }
 
       // Only the representative sets the programme. Everyone else reads it.

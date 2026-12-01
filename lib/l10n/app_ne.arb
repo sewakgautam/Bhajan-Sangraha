@@ -153,6 +153,99 @@
   "mandaliMarkDone": "सकियो भन्नुहोस्",
   "mandaliDelete": "हटाउनुहोस्",
   "mandaliLeave": "मण्डली छोड्नुहोस्",
+  "mandaliAddMember": "सदस्य थप्नुहोस्",
+  "@mandaliAddMember": {
+    "description": "Mandali feature"
+  },
+  "mandaliMakeAdmin": "प्रतिनिधि बनाउनुहोस्",
+  "@mandaliMakeAdmin": {
+    "description": "Mandali feature"
+  },
+  "mandaliRemoveAdmin": "प्रतिनिधिबाट हटाउनुहोस्",
+  "@mandaliRemoveAdmin": {
+    "description": "Mandali feature"
+  },
+  "mandaliRemoveMember": "मण्डलीबाट हटाउनुहोस्",
+  "@mandaliRemoveMember": {
+    "description": "Mandali feature"
+  },
+  "mandaliMadeAdmin": "{name} अब प्रतिनिधि हुनुभयो",
+  "@mandaliMadeAdmin": {
+    "description": "Mandali feature",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliRemovedAdmin": "{name} अब प्रतिनिधि रहनुभएन",
+  "@mandaliRemovedAdmin": {
+    "description": "Mandali feature",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliRemovedMember": "{name} हटाइयो",
+  "@mandaliRemovedMember": {
+    "description": "Mandali feature",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliHandOver": "मण्डली जिम्मा दिनुहोस्",
+  "@mandaliHandOver": {
+    "description": "Mandali feature"
+  },
+  "mandaliHandOverTo": "{name} लाई जिम्मा दिई आफू हट्नुहोस्",
+  "@mandaliHandOverTo": {
+    "description": "Mandali feature",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliHandedOver": "मण्डली {name} लाई जिम्मा दिइयो",
+  "@mandaliHandedOver": {
+    "description": "Mandali feature",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliLastAdminTitle": "तपाईं एक्लै प्रतिनिधि हुनुहुन्छ",
+  "@mandaliLastAdminTitle": {
+    "description": "Mandali feature"
+  },
+  "mandaliLastAdminBody": "तपाईं हट्नुभयो भने यो मण्डली कसैले चलाउन सक्दैन — नयाँ कीर्तन थप्न, पालो मिलाउन वा रोक्न कोही हुने छैन। पहिले अरू कसैलाई प्रतिनिधि बनाउनुहोस्, वा मण्डली मेटाउनुहोस्।",
+  "@mandaliLastAdminBody": {
+    "description": "Mandali feature"
+  },
+  "mandaliDeleteMandali": "मण्डली मेटाउनुहोस्",
+  "@mandaliDeleteMandali": {
+    "description": "Mandali feature"
+  },
+  "mandaliDeleteConfirm": "यो मण्डली, सबै सदस्य र कीर्तनको सूची मेटिनेछ। यो फिर्ता आउँदैन।",
+  "@mandaliDeleteConfirm": {
+    "description": "Mandali feature"
+  },
+  "mandaliDeleted": "मण्डली मेटियो",
+  "@mandaliDeleted": {
+    "description": "Mandali feature"
+  },
+  "mandaliNeedsOneAdmin": "मण्डलीमा कम्तीमा एक प्रतिनिधि हुनुपर्छ",
+  "@mandaliNeedsOneAdmin": {
+    "description": "Mandali feature"
+  },
+  "mandaliActionFailed": "भयो भएन, फेरि प्रयास गर्नुहोस्",
+  "@mandaliActionFailed": {
+    "description": "Mandali feature"
+  },
   "mandaliLeft": "तपाईं मण्डलीबाट बाहिरिनुभयो",
   "mandaliAdmin": "प्रतिनिधि",
   "mandaliRemove": "हटाउनुहोस्",

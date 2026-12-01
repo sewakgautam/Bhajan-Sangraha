@@ -119,23 +119,68 @@ _, err = call(ta, f'mandalis/{code}/members/{ub}', 'PATCH',
               {'fields': {'position': I(2)}}, '?updateMask.fieldPaths=position')
 check("A sets B's position in the line", err is None, True)
 
-_, err = call(ta, f'mandalis/{code}', 'PATCH',
-              {'fields': {'name': S('T'), 'admins': A([ub])}},
-              '?updateMask.fieldPaths=admins')
-check('A removes ITSELF from admins (stranding the group)', err is None, False)
-
 _, err = call(tb, f'mandalis/{code}/members/{ub}', 'PATCH',
               {'fields': {'name': S('New Name')}}, '?updateMask.fieldPaths=name')
 check('B edits its own name', err is None, True)
 
+# --- the admin invariant ---------------------------------------------
+#
+# What has to hold is that the mandali always keeps at least one admin.
+# An earlier rule enforced something stricter and wrong — that the admin
+# writing the change stays an admin — which made handing the group over
+# impossible and left mandalis nobody could administer.
+
+_, err = call(ta, f'mandalis/{code}', 'PATCH',
+              {'fields': {'admins': A([])}}, '?updateMask.fieldPaths=admins')
+check('A empties the admins list (no admin left)', err is None, False)
+
+_, err = call(ta, f'mandalis/{code}/members/{ua}', 'DELETE')
+check('the SOLE admin deletes its own member row', err is None, False)
+
 _, err = call(tb, f'mandalis/{code}/members/{ub}', 'DELETE')
 check('B leaves the mandali', err is None, True)
 
+_, err = call(tb, f'mandalis/{code}/members/{ub}', 'PATCH', {'fields': {
+    'name': S('Joiner again'), 'role': S('member')}})
+check('B rejoins after leaving', err is None, True)
+
+# --- handing over -----------------------------------------------------
+_, err = call(ta, f'mandalis/{code}', 'PATCH',
+              {'fields': {'admins': A([ua, ub])}},
+              '?updateMask.fieldPaths=admins')
+check('A promotes B to a second admin', err is None, True)
+
+_, err = call(ta, f'mandalis/{code}/members/{ub}', 'PATCH',
+              {'fields': {'role': S('admin')}}, '?updateMask.fieldPaths=role')
+check("A sets B's role to admin", err is None, True)
+
+sess2, err = call(tb, f'mandalis/{code}/sessions', 'POST', {'fields': {
+    'venueLabel': S('B is admin now'), 'status': S('upcoming')}})
+check('B, now an admin, creates a session', err is None, True)
+
+_, err = call(ta, f'mandalis/{code}/members/{ua}', 'DELETE')
+check('A leaves while B is also admin', err is None, True)
+
+_, err = call(ta, f'mandalis/{code}', 'PATCH',
+              {'fields': {'admins': A([ub])}}, '?updateMask.fieldPaths=admins')
+check('A hands the mandali over and steps down', err is None, True)
+
+_, err = call(ta, f'mandalis/{code}/sessions', 'POST', {'fields': {
+    'venueLabel': S('After stepping down'), 'status': S('upcoming')}})
+check('A creates a session after stepping down', err is None, False)
+
+_, err = call(tb, f'mandalis/{code}/members/{ub}', 'DELETE')
+check('B, now the sole admin, deletes its own member row', err is None, False)
+
 # --- cleanup ----------------------------------------------------------
-if sess: call(ta, '/'.join(sess['name'].split('/documents/')[1:]), 'DELETE')
-call(ta, f'mandalis/{code}/members/{ua}', 'DELETE')
-call(ta, f'mandalis/{code}', 'DELETE')
-gone, err = call(ta, f'mandalis/{code}')
+# B owns the mandali by this point, so B has to clear it up.
+for created in (sess, sess2):
+    if created:
+        call(tb, '/'.join(created['name'].split('/documents/')[1:]), 'DELETE')
+call(tb, f'mandalis/{code}/members/{ub}', 'DELETE')
+call(tb, f'mandalis/{code}/members/{ua}', 'DELETE')
+call(tb, f'mandalis/{code}', 'DELETE')
+gone, err = call(tb, f'mandalis/{code}')
 print(f"\ncleanup: test mandali {code} removed = {err == 404}")
 
 print(f"\n{sum(results)}/{len(results)} checks passed")

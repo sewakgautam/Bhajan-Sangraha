@@ -317,6 +317,69 @@ class AppLocalizationsNe extends AppLocalizations {
   String get mandaliLeave => 'मण्डली छोड्नुहोस्';
 
   @override
+  String get mandaliAddMember => 'सदस्य थप्नुहोस्';
+
+  @override
+  String get mandaliMakeAdmin => 'प्रतिनिधि बनाउनुहोस्';
+
+  @override
+  String get mandaliRemoveAdmin => 'प्रतिनिधिबाट हटाउनुहोस्';
+
+  @override
+  String get mandaliRemoveMember => 'मण्डलीबाट हटाउनुहोस्';
+
+  @override
+  String mandaliMadeAdmin(String name) {
+    return '$name अब प्रतिनिधि हुनुभयो';
+  }
+
+  @override
+  String mandaliRemovedAdmin(String name) {
+    return '$name अब प्रतिनिधि रहनुभएन';
+  }
+
+  @override
+  String mandaliRemovedMember(String name) {
+    return '$name हटाइयो';
+  }
+
+  @override
+  String get mandaliHandOver => 'मण्डली जिम्मा दिनुहोस्';
+
+  @override
+  String mandaliHandOverTo(String name) {
+    return '$name लाई जिम्मा दिई आफू हट्नुहोस्';
+  }
+
+  @override
+  String mandaliHandedOver(String name) {
+    return 'मण्डली $name लाई जिम्मा दिइयो';
+  }
+
+  @override
+  String get mandaliLastAdminTitle => 'तपाईं एक्लै प्रतिनिधि हुनुहुन्छ';
+
+  @override
+  String get mandaliLastAdminBody =>
+      'तपाईं हट्नुभयो भने यो मण्डली कसैले चलाउन सक्दैन — नयाँ कीर्तन थप्न, पालो मिलाउन वा रोक्न कोही हुने छैन। पहिले अरू कसैलाई प्रतिनिधि बनाउनुहोस्, वा मण्डली मेटाउनुहोस्।';
+
+  @override
+  String get mandaliDeleteMandali => 'मण्डली मेटाउनुहोस्';
+
+  @override
+  String get mandaliDeleteConfirm =>
+      'यो मण्डली, सबै सदस्य र कीर्तनको सूची मेटिनेछ। यो फिर्ता आउँदैन।';
+
+  @override
+  String get mandaliDeleted => 'मण्डली मेटियो';
+
+  @override
+  String get mandaliNeedsOneAdmin => 'मण्डलीमा कम्तीमा एक प्रतिनिधि हुनुपर्छ';
+
+  @override
+  String get mandaliActionFailed => 'भयो भएन, फेरि प्रयास गर्नुहोस्';
+
+  @override
   String get mandaliLeft => 'तपाईं मण्डलीबाट बाहिरिनुभयो';
 
   @override

@@ -73,10 +73,7 @@ class MandaliScreen extends StatelessWidget {
                     return;
                   }
                   if (v == 'leave') {
-                    await svc.leave(mandali.id);
-                    await MyMandalis.instance.remove(mandali.id);
-                    await MandaliCache.instance.forget(mandali.id);
-                    if (context.mounted) Navigator.of(context).pop();
+                    await _leave(context, mandali);
                   }
                 },
                 itemBuilder: (_) => [
@@ -96,10 +93,36 @@ class MandaliScreen extends StatelessWidget {
             ],
           ),
           floatingActionButton: isAdmin
-              ? FloatingActionButton.extended(
-                  onPressed: () => _addSession(context, mandali),
-                  icon: const Icon(Icons.add),
-                  label: Text(l10n.mandaliAddSession),
+              // Two things a representative actually does: put a kirtan on
+              // the programme, and get people into the group. Adding members
+              // used to be a small QR icon in the app bar, which is not where
+              // anyone looks for it.
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    FloatingActionButton.extended(
+                      heroTag: 'mandali-add-member',
+                      onPressed: () => _showQr(context, mandali),
+                      icon: const Icon(Icons.person_add_alt),
+                      label: Text(l10n.mandaliAddMember),
+                      // The secondary of the two, so it reads as the quieter
+                      // one without being hidden.
+                      backgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.secondaryContainer,
+                      foregroundColor: Theme.of(
+                        context,
+                      ).colorScheme.onSecondaryContainer,
+                    ),
+                    const SizedBox(height: 12),
+                    FloatingActionButton.extended(
+                      heroTag: 'mandali-add-session',
+                      onPressed: () => _addSession(context, mandali),
+                      icon: const Icon(Icons.add),
+                      label: Text(l10n.mandaliAddSession),
+                    ),
+                  ],
                 )
               : null,
           body: StreamBuilder<List<MandaliSession>>(
@@ -122,7 +145,8 @@ class MandaliScreen extends StatelessWidget {
                 builder: (context, mems) {
                   final members = mems.data ?? const <MandaliMember>[];
                   return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                    // Clears two stacked extended FABs, not one.
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 168),
                     children: [
                       if (mandali.isSuspended)
                         _PausedBanner(
@@ -175,6 +199,8 @@ class MandaliScreen extends StatelessWidget {
                         mandali: mandali,
                         members: members,
                         isAdmin: isAdmin,
+                        onManage: (m) =>
+                            _manageMember(context, mandali, members, m),
                       ),
 
                       if (isAdmin && mandali.mode == MandaliMode.line) ...[
@@ -219,6 +245,233 @@ class MandaliScreen extends StatelessWidget {
   }
 
   // ------------------------------------------------------------- QR sheet
+
+  /// What a representative can do to one member.
+  ///
+  /// Handing the mandali over lives here rather than in a settings screen
+  /// because it is a thing you do TO a person, and the person is who you are
+  /// looking at when you decide to.
+  Future<void> _manageMember(
+    BuildContext context,
+    Mandali mandali,
+    List<MandaliMember> members,
+    MandaliMember member,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final svc = MandaliService.instance;
+    final isSelf = member.uid == svc.uid;
+    final otherAdmins = mandali.admins.where((a) => a != member.uid).length;
+
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(
+                member.name,
+                style: Theme.of(ctx).textTheme.titleLarge,
+              ),
+              subtitle: Text(member.isAdmin ? l10n.mandaliAdmin : member.venue),
+            ),
+            const Divider(height: 1),
+            if (!member.isAdmin)
+              ListTile(
+                leading: const Icon(Icons.shield_outlined),
+                title: Text(l10n.mandaliMakeAdmin),
+                onTap: () => Navigator.of(ctx).pop('promote'),
+              ),
+            // Handing over is offered on someone else's row only, and only
+            // while this device is in fact a representative.
+            if (!isSelf && mandali.isAdmin(svc.uid))
+              ListTile(
+                leading: const Icon(Icons.swap_horiz),
+                title: Text(l10n.mandaliHandOverTo(member.name)),
+                onTap: () => Navigator.of(ctx).pop('handover'),
+              ),
+            // Refused for the last one, here and in the security rules.
+            if (member.isAdmin && otherAdmins >= 1)
+              ListTile(
+                leading: const Icon(Icons.remove_moderator_outlined),
+                title: Text(l10n.mandaliRemoveAdmin),
+                onTap: () => Navigator.of(ctx).pop('demote'),
+              ),
+            if (!isSelf)
+              ListTile(
+                leading: Icon(
+                  Icons.person_remove_outlined,
+                  color: Theme.of(ctx).colorScheme.error,
+                ),
+                title: Text(
+                  l10n.mandaliRemoveMember,
+                  style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                ),
+                onTap: () => Navigator.of(ctx).pop('remove'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (action == null) return;
+
+    try {
+      switch (action) {
+        case 'promote':
+          await svc.promoteToAdmin(mandali.id, member.uid);
+          messenger.showSnackBar(
+            SnackBar(content: Text(l10n.mandaliMadeAdmin(member.name))),
+          );
+        case 'demote':
+          await svc.demoteAdmin(mandali.id, member.uid);
+          messenger.showSnackBar(
+            SnackBar(content: Text(l10n.mandaliRemovedAdmin(member.name))),
+          );
+        case 'handover':
+          await svc.transferAdmin(mandali.id, member.uid);
+          messenger.showSnackBar(
+            SnackBar(content: Text(l10n.mandaliHandedOver(member.name))),
+          );
+        case 'remove':
+          await svc.removeMember(mandali.id, member.uid);
+          messenger.showSnackBar(
+            SnackBar(content: Text(l10n.mandaliRemovedMember(member.name))),
+          );
+      }
+    } on StateError {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.mandaliNeedsOneAdmin)),
+      );
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.mandaliActionFailed)));
+    }
+  }
+
+  /// Leaving, with the last representative stopped before they strand the
+  /// group. They are offered the two ways out that do not: hand over, or
+  /// delete the mandali.
+  Future<void> _leave(BuildContext context, Mandali mandali) async {
+    final l10n = AppLocalizations.of(context)!;
+    final svc = MandaliService.instance;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    if (svc.isLastAdmin(mandali)) {
+      // Fetched here rather than passed in: this runs from the app bar menu,
+      // which is built before the members stream has produced anything, and
+      // the hand-over list has to be the line as it stands now.
+      final members = await svc.fetchMembers(mandali.id);
+      if (!context.mounted) return;
+      final others = members.where((m) => m.uid != svc.uid).toList();
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.mandaliLastAdminTitle),
+          content: Text(l10n.mandaliLastAdminBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text(l10n.mandaliCancel),
+            ),
+            if (others.isNotEmpty)
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop('handover'),
+                child: Text(l10n.mandaliHandOver),
+              ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop('delete'),
+              child: Text(
+                l10n.mandaliDeleteMandali,
+                style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (choice == null || !context.mounted) return;
+
+      if (choice == 'handover') {
+        // Pick who gets it, then leave through the same path again — by
+        // which point this device is no longer the last representative.
+        final pick = await showDialog<MandaliMember>(
+          context: context,
+          builder: (ctx) => SimpleDialog(
+            title: Text(l10n.mandaliHandOver),
+            children: [
+              for (final m in others)
+                SimpleDialogOption(
+                  onPressed: () => Navigator.of(ctx).pop(m),
+                  child: ListTile(
+                    leading: const Icon(Icons.person),
+                    title: Text(m.name),
+                  ),
+                ),
+            ],
+          ),
+        );
+        if (pick == null || !context.mounted) return;
+        try {
+          await svc.transferAdmin(mandali.id, pick.uid);
+        } catch (_) {
+          if (!context.mounted) return;
+          messenger.showSnackBar(
+            SnackBar(content: Text(l10n.mandaliActionFailed)),
+          );
+          return;
+        }
+        if (!context.mounted) return;
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.mandaliHandedOver(pick.name))),
+        );
+        // Deliberately not leaving automatically: handing over and walking
+        // away are two decisions, and the second one can wait.
+        return;
+      }
+
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.mandaliDeleteMandali),
+          content: Text(l10n.mandaliDeleteConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.mandaliCancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(
+                l10n.mandaliDeleteMandali,
+                style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (sure != true) return;
+      try {
+        await svc.deleteMandali(mandali.id);
+        await MyMandalis.instance.remove(mandali.id);
+      } catch (_) {
+        if (!context.mounted) return;
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.mandaliActionFailed)),
+        );
+        return;
+      }
+      if (!context.mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.mandaliDeleted)));
+      navigator.pop();
+      return;
+    }
+
+    await svc.leave(mandali.id);
+    await MyMandalis.instance.remove(mandali.id);
+    await MandaliCache.instance.forget(mandali.id);
+    if (context.mounted) navigator.pop();
+  }
 
   void _showQr(BuildContext context, Mandali mandali) {
     final l10n = AppLocalizations.of(context)!;
@@ -801,11 +1054,15 @@ class _MemberList extends StatelessWidget {
     required this.mandali,
     required this.members,
     required this.isAdmin,
+    required this.onManage,
   });
 
   final Mandali mandali;
   final List<MandaliMember> members;
   final bool isAdmin;
+
+  /// Opens the sheet of things a representative can do to one member.
+  final void Function(MandaliMember) onManage;
 
   @override
   Widget build(BuildContext context) {
@@ -858,14 +1115,23 @@ class _MemberList extends StatelessWidget {
             : const CircleAvatar(child: Icon(Icons.person)),
         title: Text(m.name, style: theme.textTheme.titleMedium),
         subtitle: m.isAdmin ? Text(l10n.mandaliAdmin) : Text(m.venue),
+        // Only a representative gets the sheet; for everyone else the row is
+        // just information.
+        onTap: isAdmin ? () => onManage(m) : null,
         trailing: dragIndex == null
-            ? null
-            : ReorderableDragStartListener(
-                index: dragIndex,
-                child: const Padding(
-                  padding: EdgeInsets.all(8),
-                  child: Icon(Icons.drag_handle),
-                ),
+            ? (isAdmin ? const Icon(Icons.more_vert, size: 20) : null)
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.more_vert, size: 20),
+                  ReorderableDragStartListener(
+                    index: dragIndex,
+                    child: const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Icon(Icons.drag_handle),
+                    ),
+                  ),
+                ],
               ),
       ),
     );

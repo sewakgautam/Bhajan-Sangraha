@@ -683,6 +683,108 @@ abstract class AppLocalizations {
   /// Mandali feature
   ///
   /// In ne, this message translates to:
+  /// **'सदस्य थप्नुहोस्'**
+  String get mandaliAddMember;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'प्रतिनिधि बनाउनुहोस्'**
+  String get mandaliMakeAdmin;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'प्रतिनिधिबाट हटाउनुहोस्'**
+  String get mandaliRemoveAdmin;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डलीबाट हटाउनुहोस्'**
+  String get mandaliRemoveMember;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'{name} अब प्रतिनिधि हुनुभयो'**
+  String mandaliMadeAdmin(String name);
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'{name} अब प्रतिनिधि रहनुभएन'**
+  String mandaliRemovedAdmin(String name);
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'{name} हटाइयो'**
+  String mandaliRemovedMember(String name);
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली जिम्मा दिनुहोस्'**
+  String get mandaliHandOver;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'{name} लाई जिम्मा दिई आफू हट्नुहोस्'**
+  String mandaliHandOverTo(String name);
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली {name} लाई जिम्मा दिइयो'**
+  String mandaliHandedOver(String name);
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईं एक्लै प्रतिनिधि हुनुहुन्छ'**
+  String get mandaliLastAdminTitle;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईं हट्नुभयो भने यो मण्डली कसैले चलाउन सक्दैन — नयाँ कीर्तन थप्न, पालो मिलाउन वा रोक्न कोही हुने छैन। पहिले अरू कसैलाई प्रतिनिधि बनाउनुहोस्, वा मण्डली मेटाउनुहोस्।'**
+  String get mandaliLastAdminBody;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली मेटाउनुहोस्'**
+  String get mandaliDeleteMandali;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'यो मण्डली, सबै सदस्य र कीर्तनको सूची मेटिनेछ। यो फिर्ता आउँदैन।'**
+  String get mandaliDeleteConfirm;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली मेटियो'**
+  String get mandaliDeleted;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डलीमा कम्तीमा एक प्रतिनिधि हुनुपर्छ'**
+  String get mandaliNeedsOneAdmin;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'भयो भएन, फेरि प्रयास गर्नुहोस्'**
+  String get mandaliActionFailed;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
   /// **'तपाईं मण्डलीबाट बाहिरिनुभयो'**
   String get mandaliLeft;
 

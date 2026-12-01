@@ -316,6 +316,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mandaliLeave => 'Leave this mandali';
 
   @override
+  String get mandaliAddMember => 'Add member';
+
+  @override
+  String get mandaliMakeAdmin => 'Make representative';
+
+  @override
+  String get mandaliRemoveAdmin => 'Remove as representative';
+
+  @override
+  String get mandaliRemoveMember => 'Remove from mandali';
+
+  @override
+  String mandaliMadeAdmin(String name) {
+    return '$name is now a representative';
+  }
+
+  @override
+  String mandaliRemovedAdmin(String name) {
+    return '$name is no longer a representative';
+  }
+
+  @override
+  String mandaliRemovedMember(String name) {
+    return 'Removed $name';
+  }
+
+  @override
+  String get mandaliHandOver => 'Hand over the mandali';
+
+  @override
+  String mandaliHandOverTo(String name) {
+    return 'Hand over to $name and step down';
+  }
+
+  @override
+  String mandaliHandedOver(String name) {
+    return 'Handed the mandali to $name';
+  }
+
+  @override
+  String get mandaliLastAdminTitle => 'You are the only representative';
+
+  @override
+  String get mandaliLastAdminBody =>
+      'If you leave, nobody can run this mandali — no one will be able to add a kirtan, set the order, or pause it. Make someone else a representative first, or delete the mandali.';
+
+  @override
+  String get mandaliDeleteMandali => 'Delete the mandali';
+
+  @override
+  String get mandaliDeleteConfirm =>
+      'This removes the mandali, every member and the whole kirtan programme. It cannot be undone.';
+
+  @override
+  String get mandaliDeleted => 'Mandali deleted';
+
+  @override
+  String get mandaliNeedsOneAdmin =>
+      'A mandali must keep at least one representative';
+
+  @override
+  String get mandaliActionFailed => 'That did not work. Please try again.';
+
+  @override
   String get mandaliLeft => 'You left the mandali';
 
   @override

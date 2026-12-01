@@ -318,6 +318,90 @@ class MandaliService {
     return mandali;
   }
 
+  /// Makes [memberUid] an admin as well.
+  ///
+  /// Both writes matter: `admins` on the mandali is what the security rules
+  /// read, and `role` on the member row is what the member list shows. One
+  /// without the other gives someone powers that do not appear anywhere, or
+  /// a badge that does nothing.
+  Future<void> promoteToAdmin(String id, String memberUid) async {
+    await _col.doc(id).update({
+      'admins': FieldValue.arrayUnion([memberUid]),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    await _col.doc(id).collection('members').doc(memberUid).update({
+      'role': 'admin',
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Takes admin away from [memberUid].
+  ///
+  /// Refused for the last one: the rules enforce it too, but failing here
+  /// gives a message instead of a permission error.
+  Future<void> demoteAdmin(String id, String memberUid) async {
+    final mandali = await fetch(id);
+    if (mandali == null) return;
+    if (mandali.admins.length <= 1 && mandali.admins.contains(memberUid)) {
+      throw StateError('A mandali must keep at least one admin');
+    }
+    await _col.doc(id).update({
+      'admins': FieldValue.arrayRemove([memberUid]),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    await _col.doc(id).collection('members').doc(memberUid).update({
+      'role': 'member',
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Hands the mandali to [memberUid] and steps down in one go.
+  ///
+  /// Promote first, then drop out. The other order would leave no admin for
+  /// an instant, and the rules would refuse the write anyway.
+  Future<void> transferAdmin(String id, String memberUid) async {
+    await promoteToAdmin(id, memberUid);
+    final me = uid;
+    if (me == null || me == memberUid) return;
+    await _col.doc(id).update({
+      'admins': FieldValue.arrayRemove([me]),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    await _col.doc(id).collection('members').doc(me).update({
+      'role': 'member',
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// Whether this device may leave without stranding the group.
+  ///
+  /// The last admin cannot: their row would go while their uid stayed in
+  /// `admins`, leaving a mandali with an admin who is not in it and no way
+  /// to appoint another.
+  bool isLastAdmin(Mandali mandali) =>
+      mandali.isAdmin(uid) && mandali.admins.length <= 1;
+
+  /// Deletes the mandali, its members and its sessions.
+  ///
+  /// For the last admin who wants out of a group that is finished. Firestore
+  /// does not cascade, so the subcollections are removed first — skipping
+  /// them would leave orphaned documents that nothing can reach.
+  Future<void> deleteMandali(String id) async {
+    for (final sub in ['sessions', 'members']) {
+      final snap = await _col.doc(id).collection(sub).get();
+      for (var i = 0; i < snap.docs.length; i += 400) {
+        final batch = _db.batch();
+        for (final doc in snap.docs.skip(i).take(400)) {
+          batch.delete(doc.reference);
+        }
+        await batch.commit();
+      }
+    }
+    await _col.doc(id).delete();
+    await MandaliChanges.instance.forget(id);
+    await MandaliCache.instance.forget(id);
+  }
+
   Future<void> leave(String id) async {
     final me = uid;
     if (me == null) return;
