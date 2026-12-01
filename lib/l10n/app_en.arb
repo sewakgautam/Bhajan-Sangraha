@@ -142,5 +142,18 @@
   "mandaliChangeMany": "{count} changes to the programme",
   "mandaliReminderTomorrow": "Kirtan tomorrow — {venue}",
   "mandaliReminderToday": "Kirtan today — {venue}",
-  "mandaliNameHint": "The name people know you by in the village"
+  "mandaliNameHint": "The name people know you by in the village",
+  "mandaliSuspend": "Pause the mandali",
+  "mandaliSuspendReason": "Why are you pausing?",
+  "mandaliSuspendUntil": "Until when",
+  "mandaliSuspended": "The mandali is paused",
+  "mandaliSuspendedUntil": "Paused until {date}",
+  "mandaliResume": "Start again",
+  "mandaliResumed": "The mandali has resumed",
+  "mandaliStartedNow": "Kirtan has started — {venue}",
+  "mandaliNextAt": "Next week — {venue}",
+  "mandaliEndedNoNext": "The kirtan has finished",
+  "mandaliTime": "Time",
+  "mandaliDuration": "How long",
+  "mandaliHours": "{hours} hours"
 }

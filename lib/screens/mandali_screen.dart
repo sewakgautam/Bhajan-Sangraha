@@ -53,6 +53,14 @@ class MandaliScreen extends StatelessWidget {
               ),
               PopupMenuButton<String>(
                 onSelected: (v) async {
+                  if (v == 'pause') {
+                    await _pause(context, mandali);
+                    return;
+                  }
+                  if (v == 'resume') {
+                    await svc.resume(mandali.id);
+                    return;
+                  }
                   if (v == 'leave') {
                     await svc.leave(mandali.id);
                     await MyMandalis.instance.remove(mandali.id);
@@ -60,6 +68,16 @@ class MandaliScreen extends StatelessWidget {
                   }
                 },
                 itemBuilder: (_) => [
+                  if (isAdmin && !mandali.isSuspended)
+                    PopupMenuItem(
+                      value: 'pause',
+                      child: Text(l10n.mandaliSuspend),
+                    ),
+                  if (isAdmin && mandali.isSuspended)
+                    PopupMenuItem(
+                      value: 'resume',
+                      child: Text(l10n.mandaliResume),
+                    ),
                   PopupMenuItem(value: 'leave', child: Text(l10n.mandaliLeave)),
                 ],
               ),
@@ -76,11 +94,13 @@ class MandaliScreen extends StatelessWidget {
             stream: svc.watchSessions(mandali.id),
             builder: (context, ss) {
               final sessions = ss.data ?? const <MandaliSession>[];
+              // Derived from the time the representative set, so the card is
+              // right even if nobody tapped anything.
               final ongoing = sessions
-                  .where((s) => s.status == SessionStatus.ongoing)
+                  .where((s) => s.effectiveStatus() == SessionStatus.ongoing)
                   .firstOrNull;
               final upcoming = sessions
-                  .where((s) => s.status == SessionStatus.upcoming)
+                  .where((s) => s.effectiveStatus() == SessionStatus.upcoming)
                   .toList();
 
               return StreamBuilder<List<MandaliMember>>(
@@ -90,14 +110,21 @@ class MandaliScreen extends StatelessWidget {
                   return ListView(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                     children: [
-                      _StatusCard(
-                        ongoing: ongoing,
-                        next: upcoming.firstOrNull,
-                        isAdmin: isAdmin,
-                        onMark: (s, status) => status == SessionStatus.ongoing
-                            ? svc.setOngoing(mandali.id, s.id)
-                            : svc.setSessionStatus(mandali.id, s.id, status),
-                      ),
+                      if (mandali.isSuspended)
+                        _PausedBanner(
+                          mandali: mandali,
+                          isAdmin: isAdmin,
+                          onResume: () => svc.resume(mandali.id),
+                        )
+                      else
+                        _StatusCard(
+                          ongoing: ongoing,
+                          next: upcoming.firstOrNull,
+                          isAdmin: isAdmin,
+                          onMark: (s, status) => status == SessionStatus.ongoing
+                              ? svc.setOngoing(mandali.id, s.id)
+                              : svc.setSessionStatus(mandali.id, s.id, status),
+                        ),
                       const SizedBox(height: 22),
 
                       if (upcoming.length > 1) ...[
@@ -253,6 +280,65 @@ class MandaliScreen extends StatelessWidget {
     );
   }
 
+  /// Pauses the mandali: how long, and why.
+  ///
+  /// Offered as a few plain choices rather than a date picker, because this
+  /// gets used on a bad day and "one week" is easier to mean than a date.
+  Future<void> _pause(BuildContext context, Mandali mandali) async {
+    final l10n = AppLocalizations.of(context)!;
+    final reason = TextEditingController();
+
+    final days = await showDialog<int>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.mandaliSuspend),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: reason,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: l10n.mandaliSuspendReason,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(l10n.mandaliSuspendUntil),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final d in [7, 13, 30, 45])
+                  ActionChip(
+                    label: Text('$d'),
+                    onPressed: () => Navigator.of(ctx).pop(d),
+                  ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(l10n.mandaliCancel),
+          ),
+        ],
+      ),
+    );
+
+    if (days == null) return;
+    await MandaliService.instance.suspend(
+      mandali.id,
+      until: DateTime.now().add(Duration(days: days)),
+      reason: reason.text,
+    );
+  }
+
   // ---------------------------------------------------------- add session
 
   Future<void> _addSession(BuildContext context, Mandali mandali) async {
@@ -270,6 +356,14 @@ class MandaliScreen extends StatelessWidget {
       lastDate: now.add(const Duration(days: 365)),
     );
     if (date == null || !context.mounted) return;
+
+    // The time matters now: it is what decides when the kirtan is announced
+    // as started, and when "next week is at…" goes out.
+    final time = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 18, minute: 0),
+    );
+    if (time == null || !context.mounted) return;
 
     String? hostUid;
     var isMandir = false;
@@ -319,7 +413,13 @@ class MandaliScreen extends StatelessWidget {
 
     await MandaliService.instance.addSession(
       mandali.id,
-      scheduledAt: DateTime(date.year, date.month, date.day, 18),
+      scheduledAt: DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      ),
       venueLabel: venue,
       hostUid: hostUid,
       isMandir: isMandir,
@@ -328,6 +428,97 @@ class MandaliScreen extends StatelessWidget {
 }
 
 // =============================================================== widgets
+
+/// Shown in place of the status card while the mandali is paused, so the
+/// first thing anyone sees is that there is no kirtan and why.
+class _PausedBanner extends StatelessWidget {
+  const _PausedBanner({
+    required this.mandali,
+    required this.isAdmin,
+    required this.onResume,
+  });
+
+  final Mandali mandali;
+  final bool isAdmin;
+  final VoidCallback onResume;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final until = mandali.suspendedUntil;
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: scheme.errorContainer,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.pause_circle,
+                color: scheme.onErrorContainer,
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  l10n.mandaliSuspended,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: scheme.onErrorContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (mandali.suspendReason != null &&
+              mandali.suspendReason!.trim().isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              mandali.suspendReason!,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                color: scheme.onErrorContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          if (until != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              l10n.mandaliSuspendedUntil(DateFormat.yMMMEd().format(until)),
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: scheme.onErrorContainer.withValues(alpha: 0.85),
+              ),
+            ),
+          ],
+          if (isAdmin) ...[
+            const SizedBox(height: 14),
+            TextButton(
+              onPressed: onResume,
+              style: TextButton.styleFrom(
+                foregroundColor: scheme.onErrorContainer,
+                backgroundColor: scheme.onErrorContainer.withValues(
+                  alpha: 0.14,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 12,
+                ),
+              ),
+              child: Text(l10n.mandaliResume),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
 
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.text);

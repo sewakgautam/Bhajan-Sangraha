@@ -187,6 +187,30 @@ class MandaliService {
     await MandaliChanges.instance.forget(id);
   }
 
+  /// Pauses the mandali until [until], with a reason everyone can see.
+  ///
+  /// Nothing is deleted. The programme stays exactly as it was and starts
+  /// running again on its own once the date passes, because the alternative
+  /// — cancelling eight weeks of sessions and re-entering them afterwards —
+  /// is work nobody will do at a time like that.
+  Future<void> suspend(String id, {required DateTime until, String? reason}) async {
+    await _col.doc(id).update({
+      'suspendedUntil': Timestamp.fromDate(until),
+      'suspendReason': reason?.trim(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    await MandaliReminderService.instance.sync();
+  }
+
+  Future<void> resume(String id) async {
+    await _col.doc(id).update({
+      'suspendedUntil': FieldValue.delete(),
+      'suspendReason': FieldValue.delete(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    await MandaliReminderService.instance.sync();
+  }
+
   Future<void> setMode(String id, MandaliMode mode) => _col.doc(id).update({
     'mode': mode.wire,
     'updatedAt': FieldValue.serverTimestamp(),
@@ -228,8 +252,10 @@ class MandaliService {
     String? hostUid,
     bool isMandir = false,
     String? note,
+    int durationMinutes = 120,
   }) async {
     await _col.doc(id).collection('sessions').add({
+      'durationMinutes': durationMinutes,
       'scheduledAt': Timestamp.fromDate(scheduledAt),
       'venueLabel': venueLabel.trim(),
       'hostUid': hostUid,

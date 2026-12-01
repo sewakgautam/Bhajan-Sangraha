@@ -787,6 +787,84 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'गाउँमा चिनिने नाम लेख्नुहोस्'**
   String get mandaliNameHint;
+
+  /// Mandali
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली केही दिन रोक्नुहोस्'**
+  String get mandaliSuspend;
+
+  /// Mandali
+  ///
+  /// In ne, this message translates to:
+  /// **'किन रोक्ने?'**
+  String get mandaliSuspendReason;
+
+  /// Mandali
+  ///
+  /// In ne, this message translates to:
+  /// **'कहिलेसम्म'**
+  String get mandaliSuspendUntil;
+
+  /// Mandali
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली रोकिएको छ'**
+  String get mandaliSuspended;
+
+  /// Mandali
+  ///
+  /// In ne, this message translates to:
+  /// **'{date} सम्म रोकिएको'**
+  String mandaliSuspendedUntil(String date);
+
+  /// Mandali
+  ///
+  /// In ne, this message translates to:
+  /// **'फेरि सुरु गर्नुहोस्'**
+  String get mandaliResume;
+
+  /// Mandali
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली फेरि सुरु भयो'**
+  String get mandaliResumed;
+
+  /// Mandali
+  ///
+  /// In ne, this message translates to:
+  /// **'कीर्तन सुरु भयो — {venue}'**
+  String mandaliStartedNow(String venue);
+
+  /// Mandali
+  ///
+  /// In ne, this message translates to:
+  /// **'अर्को हप्ता — {venue}'**
+  String mandaliNextAt(String venue);
+
+  /// Mandali
+  ///
+  /// In ne, this message translates to:
+  /// **'कीर्तन सकियो'**
+  String get mandaliEndedNoNext;
+
+  /// Mandali
+  ///
+  /// In ne, this message translates to:
+  /// **'समय'**
+  String get mandaliTime;
+
+  /// Mandali
+  ///
+  /// In ne, this message translates to:
+  /// **'कति बेर'**
+  String get mandaliDuration;
+
+  /// Mandali
+  ///
+  /// In ne, this message translates to:
+  /// **'{hours} घण्टा'**
+  String mandaliHours(int hours);
 }
 
 class _AppLocalizationsDelegate

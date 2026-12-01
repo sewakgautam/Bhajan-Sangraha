@@ -354,5 +354,77 @@
   "mandaliNameHint": "गाउँमा चिनिने नाम लेख्नुहोस्",
   "@mandaliNameHint": {
     "description": "Mandali notifications"
+  },
+  "mandaliSuspend": "मण्डली केही दिन रोक्नुहोस्",
+  "@mandaliSuspend": {
+    "description": "Mandali"
+  },
+  "mandaliSuspendReason": "किन रोक्ने?",
+  "@mandaliSuspendReason": {
+    "description": "Mandali"
+  },
+  "mandaliSuspendUntil": "कहिलेसम्म",
+  "@mandaliSuspendUntil": {
+    "description": "Mandali"
+  },
+  "mandaliSuspended": "मण्डली रोकिएको छ",
+  "@mandaliSuspended": {
+    "description": "Mandali"
+  },
+  "mandaliSuspendedUntil": "{date} सम्म रोकिएको",
+  "@mandaliSuspendedUntil": {
+    "description": "Mandali",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliResume": "फेरि सुरु गर्नुहोस्",
+  "@mandaliResume": {
+    "description": "Mandali"
+  },
+  "mandaliResumed": "मण्डली फेरि सुरु भयो",
+  "@mandaliResumed": {
+    "description": "Mandali"
+  },
+  "mandaliStartedNow": "कीर्तन सुरु भयो — {venue}",
+  "@mandaliStartedNow": {
+    "description": "Mandali",
+    "placeholders": {
+      "venue": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliNextAt": "अर्को हप्ता — {venue}",
+  "@mandaliNextAt": {
+    "description": "Mandali",
+    "placeholders": {
+      "venue": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliEndedNoNext": "कीर्तन सकियो",
+  "@mandaliEndedNoNext": {
+    "description": "Mandali"
+  },
+  "mandaliTime": "समय",
+  "@mandaliTime": {
+    "description": "Mandali"
+  },
+  "mandaliDuration": "कति बेर",
+  "@mandaliDuration": {
+    "description": "Mandali"
+  },
+  "mandaliHours": "{hours} घण्टा",
+  "@mandaliHours": {
+    "description": "Mandali",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
   }
 }

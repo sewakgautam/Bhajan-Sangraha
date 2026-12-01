@@ -378,4 +378,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mandaliNameHint => 'The name people know you by in the village';
+
+  @override
+  String get mandaliSuspend => 'Pause the mandali';
+
+  @override
+  String get mandaliSuspendReason => 'Why are you pausing?';
+
+  @override
+  String get mandaliSuspendUntil => 'Until when';
+
+  @override
+  String get mandaliSuspended => 'The mandali is paused';
+
+  @override
+  String mandaliSuspendedUntil(String date) {
+    return 'Paused until $date';
+  }
+
+  @override
+  String get mandaliResume => 'Start again';
+
+  @override
+  String get mandaliResumed => 'The mandali has resumed';
+
+  @override
+  String mandaliStartedNow(String venue) {
+    return 'Kirtan has started — $venue';
+  }
+
+  @override
+  String mandaliNextAt(String venue) {
+    return 'Next week — $venue';
+  }
+
+  @override
+  String get mandaliEndedNoNext => 'The kirtan has finished';
+
+  @override
+  String get mandaliTime => 'Time';
+
+  @override
+  String get mandaliDuration => 'How long';
+
+  @override
+  String mandaliHours(int hours) {
+    return '$hours hours';
+  }
 }

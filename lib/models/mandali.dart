@@ -23,6 +23,8 @@ class Mandali {
     required this.admins,
     required this.mode,
     this.memberCount = 0,
+    this.suspendedUntil,
+    this.suspendReason,
   });
 
   final String id;
@@ -31,6 +33,16 @@ class Mandali {
   final List<String> admins;
   final MandaliMode mode;
   final int memberCount;
+
+  /// Kirtan is paused until this moment. Set when something happens in the
+  /// village — a death, an illness — and the mandali does not meet for a
+  /// while. Nothing is deleted: the programme stays, it just does not run,
+  /// and resumes on its own once the date passes.
+  final DateTime? suspendedUntil;
+  final String? suspendReason;
+
+  bool get isSuspended =>
+      suspendedUntil != null && suspendedUntil!.isAfter(DateTime.now());
 
   bool isAdmin(String? uid) => uid != null && admins.contains(uid);
 
@@ -43,6 +55,10 @@ class Mandali {
       admins: List<String>.from(d['admins'] as List? ?? const []),
       mode: MandaliMode.parse(d['mode'] as String?),
       memberCount: (d['memberCount'] as num?)?.toInt() ?? 0,
+      suspendedUntil: (d['suspendedUntil'] is Timestamp)
+          ? (d['suspendedUntil'] as Timestamp).toDate()
+          : null,
+      suspendReason: d['suspendReason'] as String?,
     );
   }
 }
@@ -112,6 +128,7 @@ class MandaliSession {
     required this.isMandir,
     this.hostUid,
     this.note,
+    this.durationMinutes = 120,
   });
 
   final String id;
@@ -121,6 +138,25 @@ class MandaliSession {
   final bool isMandir;
   final String? hostUid;
   final String? note;
+  final int durationMinutes;
+
+  DateTime? get endsAt => scheduledAt?.add(Duration(minutes: durationMinutes));
+
+  /// Status as it actually is, not as someone remembered to tap.
+  ///
+  /// The representative sets a time; once that time arrives the kirtan is
+  /// under way whether or not anybody marked it so, and once it is over it
+  /// is over. A manual 'done' still wins, so a kirtan that ended early can
+  /// be closed by hand.
+  SessionStatus effectiveStatus([DateTime? now]) {
+    if (status == SessionStatus.done) return SessionStatus.done;
+    final start = scheduledAt;
+    if (start == null) return status;
+    final t = now ?? DateTime.now();
+    if (endsAt != null && !t.isBefore(endsAt!)) return SessionStatus.done;
+    if (!t.isBefore(start)) return SessionStatus.ongoing;
+    return SessionStatus.upcoming;
+  }
 
   factory MandaliSession.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const {};
@@ -133,6 +169,7 @@ class MandaliSession {
       isMandir: (d['isMandir'] as bool?) ?? false,
       hostUid: d['hostUid'] as String?,
       note: d['note'] as String?,
+      durationMinutes: (d['durationMinutes'] as num?)?.toInt() ?? 120,
     );
   }
 }

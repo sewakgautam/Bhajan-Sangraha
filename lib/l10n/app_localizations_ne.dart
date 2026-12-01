@@ -379,4 +379,51 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get mandaliNameHint => 'गाउँमा चिनिने नाम लेख्नुहोस्';
+
+  @override
+  String get mandaliSuspend => 'मण्डली केही दिन रोक्नुहोस्';
+
+  @override
+  String get mandaliSuspendReason => 'किन रोक्ने?';
+
+  @override
+  String get mandaliSuspendUntil => 'कहिलेसम्म';
+
+  @override
+  String get mandaliSuspended => 'मण्डली रोकिएको छ';
+
+  @override
+  String mandaliSuspendedUntil(String date) {
+    return '$date सम्म रोकिएको';
+  }
+
+  @override
+  String get mandaliResume => 'फेरि सुरु गर्नुहोस्';
+
+  @override
+  String get mandaliResumed => 'मण्डली फेरि सुरु भयो';
+
+  @override
+  String mandaliStartedNow(String venue) {
+    return 'कीर्तन सुरु भयो — $venue';
+  }
+
+  @override
+  String mandaliNextAt(String venue) {
+    return 'अर्को हप्ता — $venue';
+  }
+
+  @override
+  String get mandaliEndedNoNext => 'कीर्तन सकियो';
+
+  @override
+  String get mandaliTime => 'समय';
+
+  @override
+  String get mandaliDuration => 'कति बेर';
+
+  @override
+  String mandaliHours(int hours) {
+    return '$hours घण्टा';
+  }
 }

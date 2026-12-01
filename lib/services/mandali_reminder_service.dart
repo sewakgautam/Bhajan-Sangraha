@@ -37,7 +37,11 @@ const int _idSpan = 10000;
 
 /// Change announcements get their own range again, one slot per mandali, so a
 /// later change replaces the earlier banner instead of stacking.
-const int _changeIdBase = 40000;
+///
+/// Must sit clear of the reminder range, which is _idBase plus four slots per
+/// session: 20000..60000. 40000 overlapped it once the start and next-week
+/// notifications took the slot count from two to four.
+const int _changeIdBase = 70000;
 
 class MandaliReminderService {
   MandaliReminderService._();
@@ -101,7 +105,22 @@ class MandaliReminderService {
   /// A stable id per session, so re-running the sync replaces a reminder
   /// rather than adding a second copy of it.
   static int _notificationId(String sessionId, int slot) =>
-      _idBase + ((sessionId.hashCode.abs() % _idSpan) * 2) + slot;
+      _idBase + ((sessionId.hashCode.abs() % _idSpan) * 4) + slot;
+
+  /// The session that follows [current] in time, for the "next week is at…"
+  /// message. Sessions arrive ordered by scheduledAt.
+  static MandaliSession? _nextAfter(
+    List<MandaliSession> sessions,
+    MandaliSession current,
+  ) {
+    final at = current.scheduledAt;
+    if (at == null) return null;
+    for (final s in sessions) {
+      final t = s.scheduledAt;
+      if (t != null && t.isAfter(at)) return s;
+    }
+    return null;
+  }
 
   /// Rebuilds the whole schedule from Firestore.
   ///
@@ -128,6 +147,11 @@ class MandaliReminderService {
     for (final id in ids) {
       final mandali = await MandaliService.instance.fetch(id);
       if (mandali == null) continue;
+
+      // A paused mandali is not meeting, so it gets no reminders at all.
+      // Its sessions are left untouched in Firestore and start reminding
+      // again by themselves once the pause expires.
+      if (mandali.isSuspended) continue;
 
       final sessions = await MandaliService.instance
           .watchSessions(id, limit: 30)
@@ -173,6 +197,32 @@ class MandaliReminderService {
           title: mandali.name,
           body: l10n.mandaliReminderToday(s.venueLabel),
         );
+
+        // At the time the representative set, say it has started — nobody
+        // has to remember to tap anything for this to happen.
+        scheduled += await _scheduleOne(
+          id: _notificationId(s.id, 2),
+          when: start,
+          now: now,
+          title: mandali.name,
+          body: l10n.mandaliStartedNow(s.venueLabel),
+        );
+
+        // And when it is over, say whose house is next, which is the thing
+        // everyone asks on the way out.
+        final ends = s.endsAt;
+        if (ends != null) {
+          final next = _nextAfter(sessions, s);
+          scheduled += await _scheduleOne(
+            id: _notificationId(s.id, 3),
+            when: tz.TZDateTime.from(ends, tz.local),
+            now: now,
+            title: mandali.name,
+            body: next == null
+                ? l10n.mandaliEndedNoNext
+                : l10n.mandaliNextAt(next.venueLabel),
+          );
+        }
       }
     }
     return scheduled;
@@ -271,7 +321,7 @@ class MandaliReminderService {
   Future<void> _cancelAll() async {
     final pending = await _plugin.pendingNotificationRequests();
     for (final p in pending) {
-      if (p.id >= _idBase && p.id < _idBase + _idSpan * 2) {
+      if (p.id >= _idBase && p.id < _idBase + _idSpan * 4) {
         await _plugin.cancel(id: p.id);
       }
     }
