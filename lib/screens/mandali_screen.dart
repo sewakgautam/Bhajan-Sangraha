@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -28,7 +30,9 @@ class MandaliScreen extends StatelessWidget {
       builder: (context, ms) {
         final mandali = ms.data;
         if (ms.connectionState == ConnectionState.waiting) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
         }
         if (mandali == null) {
           return Scaffold(
@@ -90,10 +94,9 @@ class MandaliScreen extends StatelessWidget {
                         ongoing: ongoing,
                         next: upcoming.firstOrNull,
                         isAdmin: isAdmin,
-                        onMark: (s, status) =>
-                            status == SessionStatus.ongoing
-                                ? svc.setOngoing(mandali.id, s.id)
-                                : svc.setSessionStatus(mandali.id, s.id, status),
+                        onMark: (s, status) => status == SessionStatus.ongoing
+                            ? svc.setOngoing(mandali.id, s.id)
+                            : svc.setSessionStatus(mandali.id, s.id, status),
                       ),
                       const SizedBox(height: 22),
 
@@ -119,8 +122,11 @@ class MandaliScreen extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: 6),
                           child: Text(
                             l10n.mandaliLineHelp,
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
                                 ),
                           ),
                         ),
@@ -136,15 +142,24 @@ class MandaliScreen extends StatelessWidget {
                           onPressed: members.isEmpty
                               ? null
                               : () async {
-                                  final messenger = ScaffoldMessenger.of(context);
+                                  final messenger = ScaffoldMessenger.of(
+                                    context,
+                                  );
                                   final now = DateTime.now();
                                   await svc.generateFromLine(
                                     mandali.id,
                                     ordered: members,
-                                    firstDate: DateTime(now.year, now.month, now.day + 7, 18),
+                                    firstDate: DateTime(
+                                      now.year,
+                                      now.month,
+                                      now.day + 7,
+                                      18,
+                                    ),
                                   );
                                   messenger.showSnackBar(
-                                    SnackBar(content: Text(l10n.mandaliFilledWeeks)),
+                                    SnackBar(
+                                      content: Text(l10n.mandaliFilledWeeks),
+                                    ),
                                   );
                                 },
                           icon: const Icon(Icons.event_repeat),
@@ -170,18 +185,28 @@ class MandaliScreen extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 4, 24, 36),
+      // Without this the sheet is capped near half the screen height, and a
+      // 230px QR plus the code and buttons overflows it on a short phone.
+      isScrollControlled: true,
+      builder: (ctx) => SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          24,
+          4,
+          24,
+          36 + MediaQuery.viewInsetsOf(ctx).bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(mandali.name, style: Theme.of(ctx).textTheme.titleLarge),
             const SizedBox(height: 4),
-            Text(l10n.mandaliQrHelp,
-                textAlign: TextAlign.center,
-                style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                    )),
+            Text(
+              l10n.mandaliQrHelp,
+              textAlign: TextAlign.center,
+              style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+              ),
+            ),
             const SizedBox(height: 20),
             // White plate: a QR on a dark surface will not scan.
             Container(
@@ -192,7 +217,10 @@ class MandaliScreen extends StatelessWidget {
               ),
               child: QrImageView(
                 data: link,
-                size: 230,
+                // Fit the screen rather than assume: 230 is the comfortable
+                // size, but a 320dp phone has to shrink it to stay square
+                // and fully visible.
+                size: math.min(230.0, MediaQuery.sizeOf(ctx).width - 112),
                 backgroundColor: Colors.white,
                 // Medium recovers from a smudged or partly covered code
                 // without making the pattern too dense to read on a phone.
@@ -202,17 +230,19 @@ class MandaliScreen extends StatelessWidget {
             const SizedBox(height: 18),
             SelectableText(
               mandali.id,
-              style: Theme.of(ctx)
-                  .textTheme
-                  .headlineSmall
-                  ?.copyWith(letterSpacing: 4, fontWeight: FontWeight.w600),
+              style: Theme.of(ctx).textTheme.headlineSmall?.copyWith(
+                letterSpacing: 4,
+                fontWeight: FontWeight.w600,
+              ),
             ),
             const SizedBox(height: 14),
             OutlinedButton.icon(
               onPressed: () async {
                 final messenger = ScaffoldMessenger.of(ctx);
                 await Clipboard.setData(ClipboardData(text: link));
-                messenger.showSnackBar(SnackBar(content: Text(l10n.mandaliLinkCopied)));
+                messenger.showSnackBar(
+                  SnackBar(content: Text(l10n.mandaliLinkCopied)),
+                );
               },
               icon: const Icon(Icons.link),
               label: Text(l10n.mandaliCopyLink),
@@ -227,7 +257,9 @@ class MandaliScreen extends StatelessWidget {
 
   Future<void> _addSession(BuildContext context, Mandali mandali) async {
     final l10n = AppLocalizations.of(context)!;
-    final members = await MandaliService.instance.watchMembers(mandali.id).first;
+    final members = await MandaliService.instance
+        .watchMembers(mandali.id)
+        .first;
     if (!context.mounted) return;
 
     final now = DateTime.now();
@@ -247,25 +279,32 @@ class MandaliScreen extends StatelessWidget {
     final picked = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      builder: (ctx) => ListView(
-        shrinkWrap: true,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.temple_hindu),
-            title: Text(l10n.mandaliAtMandir),
-            onTap: () => Navigator.of(ctx).pop('__mandir__'),
-          ),
-          const Divider(height: 1),
-          for (final m in members)
+      // A mandali with twenty houses would otherwise run off the sheet.
+      isScrollControlled: true,
+      builder: (ctx) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(ctx).height * 0.7,
+        ),
+        child: ListView(
+          shrinkWrap: true,
+          children: [
             ListTile(
-              leading: CircleAvatar(
-                child: Text(m.position?.toString() ?? '-'),
-              ),
-              title: Text(m.venue),
-              subtitle: Text(m.name),
-              onTap: () => Navigator.of(ctx).pop(m.uid),
+              leading: const Icon(Icons.temple_hindu),
+              title: Text(l10n.mandaliAtMandir),
+              onTap: () => Navigator.of(ctx).pop('__mandir__'),
             ),
-        ],
+            const Divider(height: 1),
+            for (final m in members)
+              ListTile(
+                leading: CircleAvatar(
+                  child: Text(m.position?.toString() ?? '-'),
+                ),
+                title: Text(m.venue),
+                subtitle: Text(m.name),
+                onTap: () => Navigator.of(ctx).pop(m.uid),
+              ),
+          ],
+        ),
       ),
     );
     if (picked == null || !context.mounted) return;
@@ -296,9 +335,9 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+  );
 }
 
 /// The card at the top: what is happening now, and what is next.
@@ -330,7 +369,10 @@ class _StatusCard extends StatelessWidget {
               Icon(Icons.event_busy, color: scheme.onSurfaceVariant),
               const SizedBox(width: 14),
               Expanded(
-                child: Text(l10n.mandaliNoPlan, style: theme.textTheme.titleMedium),
+                child: Text(
+                  l10n.mandaliNoPlan,
+                  style: theme.textTheme.titleMedium,
+                ),
               ),
             ],
           ),
@@ -436,22 +478,29 @@ class _Banner extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 label.toUpperCase(),
-                style: theme.textTheme.labelLarge
-                    ?.copyWith(color: foreground, letterSpacing: 1.1),
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: foreground,
+                  letterSpacing: 1.1,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
             venue,
-            style: theme.textTheme.headlineSmall
-                ?.copyWith(color: foreground, fontWeight: FontWeight.w700),
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: foreground,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           if (when.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(when,
-                style: theme.textTheme.titleMedium
-                    ?.copyWith(color: foreground.withValues(alpha: 0.85))),
+            Text(
+              when,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: foreground.withValues(alpha: 0.85),
+              ),
+            ),
           ],
           if (action != null) ...[
             const SizedBox(height: 14),
@@ -460,7 +509,10 @@ class _Banner extends StatelessWidget {
               style: TextButton.styleFrom(
                 foregroundColor: foreground,
                 backgroundColor: foreground.withValues(alpha: 0.14),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 12,
+                ),
               ),
               child: Text(action!.label),
             ),
@@ -491,15 +543,23 @@ class _SessionRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: Icon(session.isMandir ? Icons.temple_hindu : Icons.home),
-        title: Text(session.venueLabel,
-            style: Theme.of(context).textTheme.titleMedium),
+        title: Text(
+          session.venueLabel,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         subtitle: Text(_StatusCard._when(context, session.scheduledAt)),
         trailing: isAdmin
             ? PopupMenuButton<String>(
                 onSelected: (v) => v == 'start' ? onStart() : onDelete(),
                 itemBuilder: (_) => [
-                  PopupMenuItem(value: 'start', child: Text(l10n.mandaliMarkOngoing)),
-                  PopupMenuItem(value: 'delete', child: Text(l10n.mandaliDelete)),
+                  PopupMenuItem(
+                    value: 'start',
+                    child: Text(l10n.mandaliMarkOngoing),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Text(l10n.mandaliDelete),
+                  ),
                 ],
               )
             : null,
@@ -542,8 +602,7 @@ class _MemberList extends StatelessWidget {
         MandaliService.instance.reorder(mandali.id, next);
       },
       children: [
-        for (var i = 0; i < members.length; i++)
-          _tile(context, members[i], i),
+        for (var i = 0; i < members.length; i++) _tile(context, members[i], i),
       ],
     );
   }
