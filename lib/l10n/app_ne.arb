@@ -730,5 +730,21 @@
         "type": "String"
       }
     }
+  },
+  "signInOffline": "इन्टरनेट छैन। जोडिएपछि फेरि प्रयास गर्नुहोस्।",
+  "@signInOffline": {
+    "description": "Sign in"
+  },
+  "signInSwitchTitle": "यो Google खाता पहिले नै छ",
+  "@signInSwitchTitle": {
+    "description": "Sign in"
+  },
+  "signInSwitchBody": "यो खाता अर्कै पहिचानसँग जोडिएको छ, त्यसैले यो फोनको अहिलेको पहिचानसँग मिल्दैन। अगाडि बढ्नुभयो भने यो फोन मण्डलीबाट छुट्टिन्छ — सूचीमा तपाईंको नाम रहन्छ तर सम्पादन गर्न सकिँदैन, र तपाईं प्रतिनिधि हुनुहुन्थ्यो भने मण्डलीले प्रतिनिधि गुमाउँछ। मण्डली राख्न चाहनुहुन्छ भने रद्द गर्नुहोस्।",
+  "@signInSwitchBody": {
+    "description": "Sign in"
+  },
+  "signInSwitchConfirm": "जे भए पनि साइन इन गर्नुहोस्",
+  "@signInSwitchConfirm": {
+    "description": "Sign in"
   }
 }

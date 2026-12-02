@@ -53,7 +53,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _signIn() async {
     try {
-      final result = await AuthService.instance.signInWithGoogleDetailed();
+      var result = await AuthService.instance.signInWithGoogleDetailed();
+
+      if (result.outcome == SignInOutcome.offline) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.signInOffline)),
+        );
+        return;
+      }
+
+      // The Google account already exists as its own identity, so signing
+      // in means giving up the one the mandali is attached to. Nothing has
+      // happened yet — this asks before anything does.
+      if (result.outcome == SignInOutcome.needsAccountSwitch) {
+        if (!mounted) return;
+        final l10nAsk = AppLocalizations.of(context)!;
+        final go = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l10nAsk.signInSwitchTitle),
+            content: Text(l10nAsk.signInSwitchBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: Text(l10nAsk.cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: Text(
+                  l10nAsk.signInSwitchConfirm,
+                  style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                ),
+              ),
+            ],
+          ),
+        );
+        if (go != true) {
+          AuthService.instance.cancelPendingAccountSwitch();
+          return;
+        }
+        final switched = await AuthService.instance
+            .switchToPendingGoogleAccount();
+        result = (user: switched, outcome: SignInOutcome.switchedAccount);
+      }
+
       final user = result.user;
       if (user == null) return; // cancelled by user
       await BookmarkService.instance.reconcile(user.uid);

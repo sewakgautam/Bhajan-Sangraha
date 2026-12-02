@@ -635,4 +635,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String mandaliRemoveConfirm(String name) {
     return 'Remove $name from the mandali? Their turn in the line goes too, and they would need the QR to join again.';
   }
+
+  @override
+  String get signInOffline =>
+      'No connection. Try again once you are back online.';
+
+  @override
+  String get signInSwitchTitle => 'That Google account already exists';
+
+  @override
+  String get signInSwitchBody =>
+      'It belongs to a separate identity, so it cannot be merged with the one this phone is using. Going ahead detaches this phone from your mandali — your name stays in the list but nobody can edit it, and if you were the representative the group loses its representative. Cancel if you want to keep the mandali.';
+
+  @override
+  String get signInSwitchConfirm => 'Sign in anyway';
 }

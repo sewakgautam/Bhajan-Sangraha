@@ -17,10 +17,19 @@ enum SignInOutcome {
   /// membership written against it still belongs to this person.
   linked,
 
-  /// The Google account already existed as a separate Firebase user, so the
-  /// anonymous uid had to be abandoned. Anything keyed to it — a mandali
-  /// member row, admin rights — is no longer reachable by this person.
+  /// The Google account already exists as its own Firebase user, so the two
+  /// identities cannot merge. NOTHING has been changed: the anonymous
+  /// session is still in place, because going ahead costs this person their
+  /// mandali and that is theirs to decide. Ask, then call
+  /// [switchToPendingGoogleAccount].
+  needsAccountSwitch,
+
+  /// They were asked, and said yes. The anonymous uid is gone, and with it
+  /// the mandali member row and any representative rights keyed to it.
   switchedAccount,
+
+  /// No usable connection. Nothing was changed.
+  offline,
 }
 
 class AuthService {
@@ -72,8 +81,21 @@ class AuthService {
   /// succeeds, flashing "Sign-in failed" right before "Signed in". Instead
   /// of starting a second native flow, concurrent callers share the one
   /// already in flight.
-  Future<fb.User?> signInWithGoogle() async =>
-      (await signInWithGoogleDetailed()).user;
+  /// The plain version, for the bookmark prompts.
+  ///
+  /// Returns null for anything that is not a completed sign-in. It also
+  /// drops a pending account switch rather than leaving the credential
+  /// sitting there: the choice it represents can only be put properly to
+  /// someone in Settings, where there is room to say what it costs, and a
+  /// credential left behind here would attach itself to that later
+  /// decision.
+  Future<fb.User?> signInWithGoogle() async {
+    final result = await signInWithGoogleDetailed();
+    if (result.outcome == SignInOutcome.needsAccountSwitch) {
+      cancelPendingAccountSwitch();
+    }
+    return result.user;
+  }
 
   /// As [signInWithGoogle], but says what happened to the uid.
   ///
@@ -91,6 +113,7 @@ class AuthService {
 
   Future<({fb.User? user, SignInOutcome outcome})>
   _signInWithGoogleOnce() async {
+    _pendingCredential = null;
     final googleUser = await _googleSignIn.signIn();
     if (googleUser == null) {
       return (user: null, outcome: SignInOutcome.cancelled);
@@ -115,22 +138,34 @@ class AuthService {
         user = cred.user;
         outcome = SignInOutcome.linked;
       } on fb.FirebaseAuthException catch (e) {
+        if (_isOffline(e)) {
+          return (user: null, outcome: SignInOutcome.offline);
+        }
         // The Google account is already a Firebase user of its own, so the
-        // two identities cannot merge. Signing in abandons the anonymous
-        // uid, which is a real loss, so the caller is told.
+        // two identities cannot merge. Going ahead means abandoning the
+        // anonymous uid — the mandali member row written against it stays
+        // in the group under this person's village name with nobody able
+        // to edit it, and if they were the representative the group loses
+        // its admin. That is not something to do and then mention: the
+        // credential is held and the caller asks first.
         if (e.code == 'credential-already-in-use' ||
             e.code == 'email-already-in-use' ||
             e.code == 'provider-already-linked') {
-          final cred = await _auth.signInWithCredential(credential);
-          user = cred.user;
-          outcome = SignInOutcome.switchedAccount;
-        } else {
-          rethrow;
+          _pendingCredential = credential;
+          return (user: null, outcome: SignInOutcome.needsAccountSwitch);
         }
+        rethrow;
       }
     } else {
-      final cred = await _auth.signInWithCredential(credential);
-      user = cred.user;
+      try {
+        final cred = await _auth.signInWithCredential(credential);
+        user = cred.user;
+      } on fb.FirebaseAuthException catch (e) {
+        if (_isOffline(e)) {
+          return (user: null, outcome: SignInOutcome.offline);
+        }
+        rethrow;
+      }
     }
 
     if (user != null) {
@@ -142,6 +177,43 @@ class AuthService {
     }
     return (user: user, outcome: outcome);
   }
+
+  /// Held between [signInWithGoogleDetailed] returning
+  /// [SignInOutcome.needsAccountSwitch] and the user answering. Dropped as
+  /// soon as it is used or the next sign-in starts, so a stale credential
+  /// can never be applied to a later decision.
+  fb.AuthCredential? _pendingCredential;
+
+  bool get hasPendingAccountSwitch => _pendingCredential != null;
+
+  void cancelPendingAccountSwitch() => _pendingCredential = null;
+
+  /// Signs in to the existing Google account, abandoning the anonymous one.
+  ///
+  /// Only call this once the person has been told what it costs them.
+  Future<fb.User?> switchToPendingGoogleAccount() async {
+    final credential = _pendingCredential;
+    if (credential == null) return null;
+    _pendingCredential = null;
+    final cred = await _auth.signInWithCredential(credential);
+    final user = cred.user;
+    if (user != null) {
+      await HiveService.instance.setUserSession(
+        uid: user.uid,
+        email: user.email,
+        displayName: user.displayName,
+      );
+    }
+    return user;
+  }
+
+  /// Firebase reports every DNS and socket failure under one code. The log
+  /// from a phone with no connection is pages of
+  /// "Unable to resolve host firestore.googleapis.com", and the app used to
+  /// answer all of that with "Sign-in failed", which sounds like the
+  /// account is wrong rather than the connection.
+  static bool _isOffline(fb.FirebaseAuthException e) =>
+      e.code == 'network-request-failed';
 
   Future<void> signOut() async {
     BookmarkService.instance.clearInMemoryCache();

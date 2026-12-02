@@ -1219,6 +1219,30 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'{name} लाई मण्डलीबाट हटाउने? उहाँको पालो पनि जान्छ। फेरि जोडिन QR चाहिन्छ।'**
   String mandaliRemoveConfirm(String name);
+
+  /// Sign in
+  ///
+  /// In ne, this message translates to:
+  /// **'इन्टरनेट छैन। जोडिएपछि फेरि प्रयास गर्नुहोस्।'**
+  String get signInOffline;
+
+  /// Sign in
+  ///
+  /// In ne, this message translates to:
+  /// **'यो Google खाता पहिले नै छ'**
+  String get signInSwitchTitle;
+
+  /// Sign in
+  ///
+  /// In ne, this message translates to:
+  /// **'यो खाता अर्कै पहिचानसँग जोडिएको छ, त्यसैले यो फोनको अहिलेको पहिचानसँग मिल्दैन। अगाडि बढ्नुभयो भने यो फोन मण्डलीबाट छुट्टिन्छ — सूचीमा तपाईंको नाम रहन्छ तर सम्पादन गर्न सकिँदैन, र तपाईं प्रतिनिधि हुनुहुन्थ्यो भने मण्डलीले प्रतिनिधि गुमाउँछ। मण्डली राख्न चाहनुहुन्छ भने रद्द गर्नुहोस्।'**
+  String get signInSwitchBody;
+
+  /// Sign in
+  ///
+  /// In ne, this message translates to:
+  /// **'जे भए पनि साइन इन गर्नुहोस्'**
+  String get signInSwitchConfirm;
 }
 
 class _AppLocalizationsDelegate
