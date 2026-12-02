@@ -118,9 +118,14 @@ class MandaliMember {
 
   /// What to call this person's venue in a card: their own label if they gave
   /// one, otherwise "<name> को घर".
-  String get venue => (houseLabel != null && houseLabel!.trim().isNotEmpty)
-      ? houseLabel!.trim()
-      : '$name को घर';
+  /// Where the kirtan is, written as a place you GO to: "राम को घरमा",
+  /// not "राम को घर". Every line this appears in reads as a sentence —
+  /// "अर्को हप्ता राम को घरमा" — and the bare noun made those read wrong.
+  String get venue {
+    final label = houseLabel?.trim();
+    if (label != null && label.isNotEmpty) return label;
+    return '$name को घरमा';
+  }
 
   factory MandaliMember.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const {};

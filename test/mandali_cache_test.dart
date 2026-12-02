@@ -87,8 +87,10 @@ void main() {
     expect(back[0].isAdmin, isTrue);
     expect(back[0].houseLabel, 'तल्लो घर');
     expect(back[0].venue, 'तल्लो घर');
-    // No label, so the venue falls back to "<name> को घर".
-    expect(back[1].venue, 'राम को घर');
+    // No label, so the venue falls back to a place you GO to —
+    // "<name> को घरमा", not the bare noun. Every line it appears in reads
+    // as a sentence: "अर्को हप्ता राम को घरमा".
+    expect(back[1].venue, 'राम को घरमा');
     expect(back[1].isAdmin, isFalse);
     expect(back[1].position, 2);
   });

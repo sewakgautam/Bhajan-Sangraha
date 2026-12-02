@@ -674,5 +674,39 @@
   "mandaliRsvpNotComing": "नआउने",
   "@mandaliRsvpNotComing": {
     "description": "Mandali feature"
+  },
+  "mandaliRsvpSavedYes": "तपाईं {venue} जाने भनी दर्ता भयो",
+  "@mandaliRsvpSavedYes": {
+    "description": "Mandali feature",
+    "placeholders": {
+      "venue": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliRsvpSavedNo": "तपाईं {venue} नजाने भनी दर्ता भयो",
+  "@mandaliRsvpSavedNo": {
+    "description": "Mandali feature",
+    "placeholders": {
+      "venue": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliMandirReason": "मन्दिरमा किन?",
+  "@mandaliMandirReason": {
+    "description": "Mandali feature"
+  },
+  "mandaliMandirReasonHint": "जस्तै: आज एकादशी",
+  "@mandaliMandirReasonHint": {
+    "description": "Mandali feature"
+  },
+  "mandaliMandirReasonSkip": "छाड्नुहोस्",
+  "@mandaliMandirReasonSkip": {
+    "description": "Mandali feature"
+  },
+  "mandaliMandirReasonSave": "ठीक छ",
+  "@mandaliMandirReasonSave": {
+    "description": "Mandali feature"
   }
 }

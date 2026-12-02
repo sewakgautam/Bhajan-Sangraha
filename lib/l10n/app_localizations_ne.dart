@@ -601,4 +601,26 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get mandaliRsvpNotComing => 'नआउने';
+
+  @override
+  String mandaliRsvpSavedYes(String venue) {
+    return 'तपाईं $venue जाने भनी दर्ता भयो';
+  }
+
+  @override
+  String mandaliRsvpSavedNo(String venue) {
+    return 'तपाईं $venue नजाने भनी दर्ता भयो';
+  }
+
+  @override
+  String get mandaliMandirReason => 'मन्दिरमा किन?';
+
+  @override
+  String get mandaliMandirReasonHint => 'जस्तै: आज एकादशी';
+
+  @override
+  String get mandaliMandirReasonSkip => 'छाड्नुहोस्';
+
+  @override
+  String get mandaliMandirReasonSave => 'ठीक छ';
 }

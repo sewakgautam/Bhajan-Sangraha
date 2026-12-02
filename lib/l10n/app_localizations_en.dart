@@ -600,4 +600,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mandaliRsvpNotComing => 'Not coming';
+
+  @override
+  String mandaliRsvpSavedYes(String venue) {
+    return 'Noted: you are going to $venue';
+  }
+
+  @override
+  String mandaliRsvpSavedNo(String venue) {
+    return 'Noted: you are not going to $venue';
+  }
+
+  @override
+  String get mandaliMandirReason => 'Why at the mandir?';
+
+  @override
+  String get mandaliMandirReasonHint => 'For example: Ekadasi today';
+
+  @override
+  String get mandaliMandirReasonSkip => 'Skip';
+
+  @override
+  String get mandaliMandirReasonSave => 'Done';
 }

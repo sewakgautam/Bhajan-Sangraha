@@ -1165,6 +1165,42 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'नआउने'**
   String get mandaliRsvpNotComing;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईं {venue} जाने भनी दर्ता भयो'**
+  String mandaliRsvpSavedYes(String venue);
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईं {venue} नजाने भनी दर्ता भयो'**
+  String mandaliRsvpSavedNo(String venue);
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मन्दिरमा किन?'**
+  String get mandaliMandirReason;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'जस्तै: आज एकादशी'**
+  String get mandaliMandirReasonHint;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'छाड्नुहोस्'**
+  String get mandaliMandirReasonSkip;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'ठीक छ'**
+  String get mandaliMandirReasonSave;
 }
 
 class _AppLocalizationsDelegate

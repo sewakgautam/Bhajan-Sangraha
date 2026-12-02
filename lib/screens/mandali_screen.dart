@@ -14,6 +14,7 @@ import '../models/mandali.dart';
 import '../services/mandali_links.dart';
 import '../services/mandali_cache.dart';
 import '../services/prefs_service.dart';
+import '../services/mandali_reminder_service.dart';
 import '../services/mandali_service.dart';
 import '../services/my_mandalis.dart';
 import '../utils/app_dates.dart';
@@ -22,10 +23,43 @@ import '../utils/app_dates.dart';
 ///
 /// The top of the screen answers the only two questions most people open this
 /// for — what is happening now, and whose house is next — before any list.
-class MandaliScreen extends StatelessWidget {
+class MandaliScreen extends StatefulWidget {
   const MandaliScreen({super.key, required this.mandaliId});
 
   final String mandaliId;
+
+  @override
+  State<MandaliScreen> createState() => _MandaliScreenState();
+}
+
+class _MandaliScreenState extends State<MandaliScreen> {
+  String get mandaliId => widget.mandaliId;
+
+  /// Opened once, in initState, and NOT in build.
+  ///
+  /// These used to be created inside build(), so every rebuild threw away
+  /// the Firestore listeners and started new ones. An update that arrived
+  /// during the gap was simply missed, which is how two phones ended up
+  /// disagreeing about who the representative is — one had seen the change
+  /// to `admins`, the other had been resubscribing at the moment it landed.
+  late final Stream<Mandali?> _mandali;
+  late final Stream<List<MandaliSession>> _sessions;
+  late final Stream<List<MandaliMember>> _members;
+
+  @override
+  void initState() {
+    super.initState();
+    final svc = MandaliService.instance;
+    _mandali = svc.watch(mandaliId).asBroadcastStream();
+    _sessions = svc.watchSessions(mandaliId).asBroadcastStream();
+    _members = svc.watchMembers(mandaliId).asBroadcastStream();
+    // The cached copy is what the first frame draws, and it can be out of
+    // date — someone else may have been made representative since. One
+    // read corrects it without waiting for the listener's first snapshot.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) svc.fetch(mandaliId);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +71,7 @@ class MandaliScreen extends StatelessWidget {
     // is one frame of spinner for data the device already had.
     return StreamBuilder<Mandali?>(
       initialData: MandaliCache.instance.mandali(mandaliId),
-      stream: svc.watch(mandaliId),
+      stream: _mandali,
       builder: (context, ms) {
         final mandali = ms.data;
         if (mandali == null && ms.connectionState == ConnectionState.waiting) {
@@ -127,7 +161,7 @@ class MandaliScreen extends StatelessWidget {
               : null,
           body: StreamBuilder<List<MandaliSession>>(
             initialData: MandaliCache.instance.sessions(mandali.id),
-            stream: svc.watchSessions(mandali.id),
+            stream: _sessions,
             builder: (context, ss) {
               final sessions = ss.data ?? const <MandaliSession>[];
               // Derived from the time the representative set, so the card is
@@ -141,7 +175,7 @@ class MandaliScreen extends StatelessWidget {
 
               return StreamBuilder<List<MandaliMember>>(
                 initialData: MandaliCache.instance.members(mandali.id),
-                stream: svc.watchMembers(mandali.id),
+                stream: _members,
                 builder: (context, mems) {
                   final members = mems.data ?? const <MandaliMember>[];
                   return ListView(
@@ -692,9 +726,15 @@ class MandaliScreen extends StatelessWidget {
     );
     if (picked == null || !context.mounted) return;
 
+    String? note;
     if (picked == '__mandir__') {
       isMandir = true;
       venue = l10n.mandaliAtMandir;
+      // Going to the mandir instead of the next house always has a reason —
+      // Ekadasi, a festival — and it is the first thing everyone asks. The
+      // kirtan can be saved without one, so this does not block.
+      note = await _askMandirReason(context);
+      if (!context.mounted) return;
     } else {
       hostUid = picked;
       venue = members.firstWhere((m) => m.uid == picked).venue;
@@ -712,7 +752,44 @@ class MandaliScreen extends StatelessWidget {
       venueLabel: venue,
       hostUid: hostUid,
       isMandir: isMandir,
+      note: note,
     );
+  }
+
+  /// Asks why the kirtan is at the mandir this week. Empty means no reason
+  /// given, which is allowed.
+  Future<String?> _askMandirReason(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.mandaliMandirReason),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (v) => Navigator.of(ctx).pop(v),
+          decoration: InputDecoration(
+            hintText: l10n.mandaliMandirReasonHint,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(l10n.mandaliMandirReasonSkip),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: Text(l10n.mandaliMandirReasonSave),
+          ),
+        ],
+      ),
+    );
+    final trimmed = reason?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
   }
 }
 
@@ -887,6 +964,7 @@ class _StatusCard extends StatelessWidget {
             label: l10n.mandaliOngoing,
             venue: ongoing!.venueLabel,
             when: _when(context, ongoing!.scheduledAt),
+            note: ongoing!.note,
             action: isAdmin
                 ? _BannerAction(
                     label: l10n.mandaliMarkDone,
@@ -904,6 +982,7 @@ class _StatusCard extends StatelessWidget {
             label: ongoing == null ? l10n.mandaliNextUp : l10n.mandaliNextWeek,
             venue: next!.venueLabel,
             when: _when(context, next!.scheduledAt),
+            note: next!.note,
             action: isAdmin
                 ? _BannerAction(
                     label: l10n.mandaliMarkOngoing,
@@ -1017,26 +1096,26 @@ class _RsvpStrip extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
               ],
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      all.isEmpty
-                          ? l10n.mandaliRsvpNone
-                          : l10n.mandaliRsvpCount(
-                              AppDates.number(
-                                coming.length,
-                                Localizations.localeOf(context),
-                              ),
-                            ),
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
+              // How many are coming is the host's business, not everyone's.
+              // They are the one working out how much to cook and how many
+              // mats to put down; for anyone else it is just a number that
+              // invites second-guessing their own answer.
+              if (showNames) ...[
+                Text(
+                  all.isEmpty
+                      ? l10n.mandaliRsvpNone
+                      : l10n.mandaliRsvpCount(
+                          AppDates.number(
+                            coming.length,
+                            Localizations.localeOf(context),
+                          ),
+                        ),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
                   ),
-                ],
-              ),
-              const SizedBox(height: 10),
+                ),
+                const SizedBox(height: 10),
+              ],
               Text(
                 l10n.mandaliRsvpQuestion,
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -1099,6 +1178,16 @@ class _RsvpStrip extends StatelessWidget {
         session.id,
         status: status,
         name: name,
+      );
+      // A local notification as the receipt. It costs nothing, needs no
+      // server, and is still in the shade later when someone wants to
+      // check what they actually answered — which a snackbar is not.
+      await MandaliReminderService.instance.showNow(
+        id: session.id.hashCode,
+        title: session.venueLabel,
+        body: status == RsvpStatus.yes
+            ? l10n.mandaliRsvpSavedYes(session.venueLabel)
+            : l10n.mandaliRsvpSavedNo(session.venueLabel),
       );
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(l10n.mandaliActionFailed)));
@@ -1197,6 +1286,7 @@ class _Banner extends StatelessWidget {
     required this.label,
     required this.venue,
     required this.when,
+    this.note,
     this.action,
   });
 
@@ -1206,6 +1296,10 @@ class _Banner extends StatelessWidget {
   final String label;
   final String venue;
   final String when;
+
+  /// Why it is at the mandir this week, when it is. The first thing
+  /// everyone asks, so it belongs on the card rather than a detail screen.
+  final String? note;
   final _BannerAction? action;
 
   @override
@@ -1249,6 +1343,28 @@ class _Banner extends StatelessWidget {
               style: theme.textTheme.titleMedium?.copyWith(
                 color: foreground.withValues(alpha: 0.85),
               ),
+            ),
+          ],
+          if (note != null && note!.trim().isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  size: 16,
+                  color: foreground.withValues(alpha: 0.8),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    note!.trim(),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: foreground.withValues(alpha: 0.9),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
           if (action != null) ...[
@@ -1296,7 +1412,13 @@ class _SessionRow extends StatelessWidget {
           session.venueLabel,
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        subtitle: Text(_StatusCard._when(context, session.scheduledAt)),
+        subtitle: Text(
+          [
+            _StatusCard._when(context, session.scheduledAt),
+            if (session.note != null && session.note!.trim().isNotEmpty)
+              session.note!.trim(),
+          ].join(' · '),
+        ),
         trailing: isAdmin
             ? PopupMenuButton<String>(
                 onSelected: (v) => v == 'start' ? onStart() : onDelete(),

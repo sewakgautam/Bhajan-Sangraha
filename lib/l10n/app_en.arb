@@ -205,5 +205,11 @@
   "mandaliRsvpNone": "Nobody has answered yet",
   "mandaliRsvpAtMyHouse": "At your house this time",
   "mandaliRsvpComing": "Coming",
-  "mandaliRsvpNotComing": "Not coming"
+  "mandaliRsvpNotComing": "Not coming",
+  "mandaliRsvpSavedYes": "Noted: you are going to {venue}",
+  "mandaliRsvpSavedNo": "Noted: you are not going to {venue}",
+  "mandaliMandirReason": "Why at the mandir?",
+  "mandaliMandirReasonHint": "For example: Ekadasi today",
+  "mandaliMandirReasonSkip": "Skip",
+  "mandaliMandirReasonSave": "Done"
 }

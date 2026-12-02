@@ -43,6 +43,10 @@ const int _idSpan = 10000;
 /// notifications took the slot count from two to four.
 const int _changeIdBase = 70000;
 
+/// Receipts for an action the user just took. Clear of both the reminder
+/// range (20000..60000) and the change range above.
+const int _receiptIdBase = 90000;
+
 class MandaliReminderService {
   MandaliReminderService._();
   static final MandaliReminderService instance = MandaliReminderService._();
@@ -323,6 +327,45 @@ class MandaliReminderService {
     } catch (e) {
       debugPrint('Mandali reminder not scheduled: $e');
       return 0;
+    }
+  }
+
+  /// Shows one notification immediately.
+  ///
+  /// Used as a receipt for things the user just did — saying they are
+  /// coming to a kirtan, for one. A local notification costs nothing and
+  /// needs no server, and unlike a snackbar it is still there in the shade
+  /// an hour later when they want to check what they actually answered.
+  ///
+  /// Keyed per id so repeating the same action replaces the banner rather
+  /// than stacking a new one each time.
+  Future<void> showNow({
+    required int id,
+    required String title,
+    required String body,
+  }) async {
+    await _ensureReady();
+    try {
+      await _plugin.show(
+        id: _receiptIdBase + (id.abs() % _idSpan),
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            mandaliChannel.id,
+            mandaliChannel.name,
+            channelDescription: mandaliChannel.description,
+            importance: Importance.defaultImportance,
+            priority: Priority.defaultPriority,
+            styleInformation: BigTextStyleInformation(
+              body,
+              contentTitle: title,
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Mandali receipt not shown: $e');
     }
   }
 
