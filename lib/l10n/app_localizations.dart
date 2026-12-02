@@ -1117,6 +1117,54 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'यो Google खाता अर्कै हो, त्यसैले पुरानो पहिचान रहेन। मण्डलीमा फेरि जोडिनुपर्छ।'**
   String get settingsSwitched;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईं आउनुहुन्छ?'**
+  String get mandaliRsvpQuestion;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'आउँछु'**
+  String get mandaliRsvpYes;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'आउँदिन'**
+  String get mandaliRsvpNo;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'{yes} जना आउँदै'**
+  String mandaliRsvpCount(String yes);
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'अहिलेसम्म कसैले भनेको छैन'**
+  String get mandaliRsvpNone;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'यसपटक तपाईंकै घरमा'**
+  String get mandaliRsvpAtMyHouse;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'आउने'**
+  String get mandaliRsvpComing;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'नआउने'**
+  String get mandaliRsvpNotComing;
 }
 
 class _AppLocalizationsDelegate

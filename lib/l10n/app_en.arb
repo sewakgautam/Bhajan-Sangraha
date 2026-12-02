@@ -197,5 +197,13 @@
   "settingsAnonHint": "You are in a mandali but have no account. If you lose this phone or remove the app, your place in the line and any representative rights cannot be recovered. Add an account to keep them.",
   "settingsLinkAccount": "Add an account",
   "settingsLinked": "Account added — your mandali is unchanged",
-  "settingsSwitched": "That Google account already existed, so the old identity could not be kept. You will need to join your mandali again."
+  "settingsSwitched": "That Google account already existed, so the old identity could not be kept. You will need to join your mandali again.",
+  "mandaliRsvpQuestion": "Are you coming?",
+  "mandaliRsvpYes": "Coming",
+  "mandaliRsvpNo": "Not coming",
+  "mandaliRsvpCount": "{yes} coming",
+  "mandaliRsvpNone": "Nobody has answered yet",
+  "mandaliRsvpAtMyHouse": "At your house this time",
+  "mandaliRsvpComing": "Coming",
+  "mandaliRsvpNotComing": "Not coming"
 }

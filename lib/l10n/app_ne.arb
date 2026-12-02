@@ -637,5 +637,42 @@
   "settingsSwitched": "यो Google खाता अर्कै हो, त्यसैले पुरानो पहिचान रहेन। मण्डलीमा फेरि जोडिनुपर्छ।",
   "@settingsSwitched": {
     "description": "Settings"
+  },
+  "mandaliRsvpQuestion": "तपाईं आउनुहुन्छ?",
+  "@mandaliRsvpQuestion": {
+    "description": "Mandali feature"
+  },
+  "mandaliRsvpYes": "आउँछु",
+  "@mandaliRsvpYes": {
+    "description": "Mandali feature"
+  },
+  "mandaliRsvpNo": "आउँदिन",
+  "@mandaliRsvpNo": {
+    "description": "Mandali feature"
+  },
+  "mandaliRsvpCount": "{yes} जना आउँदै",
+  "@mandaliRsvpCount": {
+    "description": "Mandali feature",
+    "placeholders": {
+      "yes": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliRsvpNone": "अहिलेसम्म कसैले भनेको छैन",
+  "@mandaliRsvpNone": {
+    "description": "Mandali feature"
+  },
+  "mandaliRsvpAtMyHouse": "यसपटक तपाईंकै घरमा",
+  "@mandaliRsvpAtMyHouse": {
+    "description": "Mandali feature"
+  },
+  "mandaliRsvpComing": "आउने",
+  "@mandaliRsvpComing": {
+    "description": "Mandali feature"
+  },
+  "mandaliRsvpNotComing": "नआउने",
+  "@mandaliRsvpNotComing": {
+    "description": "Mandali feature"
   }
 }

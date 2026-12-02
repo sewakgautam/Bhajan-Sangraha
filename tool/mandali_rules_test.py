@@ -172,6 +172,62 @@ check('A creates a session after stepping down', err is None, False)
 _, err = call(tb, f'mandalis/{code}/members/{ub}', 'DELETE')
 check('B, now the sole admin, deletes its own member row', err is None, False)
 
+# --- rsvp -------------------------------------------------------------
+# B owns the mandali now and A has stepped down, so re-add A as a member to
+# have two people who can answer.
+call(tb, f'mandalis/{code}/members/{ua}', 'PATCH', {'fields': {
+    'name': S('A again'), 'role': S('member')}})
+
+rsvp = f'mandalis/{code}/sessions/{sess2["name"].rsplit("/", 1)[1]}/rsvps' if sess2 else None
+if rsvp:
+    _, err = call(tb, f'{rsvp}/{ub}', 'PATCH', {'fields': {
+        'status': S('yes'), 'name': S('B')}})
+    check('B answers the RSVP for itself', err is None, True)
+
+    _, err = call(tb, f'{rsvp}/{ua}', 'PATCH', {'fields': {
+        'status': S('yes'), 'name': S('A')}})
+    check("B answers the RSVP on A's behalf", err is None, False)
+
+    _, err = call(ta, f'{rsvp}/{ua}', 'PATCH', {'fields': {
+        'status': S('no'), 'name': S('A')}})
+    check('A answers for itself', err is None, True)
+
+    _, err = call(ta, f'{rsvp}/{ub}', 'PATCH', {'fields': {
+        'status': S('maybe'), 'name': S('A')}})
+    check('an answer that is not yes/no', err is None, False)
+
+    _, err = call(ta, f'{rsvp}')
+    check('A reads who is coming', err is None, True)
+
+    _, err = call(ta, f'{rsvp}/{ub}', 'DELETE')
+    check("A deletes B's answer", err is None, False)
+
+    _, err = call(ta, f'{rsvp}/{ua}', 'DELETE')
+    check('A withdraws its own answer', err is None, True)
+
+# --- deleting a mandali that other people are in ----------------------
+# The sole admin cannot delete their own member row, which is what stops
+# someone stranding the group — but clearing the members subcollection to
+# delete the mandali means deleting exactly that row.
+_, err = call(tb, f'mandalis/{code}/members/{ub}', 'DELETE')
+check('sole admin deletes own row while others remain', err is None, False)
+
+_, err = call(tb, f'mandalis/{code}', 'PATCH',
+              {'fields': {'deleting': {'booleanValue': True}}},
+              '?updateMask.fieldPaths=deleting')
+check('B marks the mandali as being deleted', err is None, True)
+
+_, err = call(tb, f'mandalis/{code}/members/{ua}', 'DELETE')
+check('B removes the other member', err is None, True)
+
+_, err = call(tb, f'mandalis/{code}/members/{ub}', 'DELETE')
+check('B removes its own row once deleting is set', err is None, True)
+
+_, err = call(ta, f'mandalis/{code}', 'PATCH',
+              {'fields': {'deleting': {'booleanValue': True}}},
+              '?updateMask.fieldPaths=deleting')
+check('a non-admin marks the mandali for deletion', err is None, False)
+
 # --- cleanup ----------------------------------------------------------
 # B owns the mandali by this point, so B has to clear it up.
 for created in (sess, sess2):

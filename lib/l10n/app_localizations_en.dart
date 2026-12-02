@@ -574,4 +574,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsSwitched =>
       'That Google account already existed, so the old identity could not be kept. You will need to join your mandali again.';
+
+  @override
+  String get mandaliRsvpQuestion => 'Are you coming?';
+
+  @override
+  String get mandaliRsvpYes => 'Coming';
+
+  @override
+  String get mandaliRsvpNo => 'Not coming';
+
+  @override
+  String mandaliRsvpCount(String yes) {
+    return '$yes coming';
+  }
+
+  @override
+  String get mandaliRsvpNone => 'Nobody has answered yet';
+
+  @override
+  String get mandaliRsvpAtMyHouse => 'At your house this time';
+
+  @override
+  String get mandaliRsvpComing => 'Coming';
+
+  @override
+  String get mandaliRsvpNotComing => 'Not coming';
 }

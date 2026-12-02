@@ -51,7 +51,13 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
     });
     try {
       final result = await MandaliService.instance.fetchMany(ids);
-      await MandaliCache.instance.pruneTo(ids);
+      // A mandali the representative deleted should leave this device too,
+      // not sit in the list forever as a group that cannot be opened.
+      for (final gone in result.missing) {
+        await MyMandalis.instance.remove(gone);
+        await MandaliCache.instance.forget(gone);
+      }
+      await MandaliCache.instance.pruneTo(MyMandalis.instance.ids);
       if (!mounted) return;
       setState(() {
         _mandalis = result.mandalis;
@@ -67,6 +73,20 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
         _stale = true;
       });
     }
+  }
+
+  Future<void> _join() async {
+    final id = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const MandaliScanScreen()),
+    );
+    if (id != null && mounted) _open(id);
+  }
+
+  Future<void> _create() async {
+    final id = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const MandaliCreateScreen()),
+    );
+    if (id != null && mounted) _open(id);
   }
 
   Future<void> _open(String id) async {
@@ -93,6 +113,31 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
               )
             : null,
       ),
+      // Joining and creating are actions, so they sit where actions live
+      // rather than as two blocks pinned under a list that scrolls. Joining
+      // is the primary one: most people join a mandali, only the
+      // representative makes one.
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          FloatingActionButton.extended(
+            heroTag: 'mandali-create',
+            onPressed: _create,
+            icon: const Icon(Icons.add_circle_outline),
+            label: Text(l10n.mandaliCreate),
+            backgroundColor: theme.colorScheme.secondaryContainer,
+            foregroundColor: theme.colorScheme.onSecondaryContainer,
+          ),
+          const SizedBox(height: 12),
+          FloatingActionButton.extended(
+            heroTag: 'mandali-join',
+            onPressed: _join,
+            icon: const Icon(Icons.qr_code_scanner),
+            label: Text(l10n.mandaliJoin),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: Builder(
@@ -100,7 +145,8 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
             final mandalis = _mandalis;
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              // Clears the two stacked buttons.
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 172),
               children: [
                 if (_stale && mandalis.isNotEmpty)
                   Padding(
@@ -166,92 +212,9 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
                       ),
                     ),
                 ],
-                const SizedBox(height: 20),
-
-                // Two big targets. Scanning comes first: most people join a
-                // mandali, only the representative makes one.
-                _BigButton(
-                  icon: Icons.qr_code_scanner,
-                  label: l10n.mandaliJoin,
-                  filled: true,
-                  onTap: () async {
-                    final id = await Navigator.of(context).push<String>(
-                      MaterialPageRoute(
-                        builder: (_) => const MandaliScanScreen(),
-                      ),
-                    );
-                    if (id != null && mounted) _open(id);
-                  },
-                ),
-                const SizedBox(height: 12),
-                _BigButton(
-                  icon: Icons.add_circle_outline,
-                  label: l10n.mandaliCreate,
-                  filled: false,
-                  onTap: () async {
-                    final id = await Navigator.of(context).push<String>(
-                      MaterialPageRoute(
-                        builder: (_) => const MandaliCreateScreen(),
-                      ),
-                    );
-                    if (id != null && mounted) _open(id);
-                  },
-                ),
               ],
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-/// A target big enough to hit without reading it carefully.
-class _BigButton extends StatelessWidget {
-  const _BigButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    required this.filled,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool filled;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final fg = filled ? scheme.onPrimary : scheme.primary;
-    return Material(
-      color: filled ? scheme.primary : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: filled
-            ? BorderSide.none
-            : BorderSide(color: scheme.outlineVariant),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-          child: Row(
-            children: [
-              Icon(icon, size: 28, color: fg),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: fg,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

@@ -156,6 +156,12 @@ class MandaliScreen extends StatelessWidget {
                         )
                       else
                         _StatusCard(
+                          mandaliId: mandali.id,
+                          myUid: svc.uid,
+                          myName: members
+                              .where((m) => m.uid == svc.uid)
+                              .map((m) => m.name)
+                              .firstOrNull,
                           ongoing: ongoing,
                           next: upcoming.firstOrNull,
                           isAdmin: isAdmin,
@@ -278,7 +284,7 @@ class MandaliScreen extends StatelessWidget {
               subtitle: Text(member.isAdmin ? l10n.mandaliAdmin : member.venue),
             ),
             const Divider(height: 1),
-            if (!member.isAdmin)
+            if (!mandali.isAdmin(member.uid))
               ListTile(
                 leading: const Icon(Icons.shield_outlined),
                 title: Text(l10n.mandaliMakeAdmin),
@@ -293,7 +299,7 @@ class MandaliScreen extends StatelessWidget {
                 onTap: () => Navigator.of(ctx).pop('handover'),
               ),
             // Refused for the last one, here and in the security rules.
-            if (member.isAdmin && otherAdmins >= 1)
+            if (mandali.isAdmin(member.uid) && otherAdmins >= 1)
               ListTile(
                 leading: const Icon(Icons.remove_moderator_outlined),
                 title: Text(l10n.mandaliRemoveAdmin),
@@ -822,11 +828,21 @@ class _SectionTitle extends StatelessWidget {
 /// The card at the top: what is happening now, and what is next.
 class _StatusCard extends StatelessWidget {
   const _StatusCard({
+    required this.mandaliId,
+    required this.myUid,
+    required this.myName,
     required this.ongoing,
     required this.next,
     required this.isAdmin,
     required this.onMark,
   });
+
+  final String mandaliId;
+  final String? myUid;
+
+  /// This device's name as the village knows it, taken from the member row
+  /// and stored on the answer so the host reads names, not uids.
+  final String? myName;
 
   final MandaliSession? ongoing;
   final MandaliSession? next;
@@ -878,6 +894,7 @@ class _StatusCard extends StatelessWidget {
                   )
                 : null,
           ),
+        if (ongoing != null) _rsvp(context, ongoing!),
         if (ongoing != null && next != null) const SizedBox(height: 12),
         if (next != null)
           _Banner(
@@ -894,7 +911,31 @@ class _StatusCard extends StatelessWidget {
                   )
                 : null,
           ),
+        if (next != null) _rsvp(context, next!),
       ],
+    );
+  }
+
+  /// The RSVP strip under a banner.
+  ///
+  /// Hidden once the kirtan is over: answering for something that has
+  /// already happened is noise, and the host only needs the list up to the
+  /// evening itself.
+  Widget _rsvp(BuildContext context, MandaliSession session) {
+    if (session.effectiveStatus() == SessionStatus.done) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: _RsvpStrip(
+        mandaliId: mandaliId,
+        session: session,
+        myUid: myUid,
+        myName: myName,
+        // The host sees who is coming, because they are the one cooking
+        // and setting out mats. Everyone else sees the count.
+        showNames: session.hostUid != null && session.hostUid == myUid,
+      ),
     );
   }
 
@@ -911,6 +952,234 @@ class _StatusCard extends StatelessWidget {
     if (diff == 0) return '${l10n.mandaliToday} · $time';
     if (diff == 1) return '${l10n.mandaliTomorrow} · $time';
     return AppDates.dateAndTime(dt, locale);
+  }
+}
+
+/// Answer buttons, a count, and — for the host — who is actually coming.
+class _RsvpStrip extends StatelessWidget {
+  const _RsvpStrip({
+    required this.mandaliId,
+    required this.session,
+    required this.myUid,
+    required this.myName,
+    required this.showNames,
+  });
+
+  final String mandaliId;
+  final MandaliSession session;
+  final String? myUid;
+  final String? myName;
+  final bool showNames;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return StreamBuilder<List<MandaliRsvp>>(
+      initialData: MandaliCache.instance.rsvps(mandaliId, session.id),
+      stream: MandaliService.instance.watchRsvps(mandaliId, session.id),
+      builder: (context, snap) {
+        final all = snap.data ?? const <MandaliRsvp>[];
+        final coming = all.where((r) => r.status == RsvpStatus.yes).toList();
+        final notComing = all.where((r) => r.status == RsvpStatus.no).toList();
+        final mine = all.where((r) => r.uid == myUid).firstOrNull;
+
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          decoration: BoxDecoration(
+            color: scheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: scheme.outlineVariant.withValues(alpha: 0.5),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (showNames) ...[
+                Row(
+                  children: [
+                    Icon(Icons.home_filled, size: 18, color: scheme.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.mandaliRsvpAtMyHouse,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      all.isEmpty
+                          ? l10n.mandaliRsvpNone
+                          : l10n.mandaliRsvpCount(
+                              AppDates.number(
+                                coming.length,
+                                Localizations.localeOf(context),
+                              ),
+                            ),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                l10n.mandaliRsvpQuestion,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _RsvpButton(
+                      label: l10n.mandaliRsvpYes,
+                      icon: Icons.check,
+                      selected: mine?.status == RsvpStatus.yes,
+                      onTap: () => _answer(context, RsvpStatus.yes),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _RsvpButton(
+                      label: l10n.mandaliRsvpNo,
+                      icon: Icons.close,
+                      selected: mine?.status == RsvpStatus.no,
+                      onTap: () => _answer(context, RsvpStatus.no),
+                    ),
+                  ),
+                ],
+              ),
+              // Only the host, and only the names — a count is enough for
+              // everyone else, and a public list of who declined would
+              // make answering honestly harder.
+              if (showNames && all.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                _RsvpNames(label: l10n.mandaliRsvpComing, people: coming),
+                if (notComing.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  _RsvpNames(
+                    label: l10n.mandaliRsvpNotComing,
+                    people: notComing,
+                    muted: true,
+                  ),
+                ],
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _answer(BuildContext context, RsvpStatus status) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    // The member row's name, so the host reads the name the village uses.
+    final name = (myName ?? '').trim();
+    if (name.isEmpty) return;
+    try {
+      await MandaliService.instance.setRsvp(
+        mandaliId,
+        session.id,
+        status: status,
+        name: name,
+      );
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.mandaliActionFailed)));
+    }
+  }
+}
+
+class _RsvpButton extends StatelessWidget {
+  const _RsvpButton({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return selected
+        ? FilledButton.icon(
+            onPressed: onTap,
+            icon: Icon(icon, size: 18),
+            label: Text(label, overflow: TextOverflow.ellipsis),
+          )
+        : OutlinedButton.icon(
+            onPressed: onTap,
+            icon: Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+            label: Text(label, overflow: TextOverflow.ellipsis),
+          );
+  }
+}
+
+class _RsvpNames extends StatelessWidget {
+  const _RsvpNames({
+    required this.label,
+    required this.people,
+    this.muted = false,
+  });
+
+  final String label;
+  final List<MandaliRsvp> people;
+  final bool muted;
+
+  @override
+  Widget build(BuildContext context) {
+    if (people.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+            letterSpacing: 1.1,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final p in people)
+              Chip(
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                label: Text(p.name),
+                backgroundColor: muted
+                    ? scheme.surfaceContainerHighest
+                    : scheme.primaryContainer,
+              ),
+          ],
+        ),
+      ],
+    );
   }
 }
 
@@ -1114,7 +1383,12 @@ class _MemberList extends StatelessWidget {
               )
             : const CircleAvatar(child: Icon(Icons.person)),
         title: Text(m.name, style: theme.textTheme.titleMedium),
-        subtitle: m.isAdmin ? Text(l10n.mandaliAdmin) : Text(m.venue),
+        // mandali.admins, not the row's own role: that array is what the
+        // security rules and every control on this screen obey, so a badge
+        // driven by anything else can promise powers the person lacks.
+        subtitle: mandali.isAdmin(m.uid)
+            ? Text(l10n.mandaliAdmin)
+            : Text(m.venue),
         // Only a representative gets the sheet; for everyone else the row is
         // just information.
         onTap: isAdmin ? () => onManage(m) : null,

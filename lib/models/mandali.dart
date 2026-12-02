@@ -251,3 +251,58 @@ class MandaliSession {
     'durationMinutes': durationMinutes,
   };
 }
+
+/// Whether someone is coming to a kirtan.
+enum RsvpStatus {
+  yes,
+  no;
+
+  static RsvpStatus? parse(String? v) => switch (v) {
+    'yes' => RsvpStatus.yes,
+    'no' => RsvpStatus.no,
+    _ => null,
+  };
+
+  String get wire => name;
+}
+
+/// One person's answer for one kirtan.
+///
+/// The name is copied in rather than looked up from the member row. The
+/// host reads this list on the evening itself, often with no signal, and a
+/// list of uids tells them nothing about who is actually coming.
+class MandaliRsvp {
+  const MandaliRsvp({
+    required this.uid,
+    required this.name,
+    required this.status,
+  });
+
+  final String uid;
+  final String name;
+  final RsvpStatus status;
+
+  factory MandaliRsvp.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final d = doc.data() ?? const {};
+    return MandaliRsvp(
+      uid: doc.id,
+      name: (d['name'] as String?) ?? '',
+      status: RsvpStatus.parse(d['status'] as String?) ?? RsvpStatus.no,
+    );
+  }
+
+  factory MandaliRsvp.fromMap(Map map) {
+    final d = Map<String, dynamic>.from(map);
+    return MandaliRsvp(
+      uid: (d['uid'] as String?) ?? '',
+      name: (d['name'] as String?) ?? '',
+      status: RsvpStatus.parse(d['status'] as String?) ?? RsvpStatus.no,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+    'uid': uid,
+    'name': name,
+    'status': status.wire,
+  };
+}

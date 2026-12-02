@@ -575,4 +575,30 @@ class AppLocalizationsNe extends AppLocalizations {
   @override
   String get settingsSwitched =>
       'यो Google खाता अर्कै हो, त्यसैले पुरानो पहिचान रहेन। मण्डलीमा फेरि जोडिनुपर्छ।';
+
+  @override
+  String get mandaliRsvpQuestion => 'तपाईं आउनुहुन्छ?';
+
+  @override
+  String get mandaliRsvpYes => 'आउँछु';
+
+  @override
+  String get mandaliRsvpNo => 'आउँदिन';
+
+  @override
+  String mandaliRsvpCount(String yes) {
+    return '$yes जना आउँदै';
+  }
+
+  @override
+  String get mandaliRsvpNone => 'अहिलेसम्म कसैले भनेको छैन';
+
+  @override
+  String get mandaliRsvpAtMyHouse => 'यसपटक तपाईंकै घरमा';
+
+  @override
+  String get mandaliRsvpComing => 'आउने';
+
+  @override
+  String get mandaliRsvpNotComing => 'नआउने';
 }

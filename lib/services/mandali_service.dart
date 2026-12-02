@@ -200,10 +200,10 @@ class MandaliService {
   /// Fetched in parallel, not one after another: this used to await each
   /// group in turn, so three mandalis meant three round trips back to back
   /// before the list appeared.
-  Future<({List<Mandali> mandalis, bool anyFromCache})> fetchMany(
-    Iterable<String> ids,
-  ) async {
-    final results = await Future.wait(ids.map((id) => fetchTracked(id)));
+  Future<({List<Mandali> mandalis, bool anyFromCache, List<String> missing})>
+  fetchMany(Iterable<String> ids) async {
+    final list = ids.toList();
+    final results = await Future.wait(list.map((id) => fetchTracked(id)));
     final out = [
       for (final r in results)
         if (r.mandali != null) r.mandali!,
@@ -212,7 +212,69 @@ class MandaliService {
     return (
       mandalis: out,
       anyFromCache: results.any((r) => r.fromCache && r.mandali != null),
+      // Gone for good, not merely unreachable. fetchTracked only reports a
+      // null without fromCache when the read SUCCEEDED and the document was
+      // not there — a mandali the representative deleted. A network failure
+      // comes back from the cache instead, so this never drops a group just
+      // because the phone is offline.
+      missing: [
+        for (var i = 0; i < list.length; i++)
+          if (results[i].mandali == null && !results[i].fromCache) list[i],
+      ],
     );
+  }
+
+  // --------------------------------------------------------------- rsvp
+
+  /// Who has answered for one kirtan.
+  ///
+  /// Cache-first like the rest: the host opens this on the evening itself,
+  /// in a village, often with no signal.
+  Stream<List<MandaliRsvp>> watchRsvps(String id, String sessionId) =>
+      _cacheFirst<List<MandaliRsvp>>(
+        MandaliCache.instance.rsvps(id, sessionId),
+        _col
+            .doc(id)
+            .collection('sessions')
+            .doc(sessionId)
+            .collection('rsvps')
+            .snapshots()
+            .map((s) => s.docs.map(MandaliRsvp.fromDoc).toList()),
+        (list) => MandaliCache.instance.saveRsvps(id, sessionId, list),
+      );
+
+  /// Answers for this device. [name] is stored alongside so the host can
+  /// read the list without resolving uids.
+  Future<void> setRsvp(
+    String id,
+    String sessionId, {
+    required RsvpStatus status,
+    required String name,
+  }) async {
+    final me = await ensureSignedIn();
+    await _col
+        .doc(id)
+        .collection('sessions')
+        .doc(sessionId)
+        .collection('rsvps')
+        .doc(me)
+        .set({
+          'status': status.wire,
+          'name': name.trim(),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+  }
+
+  Future<void> clearRsvp(String id, String sessionId) async {
+    final me = uid;
+    if (me == null) return;
+    await _col
+        .doc(id)
+        .collection('sessions')
+        .doc(sessionId)
+        .collection('rsvps')
+        .doc(me)
+        .delete();
   }
 
   // ------------------------------------------------------------ writing
@@ -325,14 +387,20 @@ class MandaliService {
   /// without the other gives someone powers that do not appear anywhere, or
   /// a badge that does nothing.
   Future<void> promoteToAdmin(String id, String memberUid) async {
-    await _col.doc(id).update({
+    // One batch, not two updates. `admins` is what the rules and the UI
+    // obey; `role` only labels the row. Writing them separately let the
+    // two disagree, which showed someone the representative badge while
+    // every control stayed disabled.
+    final batch = _db.batch();
+    batch.update(_col.doc(id), {
       'admins': FieldValue.arrayUnion([memberUid]),
       'updatedAt': FieldValue.serverTimestamp(),
     });
-    await _col.doc(id).collection('members').doc(memberUid).update({
+    batch.update(_col.doc(id).collection('members').doc(memberUid), {
       'role': 'admin',
       'updatedAt': FieldValue.serverTimestamp(),
     });
+    await batch.commit();
   }
 
   /// Takes admin away from [memberUid].
@@ -345,14 +413,16 @@ class MandaliService {
     if (mandali.admins.length <= 1 && mandali.admins.contains(memberUid)) {
       throw StateError('A mandali must keep at least one admin');
     }
-    await _col.doc(id).update({
+    final batch = _db.batch();
+    batch.update(_col.doc(id), {
       'admins': FieldValue.arrayRemove([memberUid]),
       'updatedAt': FieldValue.serverTimestamp(),
     });
-    await _col.doc(id).collection('members').doc(memberUid).update({
+    batch.update(_col.doc(id).collection('members').doc(memberUid), {
       'role': 'member',
       'updatedAt': FieldValue.serverTimestamp(),
     });
+    await batch.commit();
   }
 
   /// Hands the mandali to [memberUid] and steps down in one go.
@@ -363,14 +433,16 @@ class MandaliService {
     await promoteToAdmin(id, memberUid);
     final me = uid;
     if (me == null || me == memberUid) return;
-    await _col.doc(id).update({
+    final batch = _db.batch();
+    batch.update(_col.doc(id), {
       'admins': FieldValue.arrayRemove([me]),
       'updatedAt': FieldValue.serverTimestamp(),
     });
-    await _col.doc(id).collection('members').doc(me).update({
+    batch.update(_col.doc(id).collection('members').doc(me), {
       'role': 'member',
       'updatedAt': FieldValue.serverTimestamp(),
     });
+    await batch.commit();
   }
 
   /// Whether this device may leave without stranding the group.
@@ -387,6 +459,17 @@ class MandaliService {
   /// does not cascade, so the subcollections are removed first — skipping
   /// them would leave orphaned documents that nothing can reach.
   Future<void> deleteMandali(String id) async {
+    // Announce the intent before touching anything. The rules refuse to let
+    // the last admin delete their own member row, which is what stops
+    // someone walking out and stranding the group — but clearing the
+    // members subcollection means deleting exactly that row, so without
+    // this flag a mandali anyone else had joined could not be deleted at
+    // all.
+    await _col.doc(id).update({
+      'deleting': true,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+
     for (final sub in ['sessions', 'members']) {
       final snap = await _col.doc(id).collection(sub).get();
       for (var i = 0; i < snap.docs.length; i += 400) {

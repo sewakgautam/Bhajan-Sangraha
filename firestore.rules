@@ -116,11 +116,19 @@ service cloud.firestore {
         // mandali whose only admin was not in it and which no one could be
         // promoted in, because promoting needs an admin. They have to hand
         // over first, or delete the mandali.
+        //
+        // Unless the mandali is on its way out. Tearing it down means
+        // clearing the members subcollection, which includes the last
+        // admin's own row, so this rule refused the very operation it tells
+        // people to use — an admin could not delete a mandali that anyone
+        // else had joined. `deleting` is set first, by an admin, and says
+        // the intent is demolition rather than walking away.
         allow delete: if request.auth != null
             && (uid == request.auth.uid || isMandaliAdmin(id))
             && !(uid == request.auth.uid
                  && isMandaliAdmin(id)
-                 && mandali(id).admins.size() == 1);
+                 && mandali(id).admins.size() == 1
+                 && mandali(id).get('deleting', false) != true);
       }
 
       // Only the representative sets the programme. Everyone else reads it.
@@ -131,6 +139,22 @@ service cloud.firestore {
             && request.resource.data.venueLabel.size() <= 120
             && request.resource.data.status in ['upcoming', 'ongoing', 'done'];
         allow delete: if isMandaliAdmin(id);
+
+        // Who is coming. Everyone in the mandali can read them — the host
+        // needs to know how many to expect, and the count is shown on the
+        // card everyone sees. You may only answer for yourself; the
+        // representative may clear an answer but not invent one, since a
+        // list of who is coming is only worth anything if each line was put
+        // there by that person.
+        match /rsvps/{memberUid} {
+          allow read: if request.auth != null;
+          allow create, update: if request.auth != null
+              && memberUid == request.auth.uid
+              && request.resource.data.status in ['yes', 'no']
+              && validName(request.resource.data.name);
+          allow delete: if request.auth != null
+              && (memberUid == request.auth.uid || isMandaliAdmin(id));
+        }
       }
     }
 

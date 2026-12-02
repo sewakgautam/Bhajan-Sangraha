@@ -28,6 +28,8 @@ class MandaliCache {
   String _membersKey(String id) => '$_prefix.mem.$id';
   String _sessionsKey(String id) => '$_prefix.ses.$id';
   String _stampKey(String id) => '$_prefix.at.$id';
+  String _rsvpKey(String id, String sessionId) =>
+      '$_prefix.rsvp.$id.$sessionId';
 
   // ------------------------------------------------------------- reading
 
@@ -58,6 +60,16 @@ class MandaliCache {
     if (raw is! List) return null;
     try {
       return raw.whereType<Map>().map(MandaliSession.fromMap).toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  List<MandaliRsvp>? rsvps(String id, String sessionId) {
+    final raw = _box.get(_rsvpKey(id, sessionId));
+    if (raw is! List) return null;
+    try {
+      return raw.whereType<Map>().map(MandaliRsvp.fromMap).toList();
     } catch (_) {
       return null;
     }
@@ -99,6 +111,14 @@ class MandaliCache {
     await _touch(id);
   }
 
+  Future<void> saveRsvps(
+    String id,
+    String sessionId,
+    List<MandaliRsvp> list,
+  ) async {
+    await _box.put(_rsvpKey(id, sessionId), [for (final r in list) r.toMap()]);
+  }
+
   Future<void> _touch(String id) =>
       _box.put(_stampKey(id), DateTime.now().millisecondsSinceEpoch);
 
@@ -109,6 +129,12 @@ class MandaliCache {
     await _box.delete(_membersKey(id));
     await _box.delete(_sessionsKey(id));
     await _box.delete(_stampKey(id));
+    // RSVPs are keyed per session, so there is one key per kirtan rather
+    // than a single one to delete.
+    final stale = _box.keys
+        .where((k) => k.toString().startsWith('$_prefix.rsvp.$id.'))
+        .toList();
+    if (stale.isNotEmpty) await _box.deleteAll(stale);
   }
 
   /// Removes anything cached for a mandali the device is no longer in, so
@@ -118,9 +144,15 @@ class MandaliCache {
     final stale = <dynamic>[];
     for (final key in _box.keys) {
       final k = key.toString();
-      if (!k.startsWith(_prefix)) continue;
-      final id = k.split('.').last;
-      if (!keep.contains(id)) stale.add(key);
+      if (!k.startsWith('$_prefix.')) continue;
+      // Keys are '<prefix>.<kind>.<mandaliId>' and, for RSVPs,
+      // '<prefix>.<kind>.<mandaliId>.<sessionId>'. Taking the LAST segment
+      // read the session id out of an RSVP key and then pruned the cache of
+      // a mandali the device is still in.
+      final parts = k.split('.');
+      if (parts.length < 4) continue;
+      final mandaliId = parts[3];
+      if (!keep.contains(mandaliId)) stale.add(key);
     }
     if (stale.isNotEmpty) await _box.deleteAll(stale);
   }
