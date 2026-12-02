@@ -380,7 +380,7 @@ class AppLocalizationsNe extends AppLocalizations {
   String get mandaliActionFailed => 'भयो भएन, फेरि प्रयास गर्नुहोस्';
 
   @override
-  String get mandaliLeft => 'तपाईं मण्डलीबाट बाहिरिनुभयो';
+  String get mandaliLeft => 'मण्डली छोडियो';
 
   @override
   String get mandaliAdmin => 'प्रतिनिधि';
@@ -623,4 +623,17 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get mandaliMandirReasonSave => 'ठीक छ';
+
+  @override
+  String get mandaliLeaveConfirmTitle => 'मण्डली छोड्ने?';
+
+  @override
+  String mandaliLeaveConfirmBody(String name) {
+    return '$name बाट तपाईं हट्नुहुनेछ। लाइनमा तपाईंको पालो जान्छ र कीर्तनको सम्झना आउन छाड्छ। फेरि जोडिन QR वा कोड चाहिन्छ।';
+  }
+
+  @override
+  String mandaliRemoveConfirm(String name) {
+    return '$name लाई मण्डलीबाट हटाउने? उहाँको पालो पनि जान्छ। फेरि जोडिन QR चाहिन्छ।';
+  }
 }

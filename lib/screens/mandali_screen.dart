@@ -357,6 +357,33 @@ class _MandaliScreenState extends State<MandaliScreen> {
     );
     if (action == null) return;
 
+    // Taking someone else out of the group is not undoable from in here
+    // either — they would need the QR again — so it asks first.
+    if (action == 'remove') {
+      if (!context.mounted) return;
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.mandaliRemoveMember),
+          content: Text(l10n.mandaliRemoveConfirm(member.name)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.mandaliCancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(
+                l10n.mandaliRemoveMember,
+                style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (sure != true) return;
+    }
+
     try {
       switch (action) {
         case 'promote':
@@ -507,10 +534,46 @@ class _MandaliScreenState extends State<MandaliScreen> {
       return;
     }
 
-    await svc.leave(mandali.id);
+    // Leaving is one tap from a menu and cannot be undone from inside the
+    // app: the member row goes, the turn in the line goes with it, and
+    // getting back in needs the QR or the code from someone else.
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.mandaliLeaveConfirmTitle),
+        content: Text(l10n.mandaliLeaveConfirmBody(mandali.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.mandaliCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              l10n.mandaliLeave,
+              style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !context.mounted) return;
+
+    try {
+      await svc.leave(mandali.id);
+    } catch (_) {
+      if (!context.mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text(l10n.mandaliActionFailed)));
+      return;
+    }
     await MyMandalis.instance.remove(mandali.id);
     await MandaliCache.instance.forget(mandali.id);
-    if (context.mounted) navigator.pop();
+    // The reminders are local alarms for a group this phone is no longer
+    // in, so they would otherwise keep going off.
+    await MandaliReminderService.instance.sync();
+    if (!context.mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text(l10n.mandaliLeft)));
+    navigator.pop();
   }
 
   void _showQr(BuildContext context, Mandali mandali) {

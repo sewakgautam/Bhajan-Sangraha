@@ -246,7 +246,7 @@
   "@mandaliActionFailed": {
     "description": "Mandali feature"
   },
-  "mandaliLeft": "तपाईं मण्डलीबाट बाहिरिनुभयो",
+  "mandaliLeft": "मण्डली छोडियो",
   "mandaliAdmin": "प्रतिनिधि",
   "mandaliRemove": "हटाउनुहोस्",
   "mandaliSave": "सेभ गर्नुहोस्",
@@ -708,5 +708,27 @@
   "mandaliMandirReasonSave": "ठीक छ",
   "@mandaliMandirReasonSave": {
     "description": "Mandali feature"
+  },
+  "mandaliLeaveConfirmTitle": "मण्डली छोड्ने?",
+  "@mandaliLeaveConfirmTitle": {
+    "description": "Mandali feature"
+  },
+  "mandaliLeaveConfirmBody": "{name} बाट तपाईं हट्नुहुनेछ। लाइनमा तपाईंको पालो जान्छ र कीर्तनको सम्झना आउन छाड्छ। फेरि जोडिन QR वा कोड चाहिन्छ।",
+  "@mandaliLeaveConfirmBody": {
+    "description": "Mandali feature",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliRemoveConfirm": "{name} लाई मण्डलीबाट हटाउने? उहाँको पालो पनि जान्छ। फेरि जोडिन QR चाहिन्छ।",
+  "@mandaliRemoveConfirm": {
+    "description": "Mandali feature",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

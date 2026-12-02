@@ -380,7 +380,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mandaliActionFailed => 'That did not work. Please try again.';
 
   @override
-  String get mandaliLeft => 'You left the mandali';
+  String get mandaliLeft => 'You have left the mandali';
 
   @override
   String get mandaliAdmin => 'Representative';
@@ -622,4 +622,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mandaliMandirReasonSave => 'Done';
+
+  @override
+  String get mandaliLeaveConfirmTitle => 'Leave the mandali?';
+
+  @override
+  String mandaliLeaveConfirmBody(String name) {
+    return 'You will be taken out of $name. Your turn in the line goes with you and the kirtan reminders stop. Joining again needs the QR or the code.';
+  }
+
+  @override
+  String mandaliRemoveConfirm(String name) {
+    return 'Remove $name from the mandali? Their turn in the line goes too, and they would need the QR to join again.';
+  }
 }

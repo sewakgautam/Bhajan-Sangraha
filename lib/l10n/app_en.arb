@@ -146,7 +146,7 @@
   "mandaliDeleted": "Mandali deleted",
   "mandaliNeedsOneAdmin": "A mandali must keep at least one representative",
   "mandaliActionFailed": "That did not work. Please try again.",
-  "mandaliLeft": "You left the mandali",
+  "mandaliLeft": "You have left the mandali",
   "mandaliAdmin": "Representative",
   "mandaliRemove": "Remove",
   "mandaliSave": "Save",
@@ -211,5 +211,8 @@
   "mandaliMandirReason": "Why at the mandir?",
   "mandaliMandirReasonHint": "For example: Ekadasi today",
   "mandaliMandirReasonSkip": "Skip",
-  "mandaliMandirReasonSave": "Done"
+  "mandaliMandirReasonSave": "Done",
+  "mandaliLeaveConfirmTitle": "Leave the mandali?",
+  "mandaliLeaveConfirmBody": "You will be taken out of {name}. Your turn in the line goes with you and the kirtan reminders stop. Joining again needs the QR or the code.",
+  "mandaliRemoveConfirm": "Remove {name} from the mandali? Their turn in the line goes too, and they would need the QR to join again."
 }

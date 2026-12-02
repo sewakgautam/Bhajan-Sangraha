@@ -785,7 +785,7 @@ abstract class AppLocalizations {
   /// Mandali feature
   ///
   /// In ne, this message translates to:
-  /// **'तपाईं मण्डलीबाट बाहिरिनुभयो'**
+  /// **'मण्डली छोडियो'**
   String get mandaliLeft;
 
   /// Mandali feature
@@ -1201,6 +1201,24 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'ठीक छ'**
   String get mandaliMandirReasonSave;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली छोड्ने?'**
+  String get mandaliLeaveConfirmTitle;
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'{name} बाट तपाईं हट्नुहुनेछ। लाइनमा तपाईंको पालो जान्छ र कीर्तनको सम्झना आउन छाड्छ। फेरि जोडिन QR वा कोड चाहिन्छ।'**
+  String mandaliLeaveConfirmBody(String name);
+
+  /// Mandali feature
+  ///
+  /// In ne, this message translates to:
+  /// **'{name} लाई मण्डलीबाट हटाउने? उहाँको पालो पनि जान्छ। फेरि जोडिन QR चाहिन्छ।'**
+  String mandaliRemoveConfirm(String name);
 }
 
 class _AppLocalizationsDelegate
