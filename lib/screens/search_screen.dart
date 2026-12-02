@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/bhajan.dart';
+import '../services/bhajan_features.dart';
+import '../services/usage_tracker.dart';
 import '../services/hive_service.dart';
 import '../widgets/bhajan_card.dart';
 import 'bhajan_detail_screen.dart';
@@ -64,6 +66,7 @@ class _SearchScreenState extends State<SearchScreen> {
   void _onChanged(String value) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 150), () {
+      if (value.trim().isNotEmpty) UsageTracker.track(BhajanFeatures.search);
       setState(() => _query = value.trim());
     });
   }

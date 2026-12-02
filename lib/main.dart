@@ -32,6 +32,7 @@ import 'services/hive_service.dart';
 import 'services/notification_service.dart';
 import 'services/prefs_service.dart';
 import 'services/sync_service.dart';
+import 'services/usage_tracker.dart';
 import 'services/update_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/banner_ad_widget.dart';
@@ -143,6 +144,11 @@ class _AppBootstrapState extends State<_AppBootstrap> {
       unawaited(AdService.instance.initialize());
       await FestivalService.instance.loadFestivals();
       unawaited(NotificationService.instance.init());
+      // Signs the device in anonymously if it has no identity, so there is
+      // something to count installs by — see UsageTracker. Not awaited:
+      // startup must not wait on it, and it recovers on the next launch if
+      // the phone is offline now.
+      unawaited(UsageTracker.instance.start());
       unawaited(FeedbackService.instance.init());
 
       final hasBhajans = HiveService.instance.hasBhajans;

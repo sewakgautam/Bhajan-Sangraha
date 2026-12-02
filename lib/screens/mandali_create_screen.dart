@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/mandali.dart';
+import '../services/bhajan_features.dart';
+import '../services/usage_tracker.dart';
 import '../services/mandali_reminder_service.dart';
 import '../services/mandali_service.dart';
 import '../services/my_mandalis.dart';
@@ -47,6 +49,7 @@ class _MandaliCreateScreenState extends State<MandaliCreateScreen> {
         adminName: _myName.text,
       );
       await MyMandalis.instance.add(id);
+      UsageTracker.track(BhajanFeatures.mandaliCreate);
       await MandaliReminderService.instance.requestPermission();
       navigator.pop(id);
     } catch (e) {

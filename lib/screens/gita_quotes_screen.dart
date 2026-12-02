@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/gita_quote.dart';
+import '../services/bhajan_features.dart';
+import '../services/usage_tracker.dart';
 import '../services/hive_service.dart';
 import '../services/sync_service.dart';
 import '../theme/app_theme.dart';
@@ -16,6 +18,12 @@ class GitaQuotesScreen extends StatefulWidget {
 }
 
 class _GitaQuotesScreenState extends State<GitaQuotesScreen> {
+  @override
+  void initState() {
+    super.initState();
+    UsageTracker.track(BhajanFeatures.gitaOpen);
+  }
+
   List<GitaQuote> get _quotes {
     final quotes = HiveService.instance.getGitaQuotes()
       ..sort((a, b) {

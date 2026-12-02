@@ -11,6 +11,8 @@ import 'package:nepali_utils/nepali_utils.dart' show Language, NepaliDateTime;
 
 import '../l10n/app_localizations.dart';
 import '../models/mandali.dart';
+import '../services/bhajan_features.dart';
+import '../services/usage_tracker.dart';
 import '../services/mandali_links.dart';
 import '../services/mandali_cache.dart';
 import '../services/prefs_service.dart';
@@ -803,6 +805,7 @@ class _MandaliScreenState extends State<MandaliScreen> {
       venue = members.firstWhere((m) => m.uid == picked).venue;
     }
 
+    UsageTracker.track(BhajanFeatures.mandaliSessionAdd);
     await MandaliService.instance.addSession(
       mandali.id,
       scheduledAt: DateTime(
@@ -1242,6 +1245,7 @@ class _RsvpStrip extends StatelessWidget {
         status: status,
         name: name,
       );
+      UsageTracker.track(BhajanFeatures.mandaliRsvp);
       // A local notification as the receipt. It costs nothing, needs no
       // server, and is still in the shade later when someone wants to
       // check what they actually answered — which a snackbar is not.

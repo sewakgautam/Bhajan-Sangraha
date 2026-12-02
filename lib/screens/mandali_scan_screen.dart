@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/bhajan_features.dart';
+import '../services/usage_tracker.dart';
 import '../services/mandali_links.dart';
 import '../services/mandali_reminder_service.dart';
 import '../services/mandali_service.dart';
@@ -196,6 +198,7 @@ Future<void> joinFlow(BuildContext context, String code) async {
   try {
     await MandaliService.instance.join(id: code, name: name);
     await MyMandalis.instance.add(code);
+    UsageTracker.track(BhajanFeatures.mandaliJoin);
   } catch (e) {
     dismiss();
     if (!context.mounted) return;

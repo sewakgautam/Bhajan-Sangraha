@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/bhajan_features.dart';
+import '../services/usage_tracker.dart';
 import '../services/auth_service.dart';
 import '../services/bookmark_service.dart';
 import '../services/prefs_service.dart';
@@ -36,6 +38,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    UsageTracker.track(BhajanFeatures.settingsOpen);
     _loadVersion();
   }
 

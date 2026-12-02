@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/mandali.dart';
+import '../services/bhajan_features.dart';
+import '../services/usage_tracker.dart';
 import '../services/mandali_cache.dart';
 import '../services/mandali_service.dart';
 import '../services/my_mandalis.dart';
@@ -28,6 +30,7 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
   @override
   void initState() {
     super.initState();
+    UsageTracker.track(BhajanFeatures.mandaliOpen);
     // Read straight from Hive, no setState: this is the first frame's data.
     _mandalis = MandaliCache.instance.many(MyMandalis.instance.ids);
     // The network call waits for that frame to be on screen. Calling

@@ -158,6 +158,32 @@ service cloud.firestore {
       }
     }
 
+    // Usage, written by lib/services/usage_tracker.dart.
+    //
+    // Counts and a heartbeat — which features were used and how often, on
+    // what version. Never what was read, searched for or bookmarked.
+    //
+    // A device may only write its own row, and may not read anybody's:
+    // there is nothing in the app that needs to, and a readable activity
+    // collection would let any signed-in device see how often every other
+    // person opens their bhajans. Only the Admin SDK reads these.
+    match /user_activity/{uid} {
+      allow read: if false;
+      allow create, update: if request.auth != null
+          && uid == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // Keyed "<uid>_<YYYY-MM-DD>", so the uid has to be checked against the
+    // prefix rather than the document id as a whole.
+    match /user_activity_daily/{docId} {
+      allow read: if false;
+      allow create, update: if request.auth != null
+          && request.resource.data.uid == request.auth.uid
+          && docId.split('_')[0] == request.auth.uid;
+      allow delete: if false;
+    }
+
     // In-app "how's the app?" prompt (lib/services/feedback_service.dart).
     // Sign-in is optional in this app, so writes aren't scoped to an
     // account — anyone can submit one, but nobody can read, edit, or

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/bhajan_features.dart';
+import '../services/usage_tracker.dart';
 import '../services/auth_service.dart';
 import '../services/bookmark_service.dart';
 import '../services/hive_service.dart';
@@ -18,6 +20,12 @@ class BookmarksScreen extends StatefulWidget {
 }
 
 class _BookmarksScreenState extends State<BookmarksScreen> {
+  @override
+  void initState() {
+    super.initState();
+    UsageTracker.track(BhajanFeatures.bookmarksOpen);
+  }
+
   Future<void> _signIn() async {
     try {
       final user = await AuthService.instance.signInWithGoogle();

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/bhajan.dart';
+import '../services/bhajan_features.dart';
+import '../services/usage_tracker.dart';
 import '../services/auth_service.dart';
 import '../services/bookmark_service.dart';
 import '../services/prefs_service.dart';
@@ -45,6 +47,7 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
   @override
   void initState() {
     super.initState();
+    UsageTracker.track(BhajanFeatures.bhajanOpen);
     _fontSizeNotifier = ValueNotifier(PrefsService.instance.getFontSize());
     _viewModeNotifier = ValueNotifier(PrefsService.instance.getViewMode());
     _currentIndex = widget.initialIndex;
