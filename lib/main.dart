@@ -10,9 +10,9 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'firebase_options.dart';
 import 'l10n/app_localizations.dart';
+import 'screens/bhajan_list_screen.dart';
 import 'screens/bookmarks_screen.dart';
 import 'screens/force_update_screen.dart';
-import 'screens/gita_quotes_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/mandali_home_screen.dart';
 import 'screens/mandali_scan_screen.dart';
@@ -32,6 +32,7 @@ import 'services/hive_service.dart';
 import 'services/notification_service.dart';
 import 'services/prefs_service.dart';
 import 'services/sync_service.dart';
+import 'services/review_prompt.dart';
 import 'services/usage_tracker.dart';
 import 'services/update_service.dart';
 import 'theme/app_theme.dart';
@@ -69,7 +70,7 @@ void main() {
   );
 }
 
-/// Renders our exact splash.jpg as Flutter's first frame, then swaps to the
+/// Renders our exact splash image as Flutter's first frame, then swaps to the
 /// real app once ready. Needed because Android 12+'s native splash API can
 /// only show a small centered icon on a color — never an arbitrary fullscreen
 /// image — so relying on the OS splash alone means most devices never see
@@ -149,6 +150,7 @@ class _AppBootstrapState extends State<_AppBootstrap> {
       // startup must not wait on it, and it recovers on the next launch if
       // the phone is offline now.
       unawaited(UsageTracker.instance.start());
+      unawaited(ReviewPrompt.start());
       unawaited(FeedbackService.instance.init());
 
       final hasBhajans = HiveService.instance.hasBhajans;
@@ -202,7 +204,7 @@ class _AppBootstrapState extends State<_AppBootstrap> {
         home: Scaffold(
           body: SizedBox.expand(
             child: Image(
-              image: AssetImage('assets/splash.jpg'),
+              image: AssetImage('assets/splash.webp'),
               fit: BoxFit.cover,
             ),
           ),
@@ -333,10 +335,12 @@ class _RootShellState extends State<RootShell>
 
   @override
   Widget build(BuildContext context) {
+    // Order must match BottomNav's destinations exactly. Gita is no longer
+    // here — it is a row inside the More tab.
     const screens = [
       HomeScreen(),
+      BhajanListScreen(),
       BookmarksScreen(),
-      GitaQuotesScreen(),
       MandaliHomeScreen(),
       SettingsScreen(),
     ];
@@ -346,7 +350,21 @@ class _RootShellState extends State<RootShell>
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const BannerAdWidget(),
+          // Only the tabs that have no banner of their own.
+          //
+          // The banner is a large anchored adaptive one — roughly 100dp,
+          // and that is the size AdMob's current API returns; the smaller
+          // variant is deprecated, and clipping an ad to fit would breach
+          // AdMob's policy that a served ad be fully visible. So the only
+          // honest lever is where it appears.
+          //
+          // Home (0) and Mandali (3) each place their own at the end of
+          // their content, where it costs nothing until somebody scrolls
+          // to it. Leaving the pinned one up as well put TWO banners on
+          // screen at once — visually heavy, and stacking duplicate units
+          // on one screen is the kind of thing AdMob takes a dim view of.
+          // One banner per screen.
+          if (_index != 0 && _index != 3) const BannerAdWidget(),
           BottomNav(
             currentIndex: _index,
             onTap: (index) => setState(() => _index = index),

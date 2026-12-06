@@ -36,6 +36,32 @@ class GitaQuote extends HiveObject {
   @HiveField(8)
   final int verse;
 
+  /// Who speaks this verse, as one of [GitaSpeaker]'s codes.
+  ///
+  /// The Gita is a conversation, and a verse read without knowing whose
+  /// mouth it is in can be read as the exact opposite of what it says —
+  /// Arjuna's despair in chapter 1 is not teaching. The speaker is part of
+  /// the Sanskrit text itself (`arjuna uväca`, `çré-bhagavän uväca`), not an
+  /// interpretation, so it can be carried as data.
+  ///
+  /// Null for a verse imported before the field existed.
+  @HiveField(9)
+  final String? speaker;
+
+  /// The chapter's own title — "अर्जुनविषादयोग" — when the corpus carries
+  /// one. [GitaChapters] holds a fallback for all eighteen, so the chapter
+  /// list never shows a bare number.
+  @HiveField(10)
+  final String? chapterName;
+
+  /// A longer Nepali explanation, below the plain meaning.
+  ///
+  /// Separate from [meaningDevanagari] on purpose: the meaning is what the
+  /// line says, this is what it is getting at. Most verses have the first
+  /// and not the second, and the detail screen shows whichever it has.
+  @HiveField(11)
+  final String? explanation;
+
   GitaQuote({
     required this.id,
     required this.number,
@@ -46,6 +72,9 @@ class GitaQuote extends HiveObject {
     required this.updatedAt,
     required this.chapter,
     required this.verse,
+    this.speaker,
+    this.chapterName,
+    this.explanation,
   });
 
   factory GitaQuote.fromFirestore(String id, Map<String, dynamic> data) {
@@ -57,9 +86,35 @@ class GitaQuote extends HiveObject {
       textRoman: data['text_roman'] as String?,
       meaningDevanagari: data['meaning_devanagari'] as String?,
       chapterVerse: data['chapter_verse'] as String?,
-      updatedAt: updatedAtRaw is Timestamp ? updatedAtRaw.millisecondsSinceEpoch : 0,
+      updatedAt: updatedAtRaw is Timestamp
+          ? updatedAtRaw.millisecondsSinceEpoch
+          : 0,
       chapter: data['chapter'] as int? ?? 0,
       verse: data['verse'] as int? ?? 0,
+      speaker: data['speaker'] as String?,
+      chapterName: data['chapter_name'] as String?,
+      explanation: data['explanation'] as String?,
     );
   }
+
+  /// True when there is something to show beyond the verse and its meaning,
+  /// i.e. when opening the detail screen earns the tap.
+  bool get hasDetail =>
+      (explanation?.trim().isNotEmpty ?? false) ||
+      (textRoman?.trim().isNotEmpty ?? false) ||
+      speaker != null;
+}
+
+/// The four voices in the Bhagavad Gita.
+///
+/// Codes, not display strings: the line a reader sees ("श्रीकृष्णले
+/// अर्जुनलाई भन्नुहुन्छ") is localised, so the stored value has to be
+/// language-free.
+class GitaSpeaker {
+  GitaSpeaker._();
+
+  static const krishna = 'krishna';
+  static const arjuna = 'arjuna';
+  static const sanjaya = 'sanjaya';
+  static const dhritarashtra = 'dhritarashtra';
 }

@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+15
+version: 1.0.1+18
 
 environment:
   sdk: ^3.12.0
@@ -59,6 +59,9 @@ dependencies:
   youtube_player_iframe: ^6.0.2
   firebase_crashlytics: ^4.3.10
   package_info_plus: ^9.0.1
+  # Play's own rating sheet. See services/review_prompt.dart for when it
+  # is allowed to appear — Play silently discards over-eager requests.
+  in_app_review: ^2.0.11
   url_launcher: ^6.3.2
   wakelock_plus: ^1.5.2
   # Mandali: show the join QR, and scan someone else's.
@@ -103,6 +106,12 @@ flutter_launcher_icons:
 # color (no arbitrary fullscreen image); icon_background_color/color match
 # the badge's own maroon so there's no visible padding of any color, same
 # reasoning as adaptive_icon_background above.
+# NOTE: re-running `dart run flutter_native_splash:create` rewrites
+# android/app/src/main/res/drawable*/background as a PNG -- a 3.9 MB
+# transcode of this 1 MB JPEG. Those files are checked in as background.webp
+# (560 KB) instead. If you regenerate, re-encode and delete the PNGs:
+#
+#   cwebp -q 90 assets/splash.jpg -o <res>/drawable-v21/background.webp
 flutter_native_splash:
   background_image: assets/splash.jpg
   fullscreen: true
@@ -124,11 +133,16 @@ flutter:
   uses-material-design: true
 
   # To add assets to your application, add an assets section, like this:
+  # WebP rather than PNG/JPEG throughout: these are photographic or
+  # full-colour images, and Android and Flutter have both decoded WebP since
+  # long before this app's minSdk. splash.jpg stays on disk UNLISTED -- it is
+  # the source flutter_native_splash reads at generation time, and shipping
+  # it as well would put the same picture in the app twice.
   assets:
     - assets/festivals.json
-    - assets/branding/logo.png
+    - assets/branding/logo.webp
     - assets/branding/splash_icon_android12.png
-    - assets/splash.jpg
+    - assets/splash.webp
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

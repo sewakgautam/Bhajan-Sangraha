@@ -40,6 +40,35 @@
   "navBookmarks": "Bookmarks",
   "navQuotes": "Gita",
   "navSettings": "Settings",
+  "navBhajans": "Bhajans",
+  "navMore": "More",
+  "homeEyebrow": "Today's devotion",
+  "homeHeadline": "Daily reading",
+  "homeSubtitle": "Read today's shlok, bhajan and aarti.",
+  "greetingMorning": "Good morning",
+  "greetingAfternoon": "Good afternoon",
+  "greetingEvening": "Good evening",
+  "greetingNight": "Good night",
+  "homeTodayGyan": "Today's Gyan",
+  "homeTodayBhajan": "Today's bhajan",
+  "homeNextKirtan": "Next kirtan",
+  "homeSeeAll": "See all",
+  "homeModules": "Everything else",
+  "homeTileBhajans": "Bhajan library",
+  "homeTilePuja": "Home puja guide",
+  "homeTileGita": "Gita Gyan",
+  "homeTileMandali": "My Mandali",
+  "homeTileMusic": "Learn music",
+  "homeTileStore": "Puja store",
+  "homeSoonBadge": "Soon",
+  "homeSoonMessage": "{feature} is coming soon.",
+  "comingSoonHeading": "Coming soon",
+  "comingSoonBody": "We're working on this. It will appear right here as soon as it is ready — keep the app updated.",
+  "comingSoonWhat": "What it will include",
+  "pujaSoonBlurb": "Step-by-step guidance for daily household puja, puja by deity and special occasions — with the materials needed, the mantras, and what they mean in Nepali.",
+  "musicSoonBlurb": "Lessons for madal, tabla and harmonium — video demonstrations, practice exercises and the rhythms used in kirtan.",
+  "storeSoonBlurb": "Puja materials, lamps, incense, malas and instruments — ordered and delivered to your home.",
+  "moreGitaSubtitle": "Verses from the Bhagavad Gita",
   "quotesScreenTitle": "Gita Quotes",
   "noQuotesYet": "No quotes yet.",
   "copyTooltip": "Copy",
@@ -155,6 +184,10 @@
   "mandaliNotFound": "No mandali found with that code",
   "mandaliScanTitle": "Scan the QR",
   "mandaliScanHelp": "Point the camera at the mandali QR",
+  "mandaliJoinAction": "Join",
+  "mandaliScanOr": "or",
+  "mandaliCodeHelp": "The mandali's 4-character code",
+  "mandaliScanCameraFailed": "Camera unavailable — enter the code below",
   "mandaliNeedName": "Please write your name",
   "mandaliVenue": "Where",
   "mandaliWhen": "When",
@@ -204,6 +237,8 @@
   "mandaliRsvpCount": "{yes} coming",
   "mandaliRsvpNone": "Nobody has answered yet",
   "mandaliRsvpAtMyHouse": "At your house this time",
+  "mandaliRsvpHostNote": "The kirtan is at your house — nothing for you to answer",
+  "mandaliRsvpYou": "You",
   "mandaliRsvpComing": "Coming",
   "mandaliRsvpNotComing": "Not coming",
   "mandaliRsvpSavedYes": "Noted: you are going to {venue}",
@@ -218,5 +253,85 @@
   "signInOffline": "No connection. Try again once you are back online.",
   "signInSwitchTitle": "That Google account already exists",
   "signInSwitchBody": "It belongs to a separate identity, so it cannot be merged with the one this phone is using. Going ahead detaches this phone from your mandali — your name stays in the list but nobody can edit it, and if you were the representative the group loses its representative. Cancel if you want to keep the mandali.",
-  "signInSwitchConfirm": "Sign in anyway"
+  "signInSwitchConfirm": "Sign in anyway",
+  "gitaChapter": "Chapter {chapter}",
+  "gitaVerseLabel": "Verse {verse}",
+  "gitaVerseCount": "{count} verses",
+  "gitaSpeakerKrishna": "Shri Krishna says to Arjuna",
+  "gitaSpeakerArjuna": "Arjuna asks Shri Krishna",
+  "gitaSpeakerSanjaya": "Sanjaya recounts to Dhritarashtra",
+  "gitaSpeakerDhritarashtra": "Dhritarashtra asks Sanjaya",
+  "gitaSectionTransliteration": "Transliteration",
+  "gitaSectionMeaning": "Meaning in Nepali",
+  "gitaSectionExplain": "Explanation",
+  "gitaMeaningSoon": "The Nepali meaning for this verse is on its way.",
+  "gitaReadFull": "Read in full",
+  "gitaChaptersHeading": "Chapters",
+  "@gitaChapter": {
+    "placeholders": {
+      "chapter": {
+        "type": "String"
+      }
+    }
+  },
+  "@gitaVerseLabel": {
+    "placeholders": {
+      "verse": {
+        "type": "String"
+      }
+    }
+  },
+  "@gitaVerseCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "gitaOtherVerses": "Other verses",
+  "betaBadge": "Beta",
+  "gitaBetaNote": "Gita Gyan is in beta. The verses are still being checked — tell us if you find a mistake.",
+  "pujaScreenTitle": "Home Puja",
+  "pujaListSubtitle": "Pujas and rituals you can perform at home",
+  "pujaTraditionNote": "Puja practice varies by family tradition, region and sampradaya. What follows is a common household method — not a substitute for the full Vedic or Puranic vidhi.",
+  "pujaStepCount": "{count} steps",
+  "pujaSectionPurpose": "Purpose",
+  "pujaSectionBestTime": "When to perform it",
+  "pujaSectionMaterials": "Materials",
+  "pujaSectionPreparation": "Preparation",
+  "pujaSectionMantras": "Mantra japa",
+  "pujaSectionAarti": "Aarti",
+  "pujaSectionKatha": "Vrat katha",
+  "pujaNoPujasYet": "No puja vidhi available yet.",
+  "pujaMantraLabel": "Mantra",
+  "pujaCopied": "{title} copied",
+  "@pujaStepCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestFab": "Suggest",
+  "suggestSheetTitle": "Report a mistake or suggest a change",
+  "suggestSheetAbout": "About {subject}",
+  "suggestSheetHint": "Which step, mantra or word is wrong? What should it say? How is it done in your tradition?",
+  "suggestSheetNote": "This comes straight to us. It is reviewed before anything changes in the app, so you will not see it update right away.",
+  "suggestSend": "Send",
+  "suggestThanks": "Suggestion sent. Thank you!",
+  "suggestOffline": "Suggestion saved — it will send itself once you are online.",
+  "@suggestSheetAbout": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "@pujaCopied": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

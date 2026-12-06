@@ -113,6 +113,99 @@ class AppLocalizationsNe extends AppLocalizations {
   String get navSettings => 'सेटिङ';
 
   @override
+  String get navBhajans => 'भजन';
+
+  @override
+  String get navMore => 'थप';
+
+  @override
+  String get homeEyebrow => 'आजको भक्ति';
+
+  @override
+  String get homeHeadline => 'आजको दैनिक पाठ';
+
+  @override
+  String get homeSubtitle => 'आजको श्लोक, भजन र आरती पढ्नुहोस्।';
+
+  @override
+  String get greetingMorning => 'शुभ बिहानी';
+
+  @override
+  String get greetingAfternoon => 'शुभ अपराह्न';
+
+  @override
+  String get greetingEvening => 'शुभ सन्ध्या';
+
+  @override
+  String get greetingNight => 'शुभ रात्री';
+
+  @override
+  String get homeTodayGyan => 'आजको ज्ञान';
+
+  @override
+  String get homeTodayBhajan => 'आजको भजन';
+
+  @override
+  String get homeNextKirtan => 'अर्को कीर्तन';
+
+  @override
+  String get homeSeeAll => 'सबै';
+
+  @override
+  String get homeModules => 'सबै सेवा';
+
+  @override
+  String get homeTileBhajans => 'भजन संग्रह';
+
+  @override
+  String get homeTilePuja => 'गृह पूजा विधि';
+
+  @override
+  String get homeTileGita => 'गीता ज्ञान';
+
+  @override
+  String get homeTileMandali => 'मेरो मण्डली';
+
+  @override
+  String get homeTileMusic => 'संगीत सिकौँ';
+
+  @override
+  String get homeTileStore => 'पूजा पसल';
+
+  @override
+  String get homeSoonBadge => 'छिट्टै';
+
+  @override
+  String homeSoonMessage(String feature) {
+    return '$feature छिट्टै आउँदैछ।';
+  }
+
+  @override
+  String get comingSoonHeading => 'छिट्टै आउँदैछ';
+
+  @override
+  String get comingSoonBody =>
+      'हामी यो सुविधामा काम गरिरहेका छौं। तयार भएपछि यहीँ उपलब्ध हुनेछ — एप अपडेट गर्दै जानुहोस्।';
+
+  @override
+  String get comingSoonWhat => 'के के हुनेछ';
+
+  @override
+  String get pujaSoonBlurb =>
+      'घरमै गर्ने दैनिक पूजा, देवता अनुसारको पूजा र विशेष पूजाको चरणबद्ध विधि — आवश्यक सामग्रीको सूची, मन्त्र र तिनको नेपाली अर्थसहित।';
+
+  @override
+  String get musicSoonBlurb =>
+      'मादल, तबला र हार्मोनियम सिक्ने पाठहरू — भिडियो, अभ्यास र कीर्तनमा बजाउने ताल।';
+
+  @override
+  String get storeSoonBlurb =>
+      'पूजा सामग्री, दियो, धूप, माला र वाद्ययन्त्र — घरमै मगाउन मिल्ने गरी।';
+
+  @override
+  String get moreGitaSubtitle => 'श्रीमद्‌भगवद्‌गीताका श्लोक';
+
+  @override
   String get quotesScreenTitle => 'गीता ज्ञान';
 
   @override
@@ -409,6 +502,18 @@ class AppLocalizationsNe extends AppLocalizations {
   String get mandaliScanHelp => 'मण्डलीको QR मा क्यामेरा देखाउनुहोस्';
 
   @override
+  String get mandaliJoinAction => 'जोडिनुहोस्';
+
+  @override
+  String get mandaliScanOr => 'वा';
+
+  @override
+  String get mandaliCodeHelp => 'मण्डलीको ४ अक्षरको कोड';
+
+  @override
+  String get mandaliScanCameraFailed => 'क्यामेरा चलेन — तलको कोड हाल्नुहोस्';
+
+  @override
   String get mandaliNeedName => 'कृपया आफ्नो नाम लेख्नुहोस्';
 
   @override
@@ -597,6 +702,13 @@ class AppLocalizationsNe extends AppLocalizations {
   String get mandaliRsvpAtMyHouse => 'यसपटक तपाईंकै घरमा';
 
   @override
+  String get mandaliRsvpHostNote =>
+      'कीर्तन तपाईंकै घरमा — तपाईंलाई सोध्नु परेन';
+
+  @override
+  String get mandaliRsvpYou => 'तपाईं';
+
+  @override
   String get mandaliRsvpComing => 'आउने';
 
   @override
@@ -649,4 +761,135 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get signInSwitchConfirm => 'जे भए पनि साइन इन गर्नुहोस्';
+
+  @override
+  String gitaChapter(String chapter) {
+    return 'अध्याय $chapter';
+  }
+
+  @override
+  String gitaVerseLabel(String verse) {
+    return 'श्लोक $verse';
+  }
+
+  @override
+  String gitaVerseCount(String count) {
+    return '$count श्लोक';
+  }
+
+  @override
+  String get gitaSpeakerKrishna => 'श्रीकृष्णले अर्जुनलाई भन्नुहुन्छ';
+
+  @override
+  String get gitaSpeakerArjuna => 'अर्जुनले श्रीकृष्णलाई सोध्छन्';
+
+  @override
+  String get gitaSpeakerSanjaya => 'सञ्जयले धृतराष्ट्रलाई सुनाउँछन्';
+
+  @override
+  String get gitaSpeakerDhritarashtra => 'धृतराष्ट्रले सञ्जयलाई सोध्छन्';
+
+  @override
+  String get gitaSectionTransliteration => 'उच्चारण';
+
+  @override
+  String get gitaSectionMeaning => 'नेपाली अर्थ';
+
+  @override
+  String get gitaSectionExplain => 'व्याख्या';
+
+  @override
+  String get gitaMeaningSoon => 'यो श्लोकको नेपाली अर्थ तयार हुँदैछ।';
+
+  @override
+  String get gitaReadFull => 'पूरा पढ्नुहोस्';
+
+  @override
+  String get gitaChaptersHeading => 'अध्यायहरू';
+
+  @override
+  String get gitaOtherVerses => 'अन्य श्लोक';
+
+  @override
+  String get betaBadge => 'बिटा';
+
+  @override
+  String get gitaBetaNote =>
+      'गीता ज्ञान बिटामा छ। श्लोकहरू जाँच हुँदै छन् — कतै त्रुटि भेटिएमा हामीलाई जानकारी गराउनुहोस्।';
+
+  @override
+  String get pujaScreenTitle => 'गृह पूजा';
+
+  @override
+  String get pujaListSubtitle => 'घरमै गर्न सकिने पूजा तथा धार्मिक विधिहरू';
+
+  @override
+  String get pujaTraditionNote =>
+      'पूजा विधि परिवारको परम्परा, क्षेत्र र सम्प्रदायअनुसार फरक हुन सक्छ। यहाँ दिइएको सामान्य गृहस्थ पूजा पद्धति हो — सबै वैदिक वा पुराणोक्त विधिको विकल्प होइन।';
+
+  @override
+  String pujaStepCount(String count) {
+    return '$count चरण';
+  }
+
+  @override
+  String get pujaSectionPurpose => 'पूजाको उद्देश्य';
+
+  @override
+  String get pujaSectionBestTime => 'उपयुक्त समय';
+
+  @override
+  String get pujaSectionMaterials => 'पूजा सामग्री';
+
+  @override
+  String get pujaSectionPreparation => 'पूर्वतयारी';
+
+  @override
+  String get pujaSectionMantras => 'मन्त्र जप';
+
+  @override
+  String get pujaSectionAarti => 'आरती';
+
+  @override
+  String get pujaSectionKatha => 'व्रत कथा';
+
+  @override
+  String get pujaNoPujasYet => 'अहिलेसम्म कुनै पूजा विधि उपलब्ध छैन।';
+
+  @override
+  String get pujaMantraLabel => 'मन्त्र';
+
+  @override
+  String pujaCopied(String title) {
+    return '$title कपी भयो';
+  }
+
+  @override
+  String get suggestFab => 'सुझाव';
+
+  @override
+  String get suggestSheetTitle => 'त्रुटि वा सुझाव';
+
+  @override
+  String suggestSheetAbout(String subject) {
+    return '$subject बारे';
+  }
+
+  @override
+  String get suggestSheetHint =>
+      'कुन चरण, मन्त्र वा शब्दमा त्रुटि छ? ठीक कसरी हुनुपर्छ? तपाईंको परम्परामा कसरी गरिन्छ?';
+
+  @override
+  String get suggestSheetNote =>
+      'तपाईंको सुझाव सिधै हामीलाई आउँछ। जाँचपछि मात्र एपमा सुधार हुन्छ — तुरुन्तै देखिने छैन।';
+
+  @override
+  String get suggestSend => 'पठाउनुहोस्';
+
+  @override
+  String get suggestThanks => 'सुझाव पठाइयो। धन्यवाद!';
+
+  @override
+  String get suggestOffline =>
+      'सुझाव सुरक्षित भयो — इन्टरनेट आएपछि आफै पठाइनेछ।';
 }

@@ -8,7 +8,14 @@ import '../services/ad_service.dart';
 /// slow/absent ad network never leaves a placeholder-shaped hole in the
 /// layout.
 class BannerAdWidget extends StatefulWidget {
-  const BannerAdWidget({super.key});
+  const BannerAdWidget({super.key, this.width});
+
+  /// How wide an ad to ask for. Defaults to the full device width.
+  ///
+  /// Needed by callers that sit inside a padded list: asking for the device
+  /// width there returns an ad wider than the space it is given, which
+  /// overflows. They pass the width actually available instead.
+  final double? width;
 
   @override
   State<BannerAdWidget> createState() => _BannerAdWidgetState();
@@ -28,7 +35,8 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
   }
 
   Future<void> _loadAd() async {
-    final width = MediaQuery.sizeOf(context).width.truncate();
+    final width = (widget.width ?? MediaQuery.sizeOf(context).width)
+        .truncate();
     final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
     if (size == null || !mounted) return;
 

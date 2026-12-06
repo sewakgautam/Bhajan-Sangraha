@@ -116,6 +116,33 @@ class AppDates {
     return 'राति';
   }
 
+  /// Which part of the day it is, as an index: 0 morning, 1 afternoon,
+  /// 2 evening, 3 night.
+  ///
+  /// Public so a screen can pick its own greeting wording per locale rather
+  /// than being handed the Nepali noun [_nePartOfDay] returns. The hour
+  /// boundaries stay here so the greeting and a formatted time can never
+  /// disagree about whether it is still साँझ.
+  static int partOfDay([DateTime? at]) {
+    final hour = (at ?? DateTime.now()).hour;
+    if (hour >= 4 && hour < 12) return 0;
+    if (hour >= 12 && hour < 16) return 1;
+    if (hour >= 16 && hour < 20) return 2;
+    return 3;
+  }
+
+  /// A number that changes once a day and is stable within it.
+  ///
+  /// For "today's" picks. A random choice would change on every rebuild —
+  /// scrolling the home screen would deal a new shlok — and seeding random
+  /// with the date is a roundabout way of saying this.
+  static int dayStamp([DateTime? at]) {
+    final d = at ?? DateTime.now();
+    return DateTime(d.year, d.month, d.day).difference(_epoch).inDays;
+  }
+
+  static final DateTime _epoch = DateTime(2020, 1, 1);
+
   /// "मंसिर १५, २०८३" / "Mangsir 15, 2083" / "December 1, 2026".
   static String date(DateTime dt, Locale locale) {
     if (_isBs) {

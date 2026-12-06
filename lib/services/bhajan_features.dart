@@ -1,8 +1,13 @@
 /// Feature keys for [UsageTracker].
 ///
-/// These strings are written into Firestore and read by the OneLabs panel
-/// (src/lib/bhajanFeatures.ts), so renaming one loses its history. Add
-/// rather than rename.
+/// These strings are written into Firestore, so renaming one loses its
+/// history. Add rather than rename.
+///
+/// NOTE: nothing reads them yet. OneLabs has kpFeatures.ts, ifarmFeatures.ts
+/// and nabikaranFeatures.ts, but no bhajanFeatures.ts — its Bhajan dashboard
+/// shows installs and active counts only (src/lib/bhajanActivity.ts). The
+/// counts below are being recorded against the day somebody writes that
+/// page; until then they are write-only.
 ///
 /// What is counted is deliberately shallow: that a bhajan was opened, not
 /// WHICH bhajan; that a search happened, not what was typed. The app is a
@@ -19,9 +24,50 @@ class BhajanFeatures {
   static const bookmarkAdd = 'bookmark_add';
   static const bookmarksOpen = 'bookmarks_open';
   static const gitaOpen = 'gita_open';
+
+  /// Opened one chapter of the Gita, and opened a single verse in full.
+  ///
+  /// Separate from [gitaOpen]: that one only says somebody landed on the
+  /// chapter list. These two say they went looking for a particular verse
+  /// and then read it, which is the behaviour the explainable verse screen
+  /// was built for — and the only way to tell whether it earned its place.
+  static const gitaChapterOpen = 'gita_chapter_open';
+  static const gitaVerseOpen = 'gita_verse_open';
+  static const gitaVerseShare = 'gita_verse_share';
+
+  /// Opened गृह पूजा, and opened one puja's full vidhi.
+  static const pujaOpen = 'puja_open';
+  static const pujaVidhiOpen = 'puja_vidhi_open';
+
+  /// Opened the suggest-a-correction sheet from inside a vidhi.
+  ///
+  /// Worth counting separately from the reports themselves: the gap
+  /// between how many opened this and how many sent something says
+  /// whether the sheet is asking for too much.
+  static const pujaSuggest = 'puja_suggest';
+  /// Opened the suggest-a-correction sheet on a bhajan.
+  ///
+  /// The bhajan corpus is 433 entries, 78 of them typed by hand from
+  /// printed collections and 345 imported from Wikisource — a wrong line
+  /// is likelier here than anywhere else in the app, and a reader who
+  /// knows the song is the only one who will ever notice.
+  static const bhajanSuggest = 'bhajan_suggest';
+
   static const share = 'share';
   static const youtubePlay = 'youtube_play';
   static const settingsOpen = 'settings_open';
+
+  /// Home dashboard tiles. New keys rather than renames: the home screen
+  /// used to BE the bhajan list, so `bhajan_open` already means something
+  /// else and renaming anything here would lose its history.
+  static const homeTileBhajans = 'home_tile_bhajans';
+  static const homeTileGita = 'home_tile_gita';
+  static const homeTileMandali = 'home_tile_mandali';
+
+  /// Tapped a module that does not exist yet. Worth counting on its own:
+  /// it is the only read we get on which of the planned modules people
+  /// actually want, before any of them is built.
+  static const homeTileSoon = 'home_tile_soon';
 
   // Mandali
   static const mandaliOpen = 'mandali_open';
@@ -40,9 +86,20 @@ class BhajanFeatures {
     bookmarkAdd,
     bookmarksOpen,
     gitaOpen,
+    pujaOpen,
+    pujaVidhiOpen,
+    pujaSuggest,
+    bhajanSuggest,
+    gitaChapterOpen,
+    gitaVerseOpen,
+    gitaVerseShare,
     share,
     youtubePlay,
     settingsOpen,
+    homeTileBhajans,
+    homeTileGita,
+    homeTileMandali,
+    homeTileSoon,
     mandaliOpen,
     mandaliCreate,
     mandaliJoin,

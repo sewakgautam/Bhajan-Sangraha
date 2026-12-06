@@ -40,6 +40,42 @@
   "navBookmarks": "बुकमार्क",
   "navQuotes": "गीता",
   "navSettings": "सेटिङ",
+  "navBhajans": "भजन",
+  "navMore": "थप",
+  "homeEyebrow": "आजको भक्ति",
+  "homeHeadline": "आजको दैनिक पाठ",
+  "homeSubtitle": "आजको श्लोक, भजन र आरती पढ्नुहोस्।",
+  "greetingMorning": "शुभ बिहानी",
+  "greetingAfternoon": "शुभ अपराह्न",
+  "greetingEvening": "शुभ सन्ध्या",
+  "greetingNight": "शुभ रात्री",
+  "homeTodayGyan": "आजको ज्ञान",
+  "homeTodayBhajan": "आजको भजन",
+  "homeNextKirtan": "अर्को कीर्तन",
+  "homeSeeAll": "सबै",
+  "homeModules": "सबै सेवा",
+  "homeTileBhajans": "भजन संग्रह",
+  "homeTilePuja": "गृह पूजा विधि",
+  "homeTileGita": "गीता ज्ञान",
+  "homeTileMandali": "मेरो मण्डली",
+  "homeTileMusic": "संगीत सिकौँ",
+  "homeTileStore": "पूजा पसल",
+  "homeSoonBadge": "छिट्टै",
+  "homeSoonMessage": "{feature} छिट्टै आउँदैछ।",
+  "comingSoonHeading": "छिट्टै आउँदैछ",
+  "comingSoonBody": "हामी यो सुविधामा काम गरिरहेका छौं। तयार भएपछि यहीँ उपलब्ध हुनेछ — एप अपडेट गर्दै जानुहोस्।",
+  "comingSoonWhat": "के के हुनेछ",
+  "pujaSoonBlurb": "घरमै गर्ने दैनिक पूजा, देवता अनुसारको पूजा र विशेष पूजाको चरणबद्ध विधि — आवश्यक सामग्रीको सूची, मन्त्र र तिनको नेपाली अर्थसहित।",
+  "musicSoonBlurb": "मादल, तबला र हार्मोनियम सिक्ने पाठहरू — भिडियो, अभ्यास र कीर्तनमा बजाउने ताल।",
+  "storeSoonBlurb": "पूजा सामग्री, दियो, धूप, माला र वाद्ययन्त्र — घरमै मगाउन मिल्ने गरी।",
+  "@homeSoonMessage": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "moreGitaSubtitle": "श्रीमद्‌भगवद्‌गीताका श्लोक",
   "quotesScreenTitle": "गीता ज्ञान",
   "noQuotesYet": "अहिलेसम्म कुनै वचन छैन।",
   "copyTooltip": "कपी गर्नुहोस्",
@@ -255,6 +291,10 @@
   "mandaliNotFound": "त्यो कोडको मण्डली भेटिएन",
   "mandaliScanTitle": "QR स्क्यान गर्नुहोस्",
   "mandaliScanHelp": "मण्डलीको QR मा क्यामेरा देखाउनुहोस्",
+  "mandaliJoinAction": "जोडिनुहोस्",
+  "mandaliScanOr": "वा",
+  "mandaliCodeHelp": "मण्डलीको ४ अक्षरको कोड",
+  "mandaliScanCameraFailed": "क्यामेरा चलेन — तलको कोड हाल्नुहोस्",
   "mandaliNeedName": "कृपया आफ्नो नाम लेख्नुहोस्",
   "mandaliVenue": "कहाँ",
   "mandaliWhen": "कहिले",
@@ -664,6 +704,8 @@
     "description": "Mandali feature"
   },
   "mandaliRsvpAtMyHouse": "यसपटक तपाईंकै घरमा",
+  "mandaliRsvpHostNote": "कीर्तन तपाईंकै घरमा — तपाईंलाई सोध्नु परेन",
+  "mandaliRsvpYou": "तपाईं",
   "@mandaliRsvpAtMyHouse": {
     "description": "Mandali feature"
   },
@@ -746,5 +788,85 @@
   "signInSwitchConfirm": "जे भए पनि साइन इन गर्नुहोस्",
   "@signInSwitchConfirm": {
     "description": "Sign in"
+  },
+  "gitaChapter": "अध्याय {chapter}",
+  "gitaVerseLabel": "श्लोक {verse}",
+  "gitaVerseCount": "{count} श्लोक",
+  "gitaSpeakerKrishna": "श्रीकृष्णले अर्जुनलाई भन्नुहुन्छ",
+  "gitaSpeakerArjuna": "अर्जुनले श्रीकृष्णलाई सोध्छन्",
+  "gitaSpeakerSanjaya": "सञ्जयले धृतराष्ट्रलाई सुनाउँछन्",
+  "gitaSpeakerDhritarashtra": "धृतराष्ट्रले सञ्जयलाई सोध्छन्",
+  "gitaSectionTransliteration": "उच्चारण",
+  "gitaSectionMeaning": "नेपाली अर्थ",
+  "gitaSectionExplain": "व्याख्या",
+  "gitaMeaningSoon": "यो श्लोकको नेपाली अर्थ तयार हुँदैछ।",
+  "gitaReadFull": "पूरा पढ्नुहोस्",
+  "gitaChaptersHeading": "अध्यायहरू",
+  "@gitaChapter": {
+    "placeholders": {
+      "chapter": {
+        "type": "String"
+      }
+    }
+  },
+  "@gitaVerseLabel": {
+    "placeholders": {
+      "verse": {
+        "type": "String"
+      }
+    }
+  },
+  "@gitaVerseCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "gitaOtherVerses": "अन्य श्लोक",
+  "betaBadge": "बिटा",
+  "gitaBetaNote": "गीता ज्ञान बिटामा छ। श्लोकहरू जाँच हुँदै छन् — कतै त्रुटि भेटिएमा हामीलाई जानकारी गराउनुहोस्।",
+  "pujaScreenTitle": "गृह पूजा",
+  "pujaListSubtitle": "घरमै गर्न सकिने पूजा तथा धार्मिक विधिहरू",
+  "pujaTraditionNote": "पूजा विधि परिवारको परम्परा, क्षेत्र र सम्प्रदायअनुसार फरक हुन सक्छ। यहाँ दिइएको सामान्य गृहस्थ पूजा पद्धति हो — सबै वैदिक वा पुराणोक्त विधिको विकल्प होइन।",
+  "pujaStepCount": "{count} चरण",
+  "pujaSectionPurpose": "पूजाको उद्देश्य",
+  "pujaSectionBestTime": "उपयुक्त समय",
+  "pujaSectionMaterials": "पूजा सामग्री",
+  "pujaSectionPreparation": "पूर्वतयारी",
+  "pujaSectionMantras": "मन्त्र जप",
+  "pujaSectionAarti": "आरती",
+  "pujaSectionKatha": "व्रत कथा",
+  "pujaNoPujasYet": "अहिलेसम्म कुनै पूजा विधि उपलब्ध छैन।",
+  "pujaMantraLabel": "मन्त्र",
+  "pujaCopied": "{title} कपी भयो",
+  "@pujaStepCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestFab": "सुझाव",
+  "suggestSheetTitle": "त्रुटि वा सुझाव",
+  "suggestSheetAbout": "{subject} बारे",
+  "suggestSheetHint": "कुन चरण, मन्त्र वा शब्दमा त्रुटि छ? ठीक कसरी हुनुपर्छ? तपाईंको परम्परामा कसरी गरिन्छ?",
+  "suggestSheetNote": "तपाईंको सुझाव सिधै हामीलाई आउँछ। जाँचपछि मात्र एपमा सुधार हुन्छ — तुरुन्तै देखिने छैन।",
+  "suggestSend": "पठाउनुहोस्",
+  "suggestThanks": "सुझाव पठाइयो। धन्यवाद!",
+  "suggestOffline": "सुझाव सुरक्षित भयो — इन्टरनेट आएपछि आफै पठाइनेछ।",
+  "@suggestSheetAbout": {
+    "placeholders": {
+      "subject": {
+        "type": "String"
+      }
+    }
+  },
+  "@pujaCopied": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }

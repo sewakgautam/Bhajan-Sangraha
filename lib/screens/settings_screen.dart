@@ -15,6 +15,8 @@ import '../widgets/branded_app_bar_title.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/font_controls.dart';
 
+import 'gita_quotes_screen.dart';
+
 /// Settings, as grouped cards under an account panel.
 ///
 /// It used to be one flat ListView of Dividers, with three near-identical
@@ -172,7 +174,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: BrandedAppBarTitle(
-          title: l10n.navSettings,
+          // "More", not "Settings": this tab now holds Gita Gyan as well,
+          // and will hold the modules that do not earn a nav slot of their
+          // own. Settings are the bulk of it, not the whole of it.
+          title: l10n.navMore,
           style: devanagari.headlineSmall,
         ),
       ),
@@ -180,6 +185,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
         children: [
           _AccountPanel(onSignIn: _signIn, onSignOut: _signOut),
+
+          // Gita Gyan used to have its own bottom-nav slot. It was the
+          // least-opened of the five and it cost a place that भजन needed,
+          // so it lives here — one tap further away, and still findable.
+          _SectionLabel(l10n.navQuotes),
+          _SettingsCard(
+            children: [
+              _SettingsRow(
+                icon: Icons.auto_stories_outlined,
+                title: l10n.homeTileGita,
+                subtitle: l10n.moreGitaSubtitle,
+                onTap: () {
+                  UsageTracker.track(BhajanFeatures.gitaOpen);
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const GitaQuotesScreen(),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
 
           _SectionLabel(l10n.settingsReading),
           _SettingsCard(

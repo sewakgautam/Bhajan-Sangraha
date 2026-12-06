@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ import 'package:nepali_utils/nepali_utils.dart' show Language, NepaliDateTime;
 import '../l10n/app_localizations.dart';
 import '../models/mandali.dart';
 import '../services/bhajan_features.dart';
+import '../services/review_prompt.dart';
 import '../services/usage_tracker.dart';
 import '../services/mandali_links.dart';
 import '../services/mandali_cache.dart';
@@ -820,6 +822,8 @@ class _MandaliScreenState extends State<MandaliScreen> {
       isMandir: isMandir,
       note: note,
     );
+    // After the write, so a failed save never asks for a rating.
+    unawaited(ReviewPrompt.maybeAsk());
   }
 
   /// Asks why the kirtan is at the mandir this week. Empty means no reason
@@ -1078,8 +1082,8 @@ class _StatusCard extends StatelessWidget {
         myUid: myUid,
         myName: myName,
         // The host sees who is coming, because they are the one cooking
-        // and setting out mats. Everyone else sees the count.
-        showNames: session.hostUid != null && session.hostUid == myUid,
+        // and setting out mats. Everyone else just answers.
+        isHost: session.hostUid != null && session.hostUid == myUid,
       ),
     );
   }
@@ -1100,21 +1104,30 @@ class _StatusCard extends StatelessWidget {
   }
 }
 
-/// Answer buttons, a count, and — for the host — who is actually coming.
+/// Answer buttons for a guest; for the host, who is actually coming.
+///
+/// The host is never asked whether they are coming. The kirtan is at their
+/// house — the question is nonsense, and answering "आउँदिन" to it is not a
+/// thing anyone can mean. They get the headcount instead, which is the only
+/// reason this strip exists for them: knowing how much to cook and how many
+/// mats to put down.
 class _RsvpStrip extends StatelessWidget {
   const _RsvpStrip({
     required this.mandaliId,
     required this.session,
     required this.myUid,
     required this.myName,
-    required this.showNames,
+    required this.isHost,
   });
 
   final String mandaliId;
   final MandaliSession session;
   final String? myUid;
   final String? myName;
-  final bool showNames;
+
+  /// This device is hosting. A mandir kirtan has no host, so everybody
+  /// answers for those.
+  final bool isHost;
 
   @override
   Widget build(BuildContext context) {
@@ -1130,6 +1143,12 @@ class _RsvpStrip extends StatelessWidget {
         final coming = all.where((r) => r.status == RsvpStatus.yes).toList();
         final notComing = all.where((r) => r.status == RsvpStatus.no).toList();
         final mine = all.where((r) => r.uid == myUid).firstOrNull;
+        // The host is attending by definition: it is their house. They are
+        // never asked, so without this they would be missing from their own
+        // headcount — and the count exists precisely so they can cater for
+        // everyone who will be in the room, themselves included.
+        final addHost = isHost && !coming.any((r) => r.uid == myUid);
+        final comingTotal = coming.length + (addHost ? 1 : 0);
 
         return Container(
           width: double.infinity,
@@ -1144,7 +1163,7 @@ class _RsvpStrip extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (showNames) ...[
+              if (isHost) ...[
                 Row(
                   children: [
                     Icon(Icons.home_filled, size: 18, color: scheme.primary),
@@ -1166,13 +1185,13 @@ class _RsvpStrip extends StatelessWidget {
               // They are the one working out how much to cook and how many
               // mats to put down; for anyone else it is just a number that
               // invites second-guessing their own answer.
-              if (showNames) ...[
+              if (isHost) ...[
                 Text(
-                  all.isEmpty
+                  comingTotal == 0
                       ? l10n.mandaliRsvpNone
                       : l10n.mandaliRsvpCount(
                           AppDates.number(
-                            coming.length,
+                            comingTotal,
                             Localizations.localeOf(context),
                           ),
                         ),
@@ -1182,40 +1201,55 @@ class _RsvpStrip extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
               ],
-              Text(
-                l10n.mandaliRsvpQuestion,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
+              if (isHost)
+                Text(
+                  l10n.mandaliRsvpHostNote,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                )
+              else ...[
+                Text(
+                  l10n.mandaliRsvpQuestion,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: _RsvpButton(
-                      label: l10n.mandaliRsvpYes,
-                      icon: Icons.check,
-                      selected: mine?.status == RsvpStatus.yes,
-                      onTap: () => _answer(context, RsvpStatus.yes),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _RsvpButton(
+                        label: l10n.mandaliRsvpYes,
+                        icon: Icons.check,
+                        selected: mine?.status == RsvpStatus.yes,
+                        onTap: () => _answer(context, RsvpStatus.yes),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _RsvpButton(
-                      label: l10n.mandaliRsvpNo,
-                      icon: Icons.close,
-                      selected: mine?.status == RsvpStatus.no,
-                      onTap: () => _answer(context, RsvpStatus.no),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _RsvpButton(
+                        label: l10n.mandaliRsvpNo,
+                        icon: Icons.close,
+                        selected: mine?.status == RsvpStatus.no,
+                        onTap: () => _answer(context, RsvpStatus.no),
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
               // Only the host, and only the names — a count is enough for
               // everyone else, and a public list of who declined would
               // make answering honestly harder.
-              if (showNames && all.isNotEmpty) ...[
+              if (isHost && (all.isNotEmpty || addHost)) ...[
                 const SizedBox(height: 14),
-                _RsvpNames(label: l10n.mandaliRsvpComing, people: coming),
+                _RsvpNames(
+                  label: l10n.mandaliRsvpComing,
+                  people: coming,
+                  // Listed first, and as "you" rather than by name: the
+                  // host is reading their own list.
+                  extraFirst: addHost ? l10n.mandaliRsvpYou : null,
+                ),
                 if (notComing.isNotEmpty) ...[
                   const SizedBox(height: 8),
                   _RsvpNames(
@@ -1297,15 +1331,21 @@ class _RsvpNames extends StatelessWidget {
     required this.label,
     required this.people,
     this.muted = false,
+    this.extraFirst,
   });
 
   final String label;
   final List<MandaliRsvp> people;
   final bool muted;
 
+  /// A chip with no RSVP document behind it, shown before the rest. The
+  /// host is attending without ever having answered, so there is nothing
+  /// in [people] to represent them.
+  final String? extraFirst;
+
   @override
   Widget build(BuildContext context) {
-    if (people.isEmpty) return const SizedBox.shrink();
+    if (people.isEmpty && extraFirst == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Column(
@@ -1323,11 +1363,14 @@ class _RsvpNames extends StatelessWidget {
           spacing: 6,
           runSpacing: 6,
           children: [
-            for (final p in people)
+            for (final name in [
+              if (extraFirst != null) extraFirst!,
+              for (final p in people) p.name,
+            ])
               Chip(
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                label: Text(p.name),
+                label: Text(name),
                 backgroundColor: muted
                     ? scheme.surfaceContainerHighest
                     : scheme.primaryContainer,

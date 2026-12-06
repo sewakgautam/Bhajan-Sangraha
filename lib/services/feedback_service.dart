@@ -68,8 +68,21 @@ class FeedbackService {
 
   /// Queues [message] locally and returns immediately — the UI never waits
   /// on the Firestore round-trip. Also pushes the next prompt out a month so
-  /// someone who just answered isn't asked again right away.
-  Future<void> submit(String message, {String? uid}) async {
+  /// someone who just answered isn't asked again right away. That applies to
+  /// a correction as much as to the sentiment prompt: somebody who has just
+  /// typed us a fix should not be asked "how's the app?" on their next
+  /// launch.
+  ///
+  /// [topic] and [subject] say WHAT the message is about — `'puja'` and
+  /// `'ganesh'`, say. Without them a report reading "चरण ७ मा त्रुटि छ"
+  /// ("step 7 has a mistake") is unactionable, because nothing in it says
+  /// which of four pujas it came from. The general prompt sends neither.
+  Future<void> submit(
+    String message, {
+    String? uid,
+    String? topic,
+    String? subject,
+  }) async {
     final trimmed = message.trim();
     if (trimmed.isEmpty) return;
 
@@ -78,6 +91,8 @@ class FeedbackService {
       'message': trimmed,
       'created_at': DateTime.now().millisecondsSinceEpoch,
       'uid': uid,
+      'topic': topic,
+      'subject': subject,
     });
     await _setPending(pending);
 
@@ -126,6 +141,10 @@ class FeedbackService {
                 Timestamp.fromMillisecondsSinceEpoch(entry['created_at'] as int),
             'submitted_at': FieldValue.serverTimestamp(),
             if (entry['uid'] != null) 'uid': entry['uid'],
+            // Absent on entries queued by an older build, and on the
+            // general prompt — read with `?[]`, never assumed present.
+            if (entry['topic'] != null) 'topic': entry['topic'],
+            if (entry['subject'] != null) 'subject': entry['subject'],
             'app_version': appVersion,
             'platform': defaultTargetPlatform.name,
           }).timeout(const Duration(seconds: 15));

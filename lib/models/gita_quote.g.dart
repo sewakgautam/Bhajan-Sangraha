@@ -26,13 +26,16 @@ class GitaQuoteAdapter extends TypeAdapter<GitaQuote> {
       updatedAt: fields[6] as int,
       chapter: fields[7] as int,
       verse: fields[8] as int,
+      speaker: fields[9] as String?,
+      chapterName: fields[10] as String?,
+      explanation: fields[11] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, GitaQuote obj) {
     writer
-      ..writeByte(9)
+      ..writeByte(12)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -50,7 +53,13 @@ class GitaQuoteAdapter extends TypeAdapter<GitaQuote> {
       ..writeByte(7)
       ..write(obj.chapter)
       ..writeByte(8)
-      ..write(obj.verse);
+      ..write(obj.verse)
+      ..writeByte(9)
+      ..write(obj.speaker)
+      ..writeByte(10)
+      ..write(obj.chapterName)
+      ..writeByte(11)
+      ..write(obj.explanation);
   }
 
   @override

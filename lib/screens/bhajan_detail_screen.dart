@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/bhajan.dart';
 import '../services/bhajan_features.dart';
+import '../services/review_prompt.dart';
 import '../services/usage_tracker.dart';
 import '../services/auth_service.dart';
 import '../services/bookmark_service.dart';
@@ -13,6 +15,7 @@ import '../widgets/attribution_block.dart';
 import '../widgets/banner_ad_widget.dart';
 import '../widgets/circle_icon_button.dart';
 import '../widgets/font_controls.dart';
+import '../widgets/suggestion_sheet.dart';
 import '../widgets/youtube_player_section.dart';
 
 class BhajanDetailScreen extends StatefulWidget {
@@ -48,6 +51,7 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
   void initState() {
     super.initState();
     UsageTracker.track(BhajanFeatures.bhajanOpen);
+    ReviewPrompt.noteBhajanOpened();
     _fontSizeNotifier = ValueNotifier(PrefsService.instance.getFontSize());
     _viewModeNotifier = ValueNotifier(PrefsService.instance.getViewMode());
     _currentIndex = widget.initialIndex;
@@ -184,6 +188,10 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
                   duration: const Duration(seconds: 2),
                 ),
               );
+              // Saving a bhajan is the clearest "I like this" the app ever
+              // gets. Only on add — being asked to rate after REMOVING
+              // something would be tone-deaf.
+              if (nowBookmarked) unawaited(ReviewPrompt.maybeAsk());
             },
           ),
           const SizedBox(width: 8),
@@ -191,6 +199,29 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
             icon: Icons.share,
             tooltip: l10n.shareTooltip,
             onPressed: () => ShareService.share(bhajan),
+          ),
+          const SizedBox(width: 8),
+          // An app-bar action rather than the floating button the puja
+          // vidhi uses. This screen is for reading: a FAB would sit on top
+          // of the lyrics, and the page swipes between bhajans, so a
+          // button anchored to the screen would drift away from the text
+          // it was about. `bhajan` here is the page actually showing.
+          CircleIconButton(
+            icon: Icons.edit_note,
+            tooltip: l10n.suggestSheetTitle,
+            onPressed: () {
+              UsageTracker.track(BhajanFeatures.bhajanSuggest);
+              showSuggestionSheet(
+                context,
+                topic: 'bhajan',
+                subject: bhajan.id,
+                // The number and title as the reader sees them — a report
+                // filed against "bhajan-212" alone is hard to place when
+                // you read it a week later.
+                subjectLabel:
+                    '${bhajan.number}. ${bhajan.titleDevanagari}',
+              );
+            },
           ),
           const SizedBox(width: 12),
         ],

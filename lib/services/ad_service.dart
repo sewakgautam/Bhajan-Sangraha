@@ -24,7 +24,23 @@ class AdService {
   Future<void> initialize() async {
     await MobileAds.instance.initialize();
     await MobileAds.instance.updateRequestConfiguration(
-      RequestConfiguration(testDeviceIds: testDeviceIds),
+      RequestConfiguration(
+        testDeviceIds: testDeviceIds,
+        // General audiences only, the strictest AdMob offers.
+        //
+        // Nothing was set here before, which let AdMob serve up to its
+        // mature tier — and it did: a test run on a device showed lingerie
+        // and swimwear creatives in the banner directly beneath a bhajan.
+        // This app is read during puja, by families and by elderly people.
+        // An ad like that next to a bhajan is not a lapse of taste, it is a
+        // reason to uninstall and to not trust the app with anything.
+        //
+        // This is only half the job. Category-level blocks (dating,
+        // alcohol, gambling, other faiths' religious advertising) live in
+        // the AdMob console under Blocking controls and cannot be set from
+        // here — see docs/product/ for what still needs doing there.
+        maxAdContentRating: MaxAdContentRating.g,
+      ),
     );
   }
 }

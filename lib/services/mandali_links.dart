@@ -18,7 +18,10 @@ String? parseMandaliCode(String raw) {
   final s = raw.trim();
   if (s.isEmpty) return null;
 
-  final bare = RegExp(r'^[A-Z0-9]{8}$');
+  // 4 to 8 characters, not 8. New codes are 4 (MandaliService.codeLength),
+  // but every group created before that has an 8-character id and its
+  // printed QR must keep scanning forever.
+  final bare = RegExp(r'^[A-Z0-9]{4,8}$');
   if (bare.hasMatch(s.toUpperCase())) return s.toUpperCase();
 
   final uri = Uri.tryParse(s);

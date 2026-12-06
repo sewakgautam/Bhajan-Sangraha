@@ -7,6 +7,7 @@ import '../services/usage_tracker.dart';
 import '../services/mandali_cache.dart';
 import '../services/mandali_service.dart';
 import '../services/my_mandalis.dart';
+import '../widgets/banner_ad_widget.dart';
 import 'mandali_create_screen.dart';
 import 'mandali_scan_screen.dart';
 import 'mandali_screen.dart';
@@ -214,6 +215,19 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
                         onTap: () => _open(m.id),
                       ),
                     ),
+                  // After the last group, never between them: a mandali
+                  // list is two or three rows for most people, and an ad
+                  // sitting among their own groups would read as one.
+                  //
+                  // Sized to the width this padded list actually offers.
+                  // Asking for the full device width returns an ad 32dp
+                  // wider than the space it is given, which overflows.
+                  const SizedBox(height: 8),
+                  Center(
+                    child: BannerAdWidget(
+                      width: MediaQuery.sizeOf(context).width - 32,
+                    ),
+                  ),
                 ],
               ],
             );

@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/bhajan.dart';
 import '../models/category.dart';
 import '../models/gita_quote.dart';
+import '../models/puja.dart';
 
 class FirebaseService {
   FirebaseService._();
@@ -81,6 +82,21 @@ class FirebaseService {
         .get();
     return snapshot.docs
         .map((doc) => GitaQuote.fromFirestore(doc.id, doc.data()))
+        .toList();
+  }
+
+  /// Every live puja, ordered the way the list shows them.
+  ///
+  /// Ordered server-side rather than in the UI so a reordering is a data
+  /// change, not a release.
+  Future<List<Puja>> fetchAllPujas() async {
+    final snapshot = await _firestore
+        .collection('pujas')
+        .where('is_active', isEqualTo: true)
+        .orderBy('order')
+        .get();
+    return snapshot.docs
+        .map((doc) => Puja.fromFirestore(doc.id, doc.data()))
         .toList();
   }
 

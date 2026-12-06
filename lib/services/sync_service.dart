@@ -52,6 +52,9 @@ class SyncService {
 
     final quotes = await FirebaseService.instance.fetchAllGitaQuotes();
     await HiveService.instance.setGitaQuotes(quotes);
+    await HiveService.instance.setPujas(
+      await FirebaseService.instance.fetchAllPujas(),
+    );
     await HiveService.instance.setLastSyncedAt(
       DateTime.now().millisecondsSinceEpoch,
     );
@@ -65,9 +68,11 @@ class SyncService {
           .fetchBhajansUpdatedAfter(lastSyncedAt);
       final categories = await FirebaseService.instance.fetchAllCategories();
       final quotes = await FirebaseService.instance.fetchAllGitaQuotes();
+      final pujas = await FirebaseService.instance.fetchAllPujas();
       await HiveService.instance.upsertBhajans(updatedBhajans);
       await HiveService.instance.setCategories(categories);
       await HiveService.instance.setGitaQuotes(quotes);
+      await HiveService.instance.setPujas(pujas);
       await HiveService.instance.setLastSyncedAt(
         DateTime.now().millisecondsSinceEpoch,
       );
@@ -81,9 +86,11 @@ class SyncService {
       final bhajans = await FirebaseService.instance.fetchAllPublishedBhajans();
       final categories = await FirebaseService.instance.fetchAllCategories();
       final quotes = await FirebaseService.instance.fetchAllGitaQuotes();
+      final pujas = await FirebaseService.instance.fetchAllPujas();
       await HiveService.instance.upsertBhajans(bhajans);
       await HiveService.instance.setCategories(categories);
       await HiveService.instance.setGitaQuotes(quotes);
+      await HiveService.instance.setPujas(pujas);
       await HiveService.instance.setLastSyncedAt(
         DateTime.now().millisecondsSinceEpoch,
       );

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../l10n/app_localizations.dart';
@@ -11,7 +12,14 @@ import '../services/mandali_reminder_service.dart';
 import '../services/mandali_service.dart';
 import '../services/my_mandalis.dart';
 
-/// Scan a mandali QR, then ask for a name. Returns the mandali id.
+/// Scan a mandali QR, or type the code. Returns the mandali id.
+///
+/// The camera takes roughly the top half rather than the whole screen, and
+/// the code field is always visible under it. Two reasons, both from use:
+/// a full-bleed preview gives no clue where to aim, and a phone with a
+/// broken or refused camera had no way in at all — the only route into a
+/// mandali was a QR this device could not read. Typing the code is now a
+/// first-class path, not a fallback buried behind an error.
 class MandaliScanScreen extends StatefulWidget {
   const MandaliScanScreen({super.key});
 
@@ -23,12 +31,32 @@ class _MandaliScanScreenState extends State<MandaliScanScreen> {
   final _controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
+  final _codeController = TextEditingController();
   bool _handled = false;
+  bool _cameraFailed = false;
 
   @override
   void dispose() {
     _controller.dispose();
+    _codeController.dispose();
     super.dispose();
+  }
+
+  /// Both ways in end up here, so a typed code and a scanned one behave
+  /// identically — including the guard against a second one arriving while
+  /// the first is still being handled.
+  Future<void> _submit(String code) async {
+    if (_handled) return;
+    _handled = true;
+    // Not awaited. Stopping the camera takes a noticeable moment on some
+    // devices, and waiting for it here is dead time between the scan landing
+    // and anything appearing on screen. joinFlow shows its own progress.
+    unawaited(_controller.stop());
+    await joinFlow(context, code);
+    // Reached only if joinFlow returned without popping this screen — a
+    // cancelled name dialog pops, but a failed parse of a typed code leaves
+    // the user here to correct it.
+    if (mounted) _handled = false;
   }
 
   Future<void> _onDetect(BarcodeCapture capture) async {
@@ -41,36 +69,192 @@ class _MandaliScanScreenState extends State<MandaliScanScreen> {
         );
     final code = raw == null ? null : parseMandaliCode(raw);
     if (code == null) return;
+    await _submit(code);
+  }
 
-    // Guard before any await: detections keep arriving while we navigate.
-    _handled = true;
-    // Not awaited. Stopping the camera takes a noticeable moment on some
-    // devices, and waiting for it here is dead time between the scan landing
-    // and anything appearing on screen. joinFlow shows its own progress.
-    unawaited(_controller.stop());
-    await joinFlow(context, code);
+  Future<void> _onTyped() async {
+    final l10n = AppLocalizations.of(context)!;
+    final code = parseMandaliCode(_codeController.text);
+    if (code == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.mandaliNotFound)));
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    await _submit(code);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    // Capped as well as proportional: 42% of a tall phone is an enormous
+    // viewfinder, and on a short one it still has to leave room for the
+    // field below.
+    final cameraHeight = (MediaQuery.sizeOf(context).height * 0.42).clamp(
+      180.0,
+      340.0,
+    );
+
     return Scaffold(
       appBar: AppBar(title: Text(l10n.mandaliScanTitle)),
-      body: Stack(
+      body: Column(
         children: [
-          MobileScanner(controller: _controller, onDetect: _onDetect),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              width: double.infinity,
-              color: Colors.black.withValues(alpha: 0.6),
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 34),
-              child: Text(
-                l10n.mandaliScanHelp,
-                textAlign: TextAlign.center,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleMedium?.copyWith(color: Colors.white),
+          SizedBox(
+            height: cameraHeight,
+            width: double.infinity,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ColoredBox(color: theme.colorScheme.surfaceContainerHighest),
+                if (!_cameraFailed)
+                  MobileScanner(
+                    controller: _controller,
+                    onDetect: _onDetect,
+                    // A refused permission or a broken camera is not a dead
+                    // end any more: the code field below still works, so say
+                    // so plainly instead of showing a black rectangle.
+                    errorBuilder: (context, error) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted && !_cameraFailed) {
+                          setState(() => _cameraFailed = true);
+                        }
+                      });
+                      return const SizedBox.shrink();
+                    },
+                  ),
+                if (_cameraFailed)
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.no_photography_outlined,
+                            size: 38,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            l10n.mandaliScanCameraFailed,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  // A window to aim through. Without it there is nothing on
+                  // screen saying where the QR is supposed to go.
+                  IgnorePointer(
+                    child: Center(
+                      child: Container(
+                        width: cameraHeight * 0.62,
+                        height: cameraHeight * 0.62,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.white70, width: 2.5),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (!_cameraFailed)
+                  Align(
+                    alignment: Alignment.bottomCenter,
+                    child: Container(
+                      width: double.infinity,
+                      color: Colors.black.withValues(alpha: 0.55),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
+                      child: Text(
+                        l10n.mandaliScanHelp,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(child: Divider()),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(
+                          l10n.mandaliScanOr,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const Expanded(child: Divider()),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    l10n.mandaliJoinCode,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _codeController,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textCapitalization: TextCapitalization.characters,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _onTyped(),
+                    // The alphabet has no O, I, L, 0 or 1, but someone
+                    // reading a code aloud does not know that, so the field
+                    // accepts any letter or digit and upper-cases it rather
+                    // than silently swallowing keystrokes.
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9]')),
+                      LengthLimitingTextInputFormatter(
+                        MandaliService.legacyCodeLength,
+                      ),
+                      TextInputFormatter.withFunction(
+                        (_, next) => next.copyWith(
+                          text: next.text.toUpperCase(),
+                        ),
+                      ),
+                    ],
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      letterSpacing: 8,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    textAlign: TextAlign.center,
+                    decoration: InputDecoration(
+                      hintText: '----',
+                      helperText: l10n.mandaliCodeHelp,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _onTyped,
+                    icon: const Icon(Icons.login),
+                    label: Text(l10n.mandaliJoinAction),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

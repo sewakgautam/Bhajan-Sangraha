@@ -22,6 +22,14 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Household puja vidhi. Same shape as gita_quotes: readable only while
+    // is_active, never writable from a client — the corpus is pushed by
+    // tools/import/upload_pujas.py with an owner credential.
+    match /pujas/{doc} {
+      allow read: if resource.data.is_active == true;
+      allow write: if false;
+    }
+
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
@@ -80,6 +88,34 @@ service cloud.firestore {
       allow update: if isMandaliAdmin(id)
           && request.resource.data.admins is list
           && request.resource.data.admins.size() >= 1;
+
+      // memberCount is the one field a non-admin has to be able to move: a
+      // joiner increments it and someone leaving decrements it, and neither
+      // of them is an admin.
+      //
+      // Without this both writes were denied outright, and because the app
+      // awaited them the denial aborted everything that came after. Joining
+      // wrote the member row and then threw, so the representative watched
+      // the new person arrive while the joiner's own phone recorded nothing
+      // — and leaving deleted the row and then threw, leaving the mandali
+      // cached on a phone that was no longer in it.
+      //
+      // Deliberately narrow: memberCount ALONE may differ, by exactly one,
+      // in either direction. Name, mode, admins and everything else still
+      // need an admin. No membership check, because someone leaving has
+      // already deleted their own row by the time they decrement.
+      //
+      // Worst case this permits is a signed-in user nudging a denormalised
+      // counter. The members subcollection is the truth and is ruled
+      // separately below.
+      allow update: if request.auth != null
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['memberCount'])
+          && (
+               request.resource.data.memberCount == resource.data.memberCount + 1
+               || request.resource.data.memberCount == resource.data.memberCount - 1
+             );
+
       allow delete: if isMandaliAdmin(id);
 
       match /members/{uid} {
@@ -189,10 +225,22 @@ service cloud.firestore {
     // account — anyone can submit one, but nobody can read, edit, or
     // delete existing feedback from the client; only the console/Cloud
     // Functions can.
+    //
+    // `topic`/`subject` say what a report is about ('puja' / 'ganesh') and
+    // are written by the suggest button inside a vidhi. Both are OPTIONAL:
+    // the general prompt sends neither, and so does every build already on
+    // a phone — requiring them would reject feedback from app versions in
+    // the wild. Capped only so neither can be used to store bulk data.
     match /feedback/{doc} {
       allow create: if request.resource.data.message is string
           && request.resource.data.message.size() > 0
-          && request.resource.data.message.size() <= 500;
+          && request.resource.data.message.size() <= 500
+          && (!('topic' in request.resource.data)
+              || (request.resource.data.topic is string
+                  && request.resource.data.topic.size() <= 40))
+          && (!('subject' in request.resource.data)
+              || (request.resource.data.subject is string
+                  && request.resource.data.subject.size() <= 120));
       allow read, update, delete: if false;
     }
   }

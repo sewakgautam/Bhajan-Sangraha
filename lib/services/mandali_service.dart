@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:flutter/foundation.dart';
 
 import '../models/mandali.dart';
 import 'mandali_cache.dart';
@@ -39,13 +41,33 @@ class MandaliService {
   }
 
   /// Codes are read aloud and typed by hand, so the alphabet leaves out the
-  /// pairs people confuse: O/0, I/1, L. 8 characters of the remaining 32
-  /// gives about 1.1e12 combinations, far beyond guessing.
+  /// pairs people confuse: O/0, I/1, L.
   static const _alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   static final _rng = Random.secure();
 
-  static String newCode() =>
-      List.generate(8, (_) => _alphabet[_rng.nextInt(_alphabet.length)]).join();
+  /// How many characters a NEW code gets.
+  ///
+  /// Four, because these are shouted across a room and typed by elderly
+  /// members on a phone keypad, and every extra character is another one to
+  /// get wrong. Four of this 31-character alphabet is 923,521 combinations,
+  /// which [create] still allocates with a transaction so two groups can
+  /// never share one.
+  ///
+  /// Be aware of what this trades away: 923,521 is small enough to
+  /// enumerate, so a code is now a convenience, not a secret. Anyone willing
+  /// to script it could walk the whole space and read every mandali's name,
+  /// member names and kirtan schedule. That is an accepted trade for village
+  /// kirtan groups; it would not be if this ever held anything private.
+  static const codeLength = 4;
+
+  /// Codes issued before [codeLength] was shortened. Still valid forever —
+  /// existing groups keep working and their QR codes keep scanning.
+  static const legacyCodeLength = 8;
+
+  static String newCode() => List.generate(
+    codeLength,
+    (_) => _alphabet[_rng.nextInt(_alphabet.length)],
+  ).join();
 
   Future<String> ensureSignedIn() async {
     final existing = _auth.currentUser;
@@ -108,7 +130,18 @@ class MandaliService {
     }
     try {
       final d = await _col.doc(id).get();
-      if (!d.exists) return (mandali: null, fromCache: false);
+      if (!d.exists) {
+        // Offline, get() does not throw — Firestore answers from its own
+        // cache, and a document this device has never read comes back as
+        // "does not exist" with isFromCache set. Reporting that as a
+        // deletion is how the mandali list used to drop a group the user
+        // had only just joined, permanently: fetchMany puts it in `missing`
+        // and the home screen then calls MyMandalis.remove() on it.
+        if (d.metadata.isFromCache) {
+          return (mandali: MandaliCache.instance.mandali(id), fromCache: true);
+        }
+        return (mandali: null, fromCache: false);
+      }
       final m = Mandali.fromDoc(d);
       await MandaliCache.instance.saveMandali(m);
       return (mandali: m, fromCache: false);
@@ -360,22 +393,62 @@ class MandaliService {
 
     final ref = _col.doc(id).collection('members').doc(me);
     final existing = await ref.get();
-    if (existing.exists) {
-      await ref.update({
-        'name': name.trim(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-    } else {
-      // No 'position' key: the rules reject a joiner who sets their own.
-      await ref.set({
-        'name': name.trim(),
-        'role': 'member',
-        'joinedAt': FieldValue.serverTimestamp(),
-      });
-      await _col.doc(id).update({'memberCount': FieldValue.increment(1)});
-    }
-    // Cached here, not left to the next screen's stream, so the mandali
-    // screen has something to draw on its very first frame.
+
+    // The writes below are deliberately NOT awaited, and their failures are
+    // not fatal.
+    //
+    // Two separate things used to break a join, and both left exactly the
+    // same mess: the member row was written, so the representative watched
+    // the new person arrive, while the joiner's own phone recorded nothing
+    // at all — not even after restarting the app, because the local write
+    // that follows this call never ran.
+    //
+    // 1. The memberCount increment is REJECTED by the security rules for
+    //    anyone who is not an admin, and a joiner never is. Awaiting it
+    //    meant the PERMISSION_DENIED propagated out of join() and aborted
+    //    everything after it. Scanning a second time appeared to fix it
+    //    only because the member row existed by then, so the code took the
+    //    update branch and never attempted the forbidden write.
+    // 2. A Firestore write future only completes once the SERVER acks it.
+    //    The write is durably queued the moment it is made, but awaiting it
+    //    on a weak connection blocks for as long as that connection is down.
+    //
+    // So: queue them, sequence them, and let the local state be written
+    // regardless. The rules change that permits the increment is in
+    // firestore.rules; until it is deployed this simply logs and the count
+    // drifts low, which is a wrong number rather than a broken join.
+    final alreadyMember = existing.exists;
+    // Only act on "not a member yet" when that came from the server.
+    // Offline it is a cache miss rather than a fact, and incrementing on it
+    // double-counts somebody who was already in the group.
+    final readFromServer = !existing.metadata.isFromCache;
+    unawaited(() async {
+      try {
+        if (alreadyMember) {
+          await ref.update({
+            'name': name.trim(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        } else {
+          // No 'position' key: the rules reject a joiner who sets their own.
+          await ref.set({
+            'name': name.trim(),
+            'role': 'member',
+            'joinedAt': FieldValue.serverTimestamp(),
+          });
+          // After the row exists, not alongside it: the rule that allows
+          // this checks the caller is a member.
+          if (readFromServer) {
+            await _col.doc(id).update({
+              'memberCount': FieldValue.increment(1),
+            });
+          }
+        }
+      } catch (e) {
+        debugPrint('[Mandali] join write failed: $e');
+      }
+    }());
+
     await MandaliCache.instance.saveMandali(mandali);
     return mandali;
   }
@@ -489,7 +562,15 @@ class MandaliService {
     final me = uid;
     if (me == null) return;
     await _col.doc(id).collection('members').doc(me).delete();
-    await _col.doc(id).update({'memberCount': FieldValue.increment(-1)});
+    // Guarded for the same reason as the increment in join(): a plain
+    // member is not an admin, so the rules refused this and the throw
+    // skipped both cleanups below — which left the group sitting in the
+    // cache on a phone that had already left it.
+    try {
+      await _col.doc(id).update({'memberCount': FieldValue.increment(-1)});
+    } catch (e) {
+      debugPrint('[Mandali] memberCount decrement failed: $e');
+    }
     // Otherwise rejoining later would announce the whole programme as new.
     await MandaliChanges.instance.forget(id);
     await MandaliCache.instance.forget(id);

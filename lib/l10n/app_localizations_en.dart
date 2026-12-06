@@ -112,6 +112,99 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navSettings => 'Settings';
 
   @override
+  String get navBhajans => 'Bhajans';
+
+  @override
+  String get navMore => 'More';
+
+  @override
+  String get homeEyebrow => 'Today\'s devotion';
+
+  @override
+  String get homeHeadline => 'Daily reading';
+
+  @override
+  String get homeSubtitle => 'Read today\'s shlok, bhajan and aarti.';
+
+  @override
+  String get greetingMorning => 'Good morning';
+
+  @override
+  String get greetingAfternoon => 'Good afternoon';
+
+  @override
+  String get greetingEvening => 'Good evening';
+
+  @override
+  String get greetingNight => 'Good night';
+
+  @override
+  String get homeTodayGyan => 'Today\'s Gyan';
+
+  @override
+  String get homeTodayBhajan => 'Today\'s bhajan';
+
+  @override
+  String get homeNextKirtan => 'Next kirtan';
+
+  @override
+  String get homeSeeAll => 'See all';
+
+  @override
+  String get homeModules => 'Everything else';
+
+  @override
+  String get homeTileBhajans => 'Bhajan library';
+
+  @override
+  String get homeTilePuja => 'Home puja guide';
+
+  @override
+  String get homeTileGita => 'Gita Gyan';
+
+  @override
+  String get homeTileMandali => 'My Mandali';
+
+  @override
+  String get homeTileMusic => 'Learn music';
+
+  @override
+  String get homeTileStore => 'Puja store';
+
+  @override
+  String get homeSoonBadge => 'Soon';
+
+  @override
+  String homeSoonMessage(String feature) {
+    return '$feature is coming soon.';
+  }
+
+  @override
+  String get comingSoonHeading => 'Coming soon';
+
+  @override
+  String get comingSoonBody =>
+      'We\'re working on this. It will appear right here as soon as it is ready — keep the app updated.';
+
+  @override
+  String get comingSoonWhat => 'What it will include';
+
+  @override
+  String get pujaSoonBlurb =>
+      'Step-by-step guidance for daily household puja, puja by deity and special occasions — with the materials needed, the mantras, and what they mean in Nepali.';
+
+  @override
+  String get musicSoonBlurb =>
+      'Lessons for madal, tabla and harmonium — video demonstrations, practice exercises and the rhythms used in kirtan.';
+
+  @override
+  String get storeSoonBlurb =>
+      'Puja materials, lamps, incense, malas and instruments — ordered and delivered to your home.';
+
+  @override
+  String get moreGitaSubtitle => 'Verses from the Bhagavad Gita';
+
+  @override
   String get quotesScreenTitle => 'Gita Quotes';
 
   @override
@@ -409,6 +502,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mandaliScanHelp => 'Point the camera at the mandali QR';
 
   @override
+  String get mandaliJoinAction => 'Join';
+
+  @override
+  String get mandaliScanOr => 'or';
+
+  @override
+  String get mandaliCodeHelp => 'The mandali\'s 4-character code';
+
+  @override
+  String get mandaliScanCameraFailed =>
+      'Camera unavailable — enter the code below';
+
+  @override
   String get mandaliNeedName => 'Please write your name';
 
   @override
@@ -596,6 +702,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mandaliRsvpAtMyHouse => 'At your house this time';
 
   @override
+  String get mandaliRsvpHostNote =>
+      'The kirtan is at your house — nothing for you to answer';
+
+  @override
+  String get mandaliRsvpYou => 'You';
+
+  @override
   String get mandaliRsvpComing => 'Coming';
 
   @override
@@ -649,4 +762,136 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInSwitchConfirm => 'Sign in anyway';
+
+  @override
+  String gitaChapter(String chapter) {
+    return 'Chapter $chapter';
+  }
+
+  @override
+  String gitaVerseLabel(String verse) {
+    return 'Verse $verse';
+  }
+
+  @override
+  String gitaVerseCount(String count) {
+    return '$count verses';
+  }
+
+  @override
+  String get gitaSpeakerKrishna => 'Shri Krishna says to Arjuna';
+
+  @override
+  String get gitaSpeakerArjuna => 'Arjuna asks Shri Krishna';
+
+  @override
+  String get gitaSpeakerSanjaya => 'Sanjaya recounts to Dhritarashtra';
+
+  @override
+  String get gitaSpeakerDhritarashtra => 'Dhritarashtra asks Sanjaya';
+
+  @override
+  String get gitaSectionTransliteration => 'Transliteration';
+
+  @override
+  String get gitaSectionMeaning => 'Meaning in Nepali';
+
+  @override
+  String get gitaSectionExplain => 'Explanation';
+
+  @override
+  String get gitaMeaningSoon =>
+      'The Nepali meaning for this verse is on its way.';
+
+  @override
+  String get gitaReadFull => 'Read in full';
+
+  @override
+  String get gitaChaptersHeading => 'Chapters';
+
+  @override
+  String get gitaOtherVerses => 'Other verses';
+
+  @override
+  String get betaBadge => 'Beta';
+
+  @override
+  String get gitaBetaNote =>
+      'Gita Gyan is in beta. The verses are still being checked — tell us if you find a mistake.';
+
+  @override
+  String get pujaScreenTitle => 'Home Puja';
+
+  @override
+  String get pujaListSubtitle => 'Pujas and rituals you can perform at home';
+
+  @override
+  String get pujaTraditionNote =>
+      'Puja practice varies by family tradition, region and sampradaya. What follows is a common household method — not a substitute for the full Vedic or Puranic vidhi.';
+
+  @override
+  String pujaStepCount(String count) {
+    return '$count steps';
+  }
+
+  @override
+  String get pujaSectionPurpose => 'Purpose';
+
+  @override
+  String get pujaSectionBestTime => 'When to perform it';
+
+  @override
+  String get pujaSectionMaterials => 'Materials';
+
+  @override
+  String get pujaSectionPreparation => 'Preparation';
+
+  @override
+  String get pujaSectionMantras => 'Mantra japa';
+
+  @override
+  String get pujaSectionAarti => 'Aarti';
+
+  @override
+  String get pujaSectionKatha => 'Vrat katha';
+
+  @override
+  String get pujaNoPujasYet => 'No puja vidhi available yet.';
+
+  @override
+  String get pujaMantraLabel => 'Mantra';
+
+  @override
+  String pujaCopied(String title) {
+    return '$title copied';
+  }
+
+  @override
+  String get suggestFab => 'Suggest';
+
+  @override
+  String get suggestSheetTitle => 'Report a mistake or suggest a change';
+
+  @override
+  String suggestSheetAbout(String subject) {
+    return 'About $subject';
+  }
+
+  @override
+  String get suggestSheetHint =>
+      'Which step, mantra or word is wrong? What should it say? How is it done in your tradition?';
+
+  @override
+  String get suggestSheetNote =>
+      'This comes straight to us. It is reviewed before anything changes in the app, so you will not see it update right away.';
+
+  @override
+  String get suggestSend => 'Send';
+
+  @override
+  String get suggestThanks => 'Suggestion sent. Thank you!';
+
+  @override
+  String get suggestOffline =>
+      'Suggestion saved — it will send itself once you are online.';
 }

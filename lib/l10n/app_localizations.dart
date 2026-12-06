@@ -296,6 +296,180 @@ abstract class AppLocalizations {
   /// **'सेटिङ'**
   String get navSettings;
 
+  /// No description provided for @navBhajans.
+  ///
+  /// In ne, this message translates to:
+  /// **'भजन'**
+  String get navBhajans;
+
+  /// No description provided for @navMore.
+  ///
+  /// In ne, this message translates to:
+  /// **'थप'**
+  String get navMore;
+
+  /// No description provided for @homeEyebrow.
+  ///
+  /// In ne, this message translates to:
+  /// **'आजको भक्ति'**
+  String get homeEyebrow;
+
+  /// No description provided for @homeHeadline.
+  ///
+  /// In ne, this message translates to:
+  /// **'आजको दैनिक पाठ'**
+  String get homeHeadline;
+
+  /// No description provided for @homeSubtitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'आजको श्लोक, भजन र आरती पढ्नुहोस्।'**
+  String get homeSubtitle;
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In ne, this message translates to:
+  /// **'शुभ बिहानी'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingAfternoon.
+  ///
+  /// In ne, this message translates to:
+  /// **'शुभ अपराह्न'**
+  String get greetingAfternoon;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In ne, this message translates to:
+  /// **'शुभ सन्ध्या'**
+  String get greetingEvening;
+
+  /// No description provided for @greetingNight.
+  ///
+  /// In ne, this message translates to:
+  /// **'शुभ रात्री'**
+  String get greetingNight;
+
+  /// No description provided for @homeTodayGyan.
+  ///
+  /// In ne, this message translates to:
+  /// **'आजको ज्ञान'**
+  String get homeTodayGyan;
+
+  /// No description provided for @homeTodayBhajan.
+  ///
+  /// In ne, this message translates to:
+  /// **'आजको भजन'**
+  String get homeTodayBhajan;
+
+  /// No description provided for @homeNextKirtan.
+  ///
+  /// In ne, this message translates to:
+  /// **'अर्को कीर्तन'**
+  String get homeNextKirtan;
+
+  /// No description provided for @homeSeeAll.
+  ///
+  /// In ne, this message translates to:
+  /// **'सबै'**
+  String get homeSeeAll;
+
+  /// No description provided for @homeModules.
+  ///
+  /// In ne, this message translates to:
+  /// **'सबै सेवा'**
+  String get homeModules;
+
+  /// No description provided for @homeTileBhajans.
+  ///
+  /// In ne, this message translates to:
+  /// **'भजन संग्रह'**
+  String get homeTileBhajans;
+
+  /// No description provided for @homeTilePuja.
+  ///
+  /// In ne, this message translates to:
+  /// **'गृह पूजा विधि'**
+  String get homeTilePuja;
+
+  /// No description provided for @homeTileGita.
+  ///
+  /// In ne, this message translates to:
+  /// **'गीता ज्ञान'**
+  String get homeTileGita;
+
+  /// No description provided for @homeTileMandali.
+  ///
+  /// In ne, this message translates to:
+  /// **'मेरो मण्डली'**
+  String get homeTileMandali;
+
+  /// No description provided for @homeTileMusic.
+  ///
+  /// In ne, this message translates to:
+  /// **'संगीत सिकौँ'**
+  String get homeTileMusic;
+
+  /// No description provided for @homeTileStore.
+  ///
+  /// In ne, this message translates to:
+  /// **'पूजा पसल'**
+  String get homeTileStore;
+
+  /// No description provided for @homeSoonBadge.
+  ///
+  /// In ne, this message translates to:
+  /// **'छिट्टै'**
+  String get homeSoonBadge;
+
+  /// No description provided for @homeSoonMessage.
+  ///
+  /// In ne, this message translates to:
+  /// **'{feature} छिट्टै आउँदैछ।'**
+  String homeSoonMessage(String feature);
+
+  /// No description provided for @comingSoonHeading.
+  ///
+  /// In ne, this message translates to:
+  /// **'छिट्टै आउँदैछ'**
+  String get comingSoonHeading;
+
+  /// No description provided for @comingSoonBody.
+  ///
+  /// In ne, this message translates to:
+  /// **'हामी यो सुविधामा काम गरिरहेका छौं। तयार भएपछि यहीँ उपलब्ध हुनेछ — एप अपडेट गर्दै जानुहोस्।'**
+  String get comingSoonBody;
+
+  /// No description provided for @comingSoonWhat.
+  ///
+  /// In ne, this message translates to:
+  /// **'के के हुनेछ'**
+  String get comingSoonWhat;
+
+  /// No description provided for @pujaSoonBlurb.
+  ///
+  /// In ne, this message translates to:
+  /// **'घरमै गर्ने दैनिक पूजा, देवता अनुसारको पूजा र विशेष पूजाको चरणबद्ध विधि — आवश्यक सामग्रीको सूची, मन्त्र र तिनको नेपाली अर्थसहित।'**
+  String get pujaSoonBlurb;
+
+  /// No description provided for @musicSoonBlurb.
+  ///
+  /// In ne, this message translates to:
+  /// **'मादल, तबला र हार्मोनियम सिक्ने पाठहरू — भिडियो, अभ्यास र कीर्तनमा बजाउने ताल।'**
+  String get musicSoonBlurb;
+
+  /// No description provided for @storeSoonBlurb.
+  ///
+  /// In ne, this message translates to:
+  /// **'पूजा सामग्री, दियो, धूप, माला र वाद्ययन्त्र — घरमै मगाउन मिल्ने गरी।'**
+  String get storeSoonBlurb;
+
+  /// No description provided for @moreGitaSubtitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'श्रीमद्‌भगवद्‌गीताका श्लोक'**
+  String get moreGitaSubtitle;
+
   /// No description provided for @quotesScreenTitle.
   ///
   /// In ne, this message translates to:
@@ -836,6 +1010,30 @@ abstract class AppLocalizations {
   /// **'मण्डलीको QR मा क्यामेरा देखाउनुहोस्'**
   String get mandaliScanHelp;
 
+  /// No description provided for @mandaliJoinAction.
+  ///
+  /// In ne, this message translates to:
+  /// **'जोडिनुहोस्'**
+  String get mandaliJoinAction;
+
+  /// No description provided for @mandaliScanOr.
+  ///
+  /// In ne, this message translates to:
+  /// **'वा'**
+  String get mandaliScanOr;
+
+  /// No description provided for @mandaliCodeHelp.
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डलीको ४ अक्षरको कोड'**
+  String get mandaliCodeHelp;
+
+  /// No description provided for @mandaliScanCameraFailed.
+  ///
+  /// In ne, this message translates to:
+  /// **'क्यामेरा चलेन — तलको कोड हाल्नुहोस्'**
+  String get mandaliScanCameraFailed;
+
   /// Mandali feature
   ///
   /// In ne, this message translates to:
@@ -1154,6 +1352,18 @@ abstract class AppLocalizations {
   /// **'यसपटक तपाईंकै घरमा'**
   String get mandaliRsvpAtMyHouse;
 
+  /// No description provided for @mandaliRsvpHostNote.
+  ///
+  /// In ne, this message translates to:
+  /// **'कीर्तन तपाईंकै घरमा — तपाईंलाई सोध्नु परेन'**
+  String get mandaliRsvpHostNote;
+
+  /// No description provided for @mandaliRsvpYou.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईं'**
+  String get mandaliRsvpYou;
+
   /// Mandali feature
   ///
   /// In ne, this message translates to:
@@ -1243,6 +1453,234 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'जे भए पनि साइन इन गर्नुहोस्'**
   String get signInSwitchConfirm;
+
+  /// No description provided for @gitaChapter.
+  ///
+  /// In ne, this message translates to:
+  /// **'अध्याय {chapter}'**
+  String gitaChapter(String chapter);
+
+  /// No description provided for @gitaVerseLabel.
+  ///
+  /// In ne, this message translates to:
+  /// **'श्लोक {verse}'**
+  String gitaVerseLabel(String verse);
+
+  /// No description provided for @gitaVerseCount.
+  ///
+  /// In ne, this message translates to:
+  /// **'{count} श्लोक'**
+  String gitaVerseCount(String count);
+
+  /// No description provided for @gitaSpeakerKrishna.
+  ///
+  /// In ne, this message translates to:
+  /// **'श्रीकृष्णले अर्जुनलाई भन्नुहुन्छ'**
+  String get gitaSpeakerKrishna;
+
+  /// No description provided for @gitaSpeakerArjuna.
+  ///
+  /// In ne, this message translates to:
+  /// **'अर्जुनले श्रीकृष्णलाई सोध्छन्'**
+  String get gitaSpeakerArjuna;
+
+  /// No description provided for @gitaSpeakerSanjaya.
+  ///
+  /// In ne, this message translates to:
+  /// **'सञ्जयले धृतराष्ट्रलाई सुनाउँछन्'**
+  String get gitaSpeakerSanjaya;
+
+  /// No description provided for @gitaSpeakerDhritarashtra.
+  ///
+  /// In ne, this message translates to:
+  /// **'धृतराष्ट्रले सञ्जयलाई सोध्छन्'**
+  String get gitaSpeakerDhritarashtra;
+
+  /// No description provided for @gitaSectionTransliteration.
+  ///
+  /// In ne, this message translates to:
+  /// **'उच्चारण'**
+  String get gitaSectionTransliteration;
+
+  /// No description provided for @gitaSectionMeaning.
+  ///
+  /// In ne, this message translates to:
+  /// **'नेपाली अर्थ'**
+  String get gitaSectionMeaning;
+
+  /// No description provided for @gitaSectionExplain.
+  ///
+  /// In ne, this message translates to:
+  /// **'व्याख्या'**
+  String get gitaSectionExplain;
+
+  /// No description provided for @gitaMeaningSoon.
+  ///
+  /// In ne, this message translates to:
+  /// **'यो श्लोकको नेपाली अर्थ तयार हुँदैछ।'**
+  String get gitaMeaningSoon;
+
+  /// No description provided for @gitaReadFull.
+  ///
+  /// In ne, this message translates to:
+  /// **'पूरा पढ्नुहोस्'**
+  String get gitaReadFull;
+
+  /// No description provided for @gitaChaptersHeading.
+  ///
+  /// In ne, this message translates to:
+  /// **'अध्यायहरू'**
+  String get gitaChaptersHeading;
+
+  /// No description provided for @gitaOtherVerses.
+  ///
+  /// In ne, this message translates to:
+  /// **'अन्य श्लोक'**
+  String get gitaOtherVerses;
+
+  /// No description provided for @betaBadge.
+  ///
+  /// In ne, this message translates to:
+  /// **'बिटा'**
+  String get betaBadge;
+
+  /// No description provided for @gitaBetaNote.
+  ///
+  /// In ne, this message translates to:
+  /// **'गीता ज्ञान बिटामा छ। श्लोकहरू जाँच हुँदै छन् — कतै त्रुटि भेटिएमा हामीलाई जानकारी गराउनुहोस्।'**
+  String get gitaBetaNote;
+
+  /// No description provided for @pujaScreenTitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'गृह पूजा'**
+  String get pujaScreenTitle;
+
+  /// No description provided for @pujaListSubtitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'घरमै गर्न सकिने पूजा तथा धार्मिक विधिहरू'**
+  String get pujaListSubtitle;
+
+  /// No description provided for @pujaTraditionNote.
+  ///
+  /// In ne, this message translates to:
+  /// **'पूजा विधि परिवारको परम्परा, क्षेत्र र सम्प्रदायअनुसार फरक हुन सक्छ। यहाँ दिइएको सामान्य गृहस्थ पूजा पद्धति हो — सबै वैदिक वा पुराणोक्त विधिको विकल्प होइन।'**
+  String get pujaTraditionNote;
+
+  /// No description provided for @pujaStepCount.
+  ///
+  /// In ne, this message translates to:
+  /// **'{count} चरण'**
+  String pujaStepCount(String count);
+
+  /// No description provided for @pujaSectionPurpose.
+  ///
+  /// In ne, this message translates to:
+  /// **'पूजाको उद्देश्य'**
+  String get pujaSectionPurpose;
+
+  /// No description provided for @pujaSectionBestTime.
+  ///
+  /// In ne, this message translates to:
+  /// **'उपयुक्त समय'**
+  String get pujaSectionBestTime;
+
+  /// No description provided for @pujaSectionMaterials.
+  ///
+  /// In ne, this message translates to:
+  /// **'पूजा सामग्री'**
+  String get pujaSectionMaterials;
+
+  /// No description provided for @pujaSectionPreparation.
+  ///
+  /// In ne, this message translates to:
+  /// **'पूर्वतयारी'**
+  String get pujaSectionPreparation;
+
+  /// No description provided for @pujaSectionMantras.
+  ///
+  /// In ne, this message translates to:
+  /// **'मन्त्र जप'**
+  String get pujaSectionMantras;
+
+  /// No description provided for @pujaSectionAarti.
+  ///
+  /// In ne, this message translates to:
+  /// **'आरती'**
+  String get pujaSectionAarti;
+
+  /// No description provided for @pujaSectionKatha.
+  ///
+  /// In ne, this message translates to:
+  /// **'व्रत कथा'**
+  String get pujaSectionKatha;
+
+  /// No description provided for @pujaNoPujasYet.
+  ///
+  /// In ne, this message translates to:
+  /// **'अहिलेसम्म कुनै पूजा विधि उपलब्ध छैन।'**
+  String get pujaNoPujasYet;
+
+  /// No description provided for @pujaMantraLabel.
+  ///
+  /// In ne, this message translates to:
+  /// **'मन्त्र'**
+  String get pujaMantraLabel;
+
+  /// No description provided for @pujaCopied.
+  ///
+  /// In ne, this message translates to:
+  /// **'{title} कपी भयो'**
+  String pujaCopied(String title);
+
+  /// No description provided for @suggestFab.
+  ///
+  /// In ne, this message translates to:
+  /// **'सुझाव'**
+  String get suggestFab;
+
+  /// No description provided for @suggestSheetTitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'त्रुटि वा सुझाव'**
+  String get suggestSheetTitle;
+
+  /// No description provided for @suggestSheetAbout.
+  ///
+  /// In ne, this message translates to:
+  /// **'{subject} बारे'**
+  String suggestSheetAbout(String subject);
+
+  /// No description provided for @suggestSheetHint.
+  ///
+  /// In ne, this message translates to:
+  /// **'कुन चरण, मन्त्र वा शब्दमा त्रुटि छ? ठीक कसरी हुनुपर्छ? तपाईंको परम्परामा कसरी गरिन्छ?'**
+  String get suggestSheetHint;
+
+  /// No description provided for @suggestSheetNote.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंको सुझाव सिधै हामीलाई आउँछ। जाँचपछि मात्र एपमा सुधार हुन्छ — तुरुन्तै देखिने छैन।'**
+  String get suggestSheetNote;
+
+  /// No description provided for @suggestSend.
+  ///
+  /// In ne, this message translates to:
+  /// **'पठाउनुहोस्'**
+  String get suggestSend;
+
+  /// No description provided for @suggestThanks.
+  ///
+  /// In ne, this message translates to:
+  /// **'सुझाव पठाइयो। धन्यवाद!'**
+  String get suggestThanks;
+
+  /// No description provided for @suggestOffline.
+  ///
+  /// In ne, this message translates to:
+  /// **'सुझाव सुरक्षित भयो — इन्टरनेट आएपछि आफै पठाइनेछ।'**
+  String get suggestOffline;
 }
 
 class _AppLocalizationsDelegate

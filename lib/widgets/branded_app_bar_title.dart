@@ -20,7 +20,7 @@ class BrandedAppBarTitle extends StatelessWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: Image.asset(
-            'assets/branding/logo.png',
+            'assets/branding/logo.webp',
             width: 34,
             height: 34,
           ),

@@ -4,6 +4,7 @@ import '../models/bhajan.dart';
 import '../models/bookmark.dart';
 import '../models/category.dart';
 import '../models/gita_quote.dart';
+import '../models/puja.dart';
 
 class HiveService {
   HiveService._();
@@ -34,6 +35,7 @@ class HiveService {
     if (!Hive.isAdapterRegistered(1)) Hive.registerAdapter(CategoryAdapter());
     if (!Hive.isAdapterRegistered(2)) Hive.registerAdapter(BookmarkAdapter());
     if (!Hive.isAdapterRegistered(3)) Hive.registerAdapter(GitaQuoteAdapter());
+    if (!Hive.isAdapterRegistered(4)) Hive.registerAdapter(PujaAdapter());
     _bhajansBox = await _openBoxResilient<Bhajan>(bhajansBoxName);
     _metaBox = await _openBoxResilient(metaBoxName);
     _bookmarksBox = await _openBoxResilient<Bookmark>(bookmarksBoxName);
@@ -145,6 +147,26 @@ class HiveService {
 
   Future<void> setGitaQuotes(List<GitaQuote> quotes) async {
     await _metaBox.put('gita_quotes', quotes);
+  }
+
+  /// The cached pujas, in display order.
+  ///
+  /// Sorted on read rather than trusting the stored order: the list comes
+  /// back from Hive in whatever order it went in, and a puja added by a
+  /// later sync must not land in the middle of a vidhi somebody is part
+  /// way through.
+  List<Puja> getPujas() {
+    final raw = _metaBox.get('pujas') as List?;
+    if (raw == null) return [];
+    return raw.cast<Puja>().toList()
+      ..sort((a, b) {
+        final byOrder = a.order.compareTo(b.order);
+        return byOrder != 0 ? byOrder : a.id.compareTo(b.id);
+      });
+  }
+
+  Future<void> setPujas(List<Puja> pujas) async {
+    await _metaBox.put('pujas', pujas);
   }
 
   int? getLastSyncedAt() => _metaBox.get('last_synced_at') as int?;
