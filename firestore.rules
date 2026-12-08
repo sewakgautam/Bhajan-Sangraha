@@ -10,23 +10,6 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // app_config/android — min_build_number, update_message,
-    // play_store_url.
-    //
-    // Nothing in the app reads this any more. It was the forced-update
-    // gate, checked before sign-in, which is why it is readable pre-auth;
-    // updating now goes through Play's own in-app update flow (see
-    // lib/widgets/update_prompt.dart), which needs no version number
-    // published anywhere. The documents and the OneLabs page that edits
-    // them are still here, so setting min_build_number LOOKS like it
-    // blocks old builds and does not. Either revive it for a soft update
-    // banner or delete all three — the rule, the doc and the panel page —
-    // but do not leave someone believing it works.
-    match /app_config/{doc} {
-      allow read: if true;
-      allow write: if false;
-    }
-
     match /gita_quotes/{doc} {
       allow read: if resource.data.is_active == true;
       allow write: if false;
