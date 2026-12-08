@@ -220,6 +220,45 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ------------------------------------------------- Per-bhajan reads
+    //
+    // How many times each bhajan has been read, written by the same
+    // tracker. There is no uid on either of these documents and no reader
+    // is identifiable from them: the count lives on the bhajan, which is
+    // what tells us which of the 433 texts are worth the editing effort.
+    //
+    // Not client-readable. The app has no most-read list, and if it ever
+    // gets one it should read a published summary rather than this, so a
+    // phone can never enumerate what the whole audience is reading.
+    //
+    // What a rule cannot check is the SIZE of an increment: these are
+    // FieldValue.increment() writes, and `request.resource.data` holds a
+    // sentinel rather than a number, so a modified client could inflate a
+    // bhajan's count. That is the accepted cost of counting on the client
+    // at all. It is bounded — these are popularity numbers, nothing is
+    // paid or ranked on them — and the fix, if it ever matters, is to move
+    // the increment behind a Cloud Function.
+    match /bhajan_stats/{bhajanId} {
+      allow read: if false;
+      allow create, update: if request.auth != null
+          && request.resource.data.keys()
+               .hasOnly(['bhajan_id', 'reads', 'last_read_at'])
+          && request.resource.data.bhajan_id == bhajanId;
+      allow delete: if false;
+    }
+
+    // Keyed "<YYYY-MM-DD>_<shard 0-9>": one document per day would take
+    // every install's increment and a document tolerates about one write a
+    // second, so each install writes to a shard chosen from its uid and
+    // the panel sums all ten.
+    match /bhajan_reads_daily/{docId} {
+      allow read: if false;
+      allow create, update: if request.auth != null
+          && request.resource.data.keys().hasOnly(['date', 'reads'])
+          && docId.split('_')[0] == request.resource.data.date;
+      allow delete: if false;
+    }
+
     // In-app "how's the app?" prompt (lib/services/feedback_service.dart).
     // Sign-in is optional in this app, so writes aren't scoped to an
     // account — anyone can submit one, but nobody can read, edit, or
