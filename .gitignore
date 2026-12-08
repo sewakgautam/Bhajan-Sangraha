@@ -44,6 +44,10 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Gradle's own build directory for the root android project. /build/ above
+# only covers the repo root, so this one was showing up as untracked.
+/android/build/
+
 # Cloud Functions (Node.js)
 functions/node_modules/
 

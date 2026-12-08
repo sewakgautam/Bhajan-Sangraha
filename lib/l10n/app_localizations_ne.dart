@@ -283,6 +283,34 @@ class AppLocalizationsNe extends AppLocalizations {
   String get watchAgain => 'भिडियो फेरि हेर्नुहोस्';
 
   @override
+  String get playerPlay => 'बजाउनुहोस्';
+
+  @override
+  String get playerPause => 'रोक्नुहोस्';
+
+  @override
+  String get playerNext => 'अर्को भजन';
+
+  @override
+  String get playerClose => 'प्लेयर बन्द गर्नुहोस्';
+
+  @override
+  String get updateReady => 'नयाँ संस्करण तयार छ';
+
+  @override
+  String get updateInstall => 'स्थापना गर्नुहोस्';
+
+  @override
+  String get videoOfflineTitle => 'भक्ति कहिल्यै अफलाइन हुँदैन';
+
+  @override
+  String get videoOfflineBody =>
+      'तपाईंको मन भगवानको भक्तिमा लीन छ, तर यो भजनको मधुर धुन सुन्न इन्टरनेट आवश्यक छ।';
+
+  @override
+  String get videoOfflineRetry => 'फेरि प्रयास गर्नुहोस्';
+
+  @override
   String get feedbackPromptTitle => 'तपाईंलाई यो एप कस्तो लाग्यो?';
 
   @override

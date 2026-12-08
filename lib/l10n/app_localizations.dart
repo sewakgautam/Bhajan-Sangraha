@@ -602,6 +602,60 @@ abstract class AppLocalizations {
   /// **'भिडियो फेरि हेर्नुहोस्'**
   String get watchAgain;
 
+  /// No description provided for @playerPlay.
+  ///
+  /// In ne, this message translates to:
+  /// **'बजाउनुहोस्'**
+  String get playerPlay;
+
+  /// No description provided for @playerPause.
+  ///
+  /// In ne, this message translates to:
+  /// **'रोक्नुहोस्'**
+  String get playerPause;
+
+  /// No description provided for @playerNext.
+  ///
+  /// In ne, this message translates to:
+  /// **'अर्को भजन'**
+  String get playerNext;
+
+  /// No description provided for @playerClose.
+  ///
+  /// In ne, this message translates to:
+  /// **'प्लेयर बन्द गर्नुहोस्'**
+  String get playerClose;
+
+  /// No description provided for @updateReady.
+  ///
+  /// In ne, this message translates to:
+  /// **'नयाँ संस्करण तयार छ'**
+  String get updateReady;
+
+  /// No description provided for @updateInstall.
+  ///
+  /// In ne, this message translates to:
+  /// **'स्थापना गर्नुहोस्'**
+  String get updateInstall;
+
+  /// No description provided for @videoOfflineTitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'भक्ति कहिल्यै अफलाइन हुँदैन'**
+  String get videoOfflineTitle;
+
+  /// No description provided for @videoOfflineBody.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंको मन भगवानको भक्तिमा लीन छ, तर यो भजनको मधुर धुन सुन्न इन्टरनेट आवश्यक छ।'**
+  String get videoOfflineBody;
+
+  /// No description provided for @videoOfflineRetry.
+  ///
+  /// In ne, this message translates to:
+  /// **'फेरि प्रयास गर्नुहोस्'**
+  String get videoOfflineRetry;
+
   /// No description provided for @feedbackPromptTitle.
   ///
   /// In ne, this message translates to:

@@ -1,7 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:timezone/data/latest_all.dart' as tzdata;
+// The 10-year dataset, not `latest_all`: the full IANA database with every
+// historical transition and deprecated alias costs 450 KB of compiled Dart
+// -- most of the app's own code again -- and all of it is spent on dates
+// nobody is scheduling a kirtan for. This keeps every zone, including
+// Asia/Kathmandu, with transitions for the decade either side of now.
+import 'package:timezone/data/latest_10y.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'package:flutter/widgets.dart' show Locale;

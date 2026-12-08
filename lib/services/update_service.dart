@@ -1,51 +1,58 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:package_info_plus/package_info_plus.dart';
+import 'hive_service.dart';
 
-class UpdateCheckResult {
-  const UpdateCheckResult.ok() : mustUpdate = false, message = null, storeUrl = null;
-
-  const UpdateCheckResult.blocked({required this.message, required this.storeUrl})
-    : mustUpdate = true;
-
-  final bool mustUpdate;
-  final String? message;
-  final String? storeUrl;
-}
-
-/// Gates app startup on a remotely-configured minimum build number, read
-/// from Firestore `app_config/android` (fields: `min_build_number` (int),
-/// `update_message` (string), `play_store_url` (string) — see README/ops
-/// notes for how to publish a forced update).
+/// Keeps Play's in-app update prompt from becoming a nag.
+///
+/// Everything else about updating is Play's: it knows what version is live,
+/// it shows its own consent sheet, and it downloads inside the app. The one
+/// thing it will not do is stop asking — called on every launch it puts the
+/// sheet up every launch, until the person gives in. So this remembers
+/// which build was offered and when.
+///
+/// There is deliberately no forced-update gate any more. Blocking an
+/// installed build needs a version number published somewhere and kept in
+/// step with every release by hand; halting a rollout in the Play Console
+/// does the same job for the case that matters, without that bookkeeping.
 class UpdateService {
   UpdateService._();
   static final UpdateService instance = UpdateService._();
 
-  static const String _defaultStoreUrl =
-      'https://play.google.com/store/apps/details?id=com.pahadilabs.bhajan_sangraha';
+  static const _promptedBuildKey = 'update.prompted_build';
+  static const _lastPromptedKey = 'update.last_prompted_at';
 
-  /// Any failure here (offline, missing config doc, bad data) resolves to
-  /// "no update required" — this check must never be the reason someone
-  /// can't open the app.
-  Future<UpdateCheckResult> check() async {
+  /// Saying no buys a week of quiet. Short enough that an update still
+  /// reaches people who always decline, long enough not to be a nag.
+  static const _coolOff = Duration(days: 7);
+
+  /// Whether to let Play offer [availableBuild] now.
+  ///
+  /// False on any Hive trouble: a prompt that cannot remember having been
+  /// shown would be shown on every launch, which is worse than one that is
+  /// never shown at all.
+  bool shouldOfferPlayUpdate(int? availableBuild) {
+    if (availableBuild == null) return false;
     try {
-      final doc = await FirebaseFirestore.instance
-          .collection('app_config')
-          .doc('android')
-          .get();
-      final minBuild = doc.data()?['min_build_number'] as int?;
-      if (minBuild == null) return const UpdateCheckResult.ok();
-
-      final info = await PackageInfo.fromPlatform();
-      final currentBuild = int.tryParse(info.buildNumber) ?? 0;
-      if (currentBuild >= minBuild) return const UpdateCheckResult.ok();
-
-      return UpdateCheckResult.blocked(
-        message: (doc.data()?['update_message'] as String?) ??
-            'A new version of Bhajan Sangraha is required to continue.',
-        storeUrl: (doc.data()?['play_store_url'] as String?) ?? _defaultStoreUrl,
-      );
+      final box = HiveService.instance.metaBox;
+      final promptedBuild = box.get(_promptedBuildKey) as int?;
+      if (promptedBuild == null || promptedBuild < availableBuild) return true;
+      // Already asked about this very build: wait out the cool-off.
+      final last = box.get(_lastPromptedKey) as int?;
+      if (last == null) return true;
+      final since = DateTime.now().millisecondsSinceEpoch - last;
+      return since >= _coolOff.inMilliseconds;
     } catch (_) {
-      return const UpdateCheckResult.ok();
+      return false;
     }
+  }
+
+  /// Records that Play was asked to offer [build] — the attempt, not the
+  /// answer. Somebody who accepts may never finish the download, and asking
+  /// again next launch would be the same nag either way.
+  Future<void> markPlayPrompted(int? build) async {
+    if (build == null) return;
+    try {
+      final box = HiveService.instance.metaBox;
+      await box.put(_promptedBuildKey, build);
+      await box.put(_lastPromptedKey, DateTime.now().millisecondsSinceEpoch);
+    } catch (_) {}
   }
 }

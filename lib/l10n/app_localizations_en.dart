@@ -282,6 +282,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get watchAgain => 'Watch video again';
 
   @override
+  String get playerPlay => 'Play';
+
+  @override
+  String get playerPause => 'Pause';
+
+  @override
+  String get playerNext => 'Next bhajan';
+
+  @override
+  String get playerClose => 'Close player';
+
+  @override
+  String get updateReady => 'The new version is ready';
+
+  @override
+  String get updateInstall => 'Install';
+
+  @override
+  String get videoOfflineTitle => 'Devotion Never Goes Offline';
+
+  @override
+  String get videoOfflineBody =>
+      'Your soul is immersed in devotion, but an internet connection is needed to hear this divine melody.';
+
+  @override
+  String get videoOfflineRetry => 'Try Again';
+
+  @override
   String get feedbackPromptTitle => 'How do you like the app?';
 
   @override

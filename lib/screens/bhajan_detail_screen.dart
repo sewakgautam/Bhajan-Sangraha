@@ -16,6 +16,9 @@ import '../widgets/banner_ad_widget.dart';
 import '../widgets/circle_icon_button.dart';
 import '../widgets/font_controls.dart';
 import '../widgets/suggestion_sheet.dart';
+import '../services/app_navigator.dart';
+import '../services/now_playing_service.dart';
+import '../widgets/now_playing_panel.dart';
 import '../widgets/youtube_player_section.dart';
 
 class BhajanDetailScreen extends StatefulWidget {
@@ -47,6 +50,13 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
   late final PageController _pageController;
   late int _currentIndex;
 
+  /// Counts the bhajan on screen as read once it has been there for
+  /// [UsageTracker.readAfter]. Restarted on every page change and cancelled
+  /// on the way out, so swiping through a list to reach one bhajan counts
+  /// the one that was stopped at — not the six that went past. See the note
+  /// on aggregate-only counting in UsageTracker.
+  Timer? _readTimer;
+
   @override
   void initState() {
     super.initState();
@@ -56,19 +66,85 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
     _viewModeNotifier = ValueNotifier(PrefsService.instance.getViewMode());
     _currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: widget.initialIndex);
+    NowPlayingService.instance.addOpenHandler(_showPlayingBhajan);
+    _armRead();
+  }
+
+  void _armRead() {
+    _readTimer?.cancel();
+    final id = widget.bhajans[_currentIndex].id;
+    _readTimer = Timer(UsageTracker.readAfter, () {
+      UsageTracker.trackBhajanRead(id);
+    });
   }
 
   @override
   void dispose() {
+    _readTimer?.cancel();
+    NowPlayingService.instance.removeOpenHandler(_showPlayingBhajan);
     _fontSizeNotifier.dispose();
     _viewModeNotifier.dispose();
     _pageController.dispose();
     super.dispose();
   }
 
+  /// Starts the player on the bhajan at [index], handing it every bhajan
+  /// in this list that has a video so it can run on to the next one.
+  void _playFrom(int index) {
+    final queue = <NowPlayingTrack>[];
+    var start = -1;
+    for (var i = 0; i < widget.bhajans.length; i++) {
+      final bhajan = widget.bhajans[i];
+      final videoId = bhajanVideoId(bhajan.youtubeUrl);
+      if (videoId == null) continue;
+      if (i == index) start = queue.length;
+      queue.add(
+        NowPlayingTrack(
+          videoId: videoId,
+          title: bhajan.titleDevanagari,
+          // Opens this bhajan again once this screen is gone. Pushed
+          // through the app's navigator because the player's bar lives
+          // above it and has no route of its own to push from.
+          open: () => appNavigatorKey.currentState?.push(
+            MaterialPageRoute<void>(
+              builder: (_) =>
+                  BhajanDetailScreen(bhajans: widget.bhajans, initialIndex: i),
+            ),
+          ),
+        ),
+      );
+    }
+    if (start < 0) return;
+    NowPlayingService.instance.play(queue: queue, index: start);
+  }
+
+  /// Tapping the player's bar while this screen is the one on top moves it
+  /// to the bhajan playing, rather than stacking a second copy of the
+  /// screen on top of itself.
+  bool _showPlayingBhajan(String videoId) {
+    if (!mounted) return false;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isCurrent) return false;
+    final index = widget.bhajans.indexWhere(
+      (bhajan) => bhajanVideoId(bhajan.youtubeUrl) == videoId,
+    );
+    if (index < 0) return false;
+    if (index != _currentIndex) {
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+    return true;
+  }
+
   void _setFontSize(double size) {
     _fontSizeNotifier.value = size;
-    PrefsService.instance.setFontSize(size, uid: AuthService.instance.accountUid);
+    PrefsService.instance.setFontSize(
+      size,
+      uid: AuthService.instance.accountUid,
+    );
   }
 
   void _setViewMode(ViewMode mode) {
@@ -94,7 +170,9 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            AppLocalizations.of(context)!.signedInAndSynced(user.displayName ?? ''),
+            AppLocalizations.of(
+              context,
+            )!.signedInAndSynced(user.displayName ?? ''),
           ),
         ),
       );
@@ -113,11 +191,13 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final bhajan = widget.bhajans[_currentIndex];
-    final devanagariTextTheme =
-        AppTheme.devanagariTextTheme(Theme.of(context).textTheme);
+    final devanagariTextTheme = AppTheme.devanagariTextTheme(
+      Theme.of(context).textTheme,
+    );
     final signedInUid = AuthService.instance.accountUid;
 
-    final isBookmarked = signedInUid != null &&
+    final isBookmarked =
+        signedInUid != null &&
         BookmarkService.instance.isBookmarked(bhajan.id, uid: signedInUid);
 
     final colorScheme = Theme.of(context).colorScheme;
@@ -139,10 +219,10 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
             Text(
               '#${bhajan.number}',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: colorScheme.primary,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.4,
-                  ),
+                color: colorScheme.primary,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
+              ),
             ),
             Text(
               bhajan.titleDevanagari,
@@ -161,13 +241,19 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
             gradient: RadialGradient(
               center: const Alignment(-0.7, -1.6),
               radius: 1.6,
-              colors: [colorScheme.primary.withValues(alpha: 0.12), Colors.transparent],
+              colors: [
+                colorScheme.primary.withValues(alpha: 0.12),
+                Colors.transparent,
+              ],
             ),
           ),
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: colorScheme.tertiary.withValues(alpha: 0.35)),
+          child: Container(
+            height: 1,
+            color: colorScheme.tertiary.withValues(alpha: 0.35),
+          ),
         ),
         actions: [
           CircleIconButton(
@@ -178,13 +264,17 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
               final messenger = ScaffoldMessenger.of(context);
               final uid = await _ensureSignedInUid();
               if (uid == null) return;
-              final nowBookmarked =
-                  await BookmarkService.instance.toggle(bhajan.id, uid: uid);
+              final nowBookmarked = await BookmarkService.instance.toggle(
+                bhajan.id,
+                uid: uid,
+              );
               if (!mounted) return;
               setState(() {});
               messenger.showSnackBar(
                 SnackBar(
-                  content: Text(nowBookmarked ? l10n.bookmarkAdded : l10n.bookmarkRemoved),
+                  content: Text(
+                    nowBookmarked ? l10n.bookmarkAdded : l10n.bookmarkRemoved,
+                  ),
                   duration: const Duration(seconds: 2),
                 ),
               );
@@ -218,8 +308,7 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
                 // The number and title as the reader sees them — a report
                 // filed against "bhajan-212" alone is hard to place when
                 // you read it a week later.
-                subjectLabel:
-                    '${bhajan.number}. ${bhajan.titleDevanagari}',
+                subjectLabel: '${bhajan.number}. ${bhajan.titleDevanagari}',
               );
             },
           ),
@@ -236,8 +325,10 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
                 children: [
                   ValueListenableBuilder<ViewMode>(
                     valueListenable: _viewModeNotifier,
-                    builder: (context, viewMode, _) =>
-                        _ViewModeDropdown(value: viewMode, onChanged: _setViewMode),
+                    builder: (context, viewMode, _) => _ViewModeDropdown(
+                      value: viewMode,
+                      onChanged: _setViewMode,
+                    ),
                   ),
                   ValueListenableBuilder<double>(
                     valueListenable: _fontSizeNotifier,
@@ -249,16 +340,28 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
                 ],
               ),
             ),
-            Container(height: 1, color: Theme.of(context).colorScheme.tertiary.withValues(alpha: 0.3)),
+            Container(
+              height: 1,
+              color: Theme.of(
+                context,
+              ).colorScheme.tertiary.withValues(alpha: 0.3),
+            ),
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
                 itemCount: widget.bhajans.length,
-                onPageChanged: (index) => setState(() => _currentIndex = index),
+                onPageChanged: (index) {
+                  setState(() => _currentIndex = index);
+                  _armRead();
+                },
                 itemBuilder: (context, index) {
                   return _BhajanPage(
                     key: ValueKey(widget.bhajans[index].id),
                     bhajan: widget.bhajans[index],
+                    // The video is drawn on the page being looked at; the
+                    // pages either side of it keep their thumbnails.
+                    isActivePage: index == _currentIndex,
+                    onPlay: () => _playFrom(index),
                     devanagariTextTheme: devanagariTextTheme,
                     viewModeNotifier: _viewModeNotifier,
                     fontSizeNotifier: _fontSizeNotifier,
@@ -267,6 +370,9 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
               ),
             ),
             AttributionBlock(bhajan: bhajan),
+            // Keeps the collapsed player above this screen's banner rather
+            // than over the lyrics, and reserves its space.
+            const NowPlayingDock(),
             const BannerAdWidget(),
           ],
         ),
@@ -301,89 +407,100 @@ Widget _buildLyrics(
   double fontSize,
 ) {
   final colorScheme = Theme.of(context).colorScheme;
-  final devanagariStyle =
-        devanagariTextTheme.bodyLarge?.copyWith(fontSize: fontSize, height: 1.85);
-    final romanStyle = Theme.of(context)
-        .textTheme
-        .bodyLarge
-        ?.copyWith(fontSize: fontSize * 0.85, height: 1.75, color: colorScheme.onSurfaceVariant);
-    final meaningStyle = devanagariTextTheme.bodyMedium?.copyWith(
-      fontSize: fontSize * 0.85,
-      height: 1.6,
-      color: colorScheme.onSurface.withValues(alpha: 0.85),
-    );
+  final devanagariStyle = devanagariTextTheme.bodyLarge?.copyWith(
+    fontSize: fontSize,
+    height: 1.85,
+  );
+  final romanStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
+    fontSize: fontSize * 0.85,
+    height: 1.75,
+    color: colorScheme.onSurfaceVariant,
+  );
+  final meaningStyle = devanagariTextTheme.bodyMedium?.copyWith(
+    fontSize: fontSize * 0.85,
+    height: 1.6,
+    color: colorScheme.onSurface.withValues(alpha: 0.85),
+  );
 
-    final meaning = bhajan.meaningDevanagari;
-    final meaningSection = (meaning == null || meaning.isEmpty)
-        ? const SizedBox.shrink()
-        : Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              decoration: BoxDecoration(
-                color: colorScheme.secondaryContainer.withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: colorScheme.secondary.withValues(alpha: 0.12)),
+  final meaning = bhajan.meaningDevanagari;
+  final meaningSection = (meaning == null || meaning.isEmpty)
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            decoration: BoxDecoration(
+              color: colorScheme.secondaryContainer.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: colorScheme.secondary.withValues(alpha: 0.12),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.menu_book_outlined, size: 14, color: colorScheme.secondary),
-                      const SizedBox(width: 6),
-                      Text(
-                        'अर्थ',
-                        style: devanagariTextTheme.titleSmall?.copyWith(
-                          color: colorScheme.secondary,
-                          fontWeight: FontWeight.w700,
-                        ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.menu_book_outlined,
+                      size: 14,
+                      color: colorScheme.secondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'अर्थ',
+                      style: devanagariTextTheme.titleSmall?.copyWith(
+                        color: colorScheme.secondary,
+                        fontWeight: FontWeight.w700,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(meaning, style: meaningStyle),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(meaning, style: meaningStyle),
+              ],
             ),
-          );
-
-    final Widget lyricsText;
-    switch (viewMode) {
-      case ViewMode.devanagari:
-        lyricsText = Text(bhajan.lyricsDevanagari, style: devanagariStyle);
-      case ViewMode.roman:
-        lyricsText = Text(bhajan.lyricsRoman, style: romanStyle);
-      case ViewMode.both:
-        lyricsText = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(bhajan.lyricsDevanagari, style: devanagariStyle),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: _buildOrnament(context),
-            ),
-            Text(bhajan.lyricsRoman, style: romanStyle),
-          ],
-        );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: colorScheme.outlineVariant.withValues(alpha: 0.5)),
           ),
-          child: lyricsText,
+        );
+
+  final Widget lyricsText;
+  switch (viewMode) {
+    case ViewMode.devanagari:
+      lyricsText = Text(bhajan.lyricsDevanagari, style: devanagariStyle);
+    case ViewMode.roman:
+      lyricsText = Text(bhajan.lyricsRoman, style: romanStyle);
+    case ViewMode.both:
+      lyricsText = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(bhajan.lyricsDevanagari, style: devanagariStyle),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: _buildOrnament(context),
+          ),
+          Text(bhajan.lyricsRoman, style: romanStyle),
+        ],
+      );
+  }
+
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
         ),
-        meaningSection,
-      ],
-    );
+        child: lyricsText,
+      ),
+      meaningSection,
+    ],
+  );
 }
 
 /// One bhajan's scrollable content: video (if any), lyrics, and the
@@ -411,12 +528,16 @@ class _BhajanPage extends StatefulWidget {
   const _BhajanPage({
     super.key,
     required this.bhajan,
+    required this.isActivePage,
+    required this.onPlay,
     required this.devanagariTextTheme,
     required this.viewModeNotifier,
     required this.fontSizeNotifier,
   });
 
   final Bhajan bhajan;
+  final bool isActivePage;
+  final VoidCallback onPlay;
   final TextTheme devanagariTextTheme;
   final ValueNotifier<ViewMode> viewModeNotifier;
   final ValueNotifier<double> fontSizeNotifier;
@@ -426,124 +547,75 @@ class _BhajanPage extends StatefulWidget {
 }
 
 class _BhajanPageState extends State<_BhajanPage> {
-  final _scrollController = ScrollController();
-  final _videoKey = GlobalKey();
-  double? _videoHeight;
-  double _revealFraction = 1;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_onScroll);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measureVideo());
-  }
-
-  @override
-  void dispose() {
-    _scrollController.removeListener(_onScroll);
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  void _measureVideo() {
-    if (_videoHeight != null) return;
-    final box = _videoKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box != null && box.hasSize && mounted) {
-      setState(() => _videoHeight = box.size.height);
-    }
-  }
-
-  void _onScroll() {
-    final height = _videoHeight;
-    if (height == null || height <= 0) return;
-    final fraction = (1 - _scrollController.offset / height).clamp(0.0, 1.0);
-    if (fraction != _revealFraction) {
-      setState(() => _revealFraction = fraction);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final youtubeUrl = widget.bhajan.youtubeUrl;
-    final hasVideo = youtubeUrl != null && youtubeUrl.isNotEmpty;
+    final videoId = bhajanVideoId(widget.bhajan.youtubeUrl);
 
-    return SingleChildScrollView(
-      controller: _scrollController,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (hasVideo) ...[
-            // Scrolls normally with everything below it, and is clipped
-            // from the top as it scrolls past the header — via a tight
-            // ClipRect immediately around just this widget (not a distant
-            // ancestor around the whole scroll area, which wasn't reliably
-            // respected by the video's native WebView layer on at least one
-            // real device), with a custom clipper that shrinks in lockstep
-            // with scroll offset instead of relying on the Scrollable's own
-            // viewport clip.
-            //
-            // Critically, this SizedBox's own LAYOUT SIZE stays constant
-            // (locked in once measured) — only what's *painted* inside it
-            // via the clipper changes with scroll. An earlier version used
-            // Align(heightFactor: ...) to shrink the box itself, which
-            // changes its contribution to the scrollable's total height on
-            // every scroll frame — that fights with the scroll position
-            // itself (shrinking content above the viewport while a fixed
-            // pixel offset is applied to it) and threw the video wildly out
-            // of position. Keeping layout size fixed and only clipping
-            // paint avoids that feedback loop entirely.
-            SizedBox(
-              key: _videoKey,
-              width: double.infinity,
-              child: ClipRect(
-                clipper: _revealFraction >= 1
-                    ? null
-                    : _BottomUpRevealClipper(_revealFraction),
-                child: YoutubePlayerSection(youtubeUrl: youtubeUrl),
+    return AnimatedBuilder(
+      animation: NowPlayingService.instance,
+      builder: (context, _) {
+        // The shared player draws itself in this page's card while this is
+        // the bhajan playing and the page being looked at. The card then
+        // sits above the lyrics instead of scrolling with them: the player
+        // is drawn by following this card, and a card that scrolled would
+        // carry the video out over the header with it.
+        final isLive =
+            videoId != null &&
+            widget.isActivePage &&
+            NowPlayingService.instance.isCurrent(videoId);
+
+        return Column(
+          children: [
+            if (isLive)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: BhajanVideoCard(
+                  videoId: videoId,
+                  isLive: true,
+                  onPlay: widget.onPlay,
+                ),
+              ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (videoId != null) ...[
+                      if (!isLive) ...[
+                        BhajanVideoCard(
+                          videoId: videoId,
+                          isLive: false,
+                          onPlay: widget.onPlay,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      _buildOrnament(context),
+                      const SizedBox(height: 16),
+                    ],
+                    ValueListenableBuilder<ViewMode>(
+                      valueListenable: widget.viewModeNotifier,
+                      builder: (context, viewMode, _) =>
+                          ValueListenableBuilder<double>(
+                            valueListenable: widget.fontSizeNotifier,
+                            builder: (context, fontSize, _) => _buildLyrics(
+                              context,
+                              widget.bhajan,
+                              widget.devanagariTextTheme,
+                              viewMode,
+                              fontSize,
+                            ),
+                          ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 16),
-            _buildOrnament(context),
-            const SizedBox(height: 16),
           ],
-          ValueListenableBuilder<ViewMode>(
-            valueListenable: widget.viewModeNotifier,
-            builder: (context, viewMode, _) => ValueListenableBuilder<double>(
-              valueListenable: widget.fontSizeNotifier,
-              builder: (context, fontSize, _) => _buildLyrics(
-                context,
-                widget.bhajan,
-                widget.devanagariTextTheme,
-                viewMode,
-                fontSize,
-              ),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
-}
-
-/// Clips to just the bottom `revealFraction` of the given size — used to
-/// make the video look like it's scrolling up and disappearing under the
-/// header from the top, while its underlying box keeps its full, constant
-/// layout size (see the comment where this is used).
-class _BottomUpRevealClipper extends CustomClipper<Rect> {
-  const _BottomUpRevealClipper(this.revealFraction);
-
-  final double revealFraction;
-
-  @override
-  Rect getClip(Size size) {
-    final hiddenHeight = size.height * (1 - revealFraction);
-    return Rect.fromLTWH(0, hiddenHeight, size.width, size.height - hiddenHeight);
-  }
-
-  @override
-  bool shouldReclip(covariant _BottomUpRevealClipper oldClipper) =>
-      oldClipper.revealFraction != revealFraction;
 }
 
 /// Compact pill that opens a menu to switch between Devanagari, Roman, and
@@ -557,10 +629,10 @@ class _ViewModeDropdown extends StatelessWidget {
   final ValueChanged<ViewMode> onChanged;
 
   String _label(AppLocalizations l10n, ViewMode mode) => switch (mode) {
-        ViewMode.devanagari => l10n.viewModeDevanagari,
-        ViewMode.roman => l10n.viewModeRoman,
-        ViewMode.both => l10n.viewModeBoth,
-      };
+    ViewMode.devanagari => l10n.viewModeDevanagari,
+    ViewMode.roman => l10n.viewModeRoman,
+    ViewMode.both => l10n.viewModeBoth,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -573,7 +645,10 @@ class _ViewModeDropdown extends StatelessWidget {
       offset: const Offset(0, 46),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       itemBuilder: (context) => ViewMode.values
-          .map((mode) => PopupMenuItem(value: mode, child: Text(_label(l10n, mode))))
+          .map(
+            (mode) =>
+                PopupMenuItem(value: mode, child: Text(_label(l10n, mode))),
+          )
           .toList(),
       child: Container(
         height: 40,
@@ -581,7 +656,9 @@ class _ViewModeDropdown extends StatelessWidget {
         decoration: BoxDecoration(
           color: colorScheme.surfaceContainerHigh,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: colorScheme.outlineVariant.withValues(alpha: 0.5)),
+          border: Border.all(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -589,9 +666,9 @@ class _ViewModeDropdown extends StatelessWidget {
             Text(
               _label(l10n, value),
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: colorScheme.primary,
-                  ),
+                fontWeight: FontWeight.w700,
+                color: colorScheme.primary,
+              ),
             ),
             const SizedBox(width: 4),
             Icon(Icons.expand_more, size: 18, color: colorScheme.primary),

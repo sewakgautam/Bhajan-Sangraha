@@ -12,7 +12,6 @@ import 'firebase_options.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/bhajan_list_screen.dart';
 import 'screens/bookmarks_screen.dart';
-import 'screens/force_update_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/mandali_home_screen.dart';
 import 'screens/mandali_scan_screen.dart';
@@ -24,21 +23,24 @@ import 'services/mandali_reminder_service.dart';
 import 'screens/settings_screen.dart';
 import 'screens/splash_screen.dart';
 import 'services/ad_service.dart';
+import 'services/app_navigator.dart';
 import 'services/auth_service.dart';
 import 'services/bookmark_service.dart';
 import 'services/feedback_service.dart';
 import 'services/festival_service.dart';
 import 'services/hive_service.dart';
 import 'services/notification_service.dart';
+import 'services/now_playing_service.dart';
 import 'services/prefs_service.dart';
 import 'services/sync_service.dart';
 import 'services/review_prompt.dart';
 import 'services/usage_tracker.dart';
-import 'services/update_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/banner_ad_widget.dart';
 import 'widgets/bottom_nav.dart';
+import 'widgets/update_prompt.dart';
 import 'widgets/feedback_dialog.dart';
+import 'widgets/now_playing_panel.dart';
 
 void main() {
   // Catches anything that reaches neither FlutterError.onError (framework
@@ -85,7 +87,6 @@ class _AppBootstrap extends StatefulWidget {
 class _AppBootstrapState extends State<_AppBootstrap> {
   bool _ready = false;
   bool _hasBhajans = false;
-  UpdateCheckResult? _forceUpdate;
 
   @override
   void initState() {
@@ -130,17 +131,6 @@ class _AppBootstrapState extends State<_AppBootstrap> {
         FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
         return true;
       };
-
-      final updateCheck = await UpdateService.instance.check();
-      if (updateCheck.mustUpdate) {
-        await minSplashDuration;
-        if (!mounted) return;
-        setState(() {
-          _forceUpdate = updateCheck;
-          _ready = true;
-        });
-        return;
-      }
 
       unawaited(AdService.instance.initialize());
       await FestivalService.instance.loadFestivals();
@@ -211,13 +201,6 @@ class _AppBootstrapState extends State<_AppBootstrap> {
         ),
       );
     }
-    final forceUpdate = _forceUpdate;
-    if (forceUpdate != null) {
-      return ForceUpdateScreen(
-        message: forceUpdate.message!,
-        storeUrl: forceUpdate.storeUrl!,
-      );
-    }
     return BhajanSangrahaApp(hasBhajans: _hasBhajans);
   }
 }
@@ -252,6 +235,12 @@ class BhajanSangrahaApp extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
+          // Mounts the app's one YouTube player above the navigator, where a
+          // route change cannot tear it down -- the player keeps going, and
+          // collapses to a bar, while the user browses. See [NowPlayingHost].
+          builder: (context, child) => NowPlayingHost(child: child!),
+          navigatorKey: appNavigatorKey,
+          navigatorObservers: [NowPlayingService.routeObserver],
           home: hasBhajans ? const RootShell() : const SplashScreen(),
         );
       },
@@ -286,9 +275,7 @@ class _RootShellState extends State<RootShell>
     );
     // Checked once per RootShell lifetime (app open), after the first
     // frame so the dialog never competes with the initial route transition.
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _maybeShowFeedbackPrompt(),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowPrompts());
   }
 
   Future<void> _syncMandaliReminders() async {
@@ -324,6 +311,15 @@ class _RootShellState extends State<RootShell>
     super.dispose();
   }
 
+  /// At most one dialog per app open. The update offer goes first: it is
+  /// the only one of the two that cannot wait for a better moment, and two
+  /// dialogs in a row on one launch is a pile-on.
+  Future<void> _maybeShowPrompts() async {
+    if (await maybeShowUpdatePrompt(context)) return;
+    if (!mounted) return;
+    await _maybeShowFeedbackPrompt();
+  }
+
   Future<void> _maybeShowFeedbackPrompt() async {
     if (!mounted || !FeedbackService.instance.shouldPrompt) return;
     await showDialog<void>(
@@ -350,6 +346,11 @@ class _RootShellState extends State<RootShell>
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // Reserves the strip the collapsed player docks into, directly
+          // above the banner and the navigation bar. Zero-height while
+          // nothing is playing. The player itself lives above the navigator
+          // (see [NowPlayingHost]) so it survives route changes.
+          const NowPlayingDock(),
           // Only the tabs that have no banner of their own.
           //
           // The banner is a large anchored adaptive one — roughly 100dp,

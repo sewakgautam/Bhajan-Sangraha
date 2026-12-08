@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.1+18
+version: 1.0.1+19
 
 environment:
   sdk: ^3.12.0
@@ -75,6 +75,7 @@ dependencies:
   timezone: ^0.11.1
   flutter_timezone: ^4.1.1
   workmanager: ^0.10.0
+  in_app_update: ^5.0.0
 
 dev_dependencies:
   flutter_test:
@@ -108,10 +109,12 @@ flutter_launcher_icons:
 # reasoning as adaptive_icon_background above.
 # NOTE: re-running `dart run flutter_native_splash:create` rewrites
 # android/app/src/main/res/drawable*/background as a PNG -- a 3.9 MB
-# transcode of this 1 MB JPEG. Those files are checked in as background.webp
-# (560 KB) instead. If you regenerate, re-encode and delete the PNGs:
+# transcode of this 1 MB JPEG. What is checked in instead is a hand-made
+# background.webp of 332 KB, which `@drawable/background` resolves to just
+# as well. So if you regenerate, delete the PNGs it leaves behind (two
+# drawables of one name is a build error) and re-make the WebP:
 #
-#   cwebp -q 90 assets/splash.jpg -o <res>/drawable-v21/background.webp
+#   cwebp -q 80 assets/splash.jpg -o <res>/drawable-v21/background.webp
 flutter_native_splash:
   background_image: assets/splash.jpg
   fullscreen: true
@@ -138,6 +141,13 @@ flutter:
   # long before this app's minSdk. splash.jpg stays on disk UNLISTED -- it is
   # the source flutter_native_splash reads at generation time, and shipping
   # it as well would put the same picture in the app twice.
+  #
+  # splash.webp is still the second copy of that picture: Android shows
+  # res/drawable-v21/background.webp before Flutter starts, and this one is
+  # what main.dart paints for the moment between Flutter starting and the
+  # first screen, so the photo does not blink. Both are encoded from
+  # splash.jpg at WebP q80 -- 332 KB each rather than 557 KB, with the
+  # title's Devanagari edges still clean. Re-encode BOTH or neither.
   assets:
     - assets/festivals.json
     - assets/branding/logo.webp
