@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -17,6 +18,12 @@ import 'hive_service.dart';
 ///
 ///   user_activity/{uid}                     one per install
 ///   user_activity_daily/{uid}_{YYYY-MM-DD}  per Nepal-time day
+///
+/// and two more that only this app has, because only this app has a corpus
+/// worth ranking:
+///
+///   bhajan_stats/{bhajanId}                 lifetime reads of one bhajan
+///   bhajan_reads_daily/{YYYY-MM-DD}_{0-9}   that day's reads, sharded
 ///
 /// ## Why this exists
 ///
@@ -38,8 +45,28 @@ import 'hive_service.dart';
 /// ## What is recorded
 ///
 /// Counts and a heartbeat. Which features were used, how many times, on
-/// what app version and platform. Never what was read, searched for or
+/// what app version and platform. Never what was searched for or
 /// bookmarked — see BhajanFeatures.
+///
+/// Which bhajan was read IS counted, but only in aggregate: the count goes
+/// on the bhajan, in `bhajan_stats/{bhajanId}`, with no uid on it and
+/// nothing on the install's own row. So the panel can say "this bhajan has
+/// been read 2,400 times" and can never say "this person read it" — the
+/// first is what tells us which 433 texts are worth the editing effort,
+/// and the second is nobody's business. The cost of that choice is that
+/// "how many different people read it" is not answerable; a per-install
+/// map would answer it and is deliberately not written.
+///
+/// A read is not an open. [trackBhajanRead] is called by the detail screen
+/// after the reader has stayed on one bhajan for [readAfter]; swiping past
+/// six of them to reach the seventh counts the seventh. Without that the
+/// most-read list would mostly rank whatever sits next to a popular entry.
+///
+/// Push: the install's FCM token and notification permission are written to
+/// its own row so the panel can reach one device — the same mechanism
+/// Krishipatro's admin uses. The token moves to whichever account most
+/// recently registered it (`fcm_token_updated_at`), so a handed-down phone
+/// does not deliver one person's message to another.
 ///
 /// ## Cost
 ///
@@ -53,17 +80,51 @@ class UsageTracker with WidgetsBindingObserver {
 
   static void track(String feature) => instance._track(feature);
 
+  /// One read of one bhajan. See the class comment: aggregate only, and
+  /// only once the reader has actually stayed on it.
+  static void trackBhajanRead(String bhajanId) =>
+      instance._trackBhajanRead(bhajanId);
+
+  /// How long a bhajan has to be on screen before it counts as read.
+  static const readAfter = Duration(seconds: 3);
+
   static const _flushEvery = Duration(minutes: 2);
   static const _heartbeatEvery = Duration(minutes: 5);
   static const _newSessionAfter = Duration(minutes: 30);
-  static const _firstSeenKey = 'usage_first_seen_';
+  // Both of these are "have we already written this once" flags, kept on
+  // the device. That makes them wrong whenever the collection is cleared
+  // server-side: the phone still believes it has reported its first-seen
+  // date and its push token, so it never sends them again and the panel
+  // shows an install with neither.
+  //
+  // The counters were wiped on 2026-12-08 to start them from a known zero,
+  // so both keys carry a suffix: every install reports its first-seen date
+  // and its token once more, and a future wipe needs the same bump. The old
+  // keys are left in the box — three bytes, and clearing them would mean
+  // another migration.
+  static const _firstSeenKey = 'usage_first_seen_v2_';
+  static const _tokenPairKey = 'usage_fcm_uid_token_v2';
+
+  /// `bhajan_reads_daily` is one document per day, which every install on
+  /// earth would be incrementing at once — and a Firestore document takes
+  /// about one write a second before it starts rejecting them. Ten shards
+  /// per day lift that ceiling tenfold for the cost of nine extra reads a
+  /// day on the panel, which reads all ten and adds them up.
+  static const _readShards = 10;
+
+  /// A guard, not a limit anybody reaches: one batch holds 500 writes, and
+  /// the three activity/daily writes share it.
+  static const _maxBhajansPerFlush = 400;
 
   final Map<String, int> _pending = {};
+  final Map<String, int> _bhajanReads = {};
   bool _started = false;
   bool _sessionPending = true;
   DateTime? _pausedAt;
   DateTime _lastWrite = DateTime.fromMillisecondsSinceEpoch(0);
   String _appVersion = '';
+  String? _fcmToken;
+  String? _permission;
   Timer? _timer;
 
   /// Signs the device in anonymously if it has no identity yet.
@@ -105,17 +166,70 @@ class UsageTracker with WidgetsBindingObserver {
     FirebaseAuth.instance.authStateChanges().listen((user) {
       if (user != null) {
         _sessionPending = true;
-        unawaited(_flush(force: true));
+        unawaited(_refreshPushState().then((_) => _flush(force: true)));
       }
     });
 
+    // A rotated token that nobody records is a device the panel still
+    // thinks it can reach and cannot.
+    FirebaseMessaging.instance.onTokenRefresh.listen((token) {
+      _fcmToken = token;
+      unawaited(_flush(force: true));
+    });
+
     _track('app_open');
-    unawaited(_flush(force: true));
+    unawaited(_refreshPushState().then((_) => _flush(force: true)));
   }
 
   void _track(String feature) {
     _pending[feature] = (_pending[feature] ?? 0) + 1;
   }
+
+  void _trackBhajanRead(String bhajanId) {
+    if (bhajanId.isEmpty) return;
+    if (_bhajanReads.length >= _maxBhajansPerFlush &&
+        !_bhajanReads.containsKey(bhajanId)) {
+      unawaited(_flush(force: true));
+      return;
+    }
+    _bhajanReads[bhajanId] = (_bhajanReads[bhajanId] ?? 0) + 1;
+  }
+
+  /// Whether this install can be sent a notification, and the token to send
+  /// it to. Re-read on resume as well as at startup: permission is often
+  /// granted from system settings with the app in the background, and until
+  /// it is, iOS has no token to give.
+  Future<void> _refreshPushState() async {
+    try {
+      final settings = await FirebaseMessaging.instance
+          .getNotificationSettings()
+          .timeout(const Duration(seconds: 5));
+      _permission = switch (settings.authorizationStatus) {
+        AuthorizationStatus.authorized => 'granted',
+        AuthorizationStatus.provisional => 'provisional',
+        AuthorizationStatus.denied => 'denied',
+        AuthorizationStatus.notDetermined => 'not_determined',
+      };
+      // On iOS getToken() throws until APNs has issued a device token,
+      // which only happens once permission has been granted.
+      if (Platform.isIOS) {
+        final apns = await FirebaseMessaging.instance.getAPNSToken().timeout(
+          const Duration(seconds: 5),
+        );
+        if (apns == null) return;
+      }
+      _fcmToken = await FirebaseMessaging.instance.getToken().timeout(
+        const Duration(seconds: 10),
+      );
+    } catch (e) {
+      debugPrint('[Usage] push state refresh failed: $e');
+    }
+  }
+
+  /// Which of the ten daily shards this install writes to. Stable per
+  /// install, so one device's reads always land in the same shard and the
+  /// day's total is the sum of all ten.
+  int _shardFor(String uid) => uid.hashCode.abs() % _readShards;
 
   void _tick() {
     if (DateTime.now().difference(_lastWrite) >= _flushEvery) {
@@ -139,6 +253,7 @@ class UsageTracker with WidgetsBindingObserver {
         _track('app_open');
       }
       _pausedAt = null;
+      unawaited(_refreshPushState().then((_) => _flush(force: true)));
     }
   }
 
@@ -160,6 +275,7 @@ class UsageTracker with WidgetsBindingObserver {
     final now = DateTime.now();
     if (!force &&
         _pending.isEmpty &&
+        _bhajanReads.isEmpty &&
         !_sessionPending &&
         now.difference(_lastWrite) < _heartbeatEvery) {
       return;
@@ -170,6 +286,8 @@ class UsageTracker with WidgetsBindingObserver {
     // queue still delivers them.
     final counts = Map<String, int>.from(_pending);
     _pending.clear();
+    final reads = Map<String, int>.from(_bhajanReads);
+    _bhajanReads.clear();
     final newSession = _sessionPending;
     _sessionPending = false;
 
@@ -177,6 +295,13 @@ class UsageTracker with WidgetsBindingObserver {
       final box = HiveService.instance.metaBox;
       final firstSeenKey = '$_firstSeenKey$uid';
       final firstSeen = box.get(firstSeenKey) != true;
+
+      final token = _fcmToken;
+      final pair = token == null ? null : '$uid|$token';
+      // fcm_token_updated_at says which account most recently held this
+      // device's token — the panel refuses to push to an older holder, so
+      // it is only moved when the uid/token pairing actually changes.
+      final tokenChanged = pair != null && box.get(_tokenPairKey) != pair;
 
       final serverNow = FieldValue.serverTimestamp();
       final platform = Platform.isIOS ? 'ios' : 'android';
@@ -210,7 +335,43 @@ class UsageTracker with WidgetsBindingObserver {
         if (featureIncs.isNotEmpty) 'feature_counts': featureIncs,
         if (featureIncs.isNotEmpty)
           'feature_last_used': {for (final k in counts.keys) k: serverNow},
+        if (_permission != null) 'notification_permission': _permission,
+        if (tokenChanged) 'fcm_token': token,
+        if (tokenChanged) 'fcm_token_updated_at': serverNow,
       }, SetOptions(merge: true));
+
+      // ── Per-bhajan reads ────────────────────────────────────────────
+      //
+      // No uid on either document. One write per bhajan read in this
+      // window plus one for the day's shard, which is why reads are
+      // buffered rather than sent per tap.
+      if (reads.isNotEmpty) {
+        for (final e in reads.entries) {
+          batch.set(db.collection('bhajan_stats').doc(e.key), {
+            // Redundant with the document id, and kept anyway: the
+            // security rule checks the two against each other, which is
+            // the only field-level check possible on a document whose
+            // other two fields are an increment and a server timestamp.
+            'bhajan_id': e.key,
+            'reads': FieldValue.increment(e.value),
+            'last_read_at': serverNow,
+          }, SetOptions(merge: true));
+        }
+        batch.set(
+          db
+              .collection('bhajan_reads_daily')
+              .doc('${day}_${_shardFor(uid)}'),
+          {
+            'date': day,
+            'reads': {
+              for (final e in reads.entries) e.key: FieldValue.increment(
+                e.value,
+              ),
+            },
+          },
+          SetOptions(merge: true),
+        );
+      }
 
       _lastWrite = now;
       // Not awaited: offline, commit() only resolves once the server acks,
@@ -221,6 +382,7 @@ class UsageTracker with WidgetsBindingObserver {
         }),
       );
       if (firstSeen) await box.put(firstSeenKey, true);
+      if (tokenChanged) await box.put(_tokenPairKey, pair);
     } catch (e) {
       debugPrint('[Usage] flush failed: $e');
     }

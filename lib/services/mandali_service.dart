@@ -526,11 +526,36 @@ class MandaliService {
   bool isLastAdmin(Mandali mandali) =>
       mandali.isAdmin(uid) && mandali.admins.length <= 1;
 
-  /// Deletes the mandali, its members and its sessions.
+  /// Deletes every document in [query], in batches.
+  ///
+  /// Returns how many it deleted, so a caller can sweep a second time: a
+  /// phone that was offline can deliver a join or an RSVP after the first
+  /// pass has already read the collection, and that write lands in a
+  /// collection whose parent is about to go.
+  Future<int> _deleteAll(Query<Map<String, dynamic>> query) async {
+    final snap = await query.get();
+    for (var i = 0; i < snap.docs.length; i += 400) {
+      final batch = _db.batch();
+      for (final doc in snap.docs.skip(i).take(400)) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+    }
+    return snap.docs.length;
+  }
+
+  /// Deletes the mandali and everything underneath it.
   ///
   /// For the last admin who wants out of a group that is finished. Firestore
-  /// does not cascade, so the subcollections are removed first — skipping
-  /// them would leave orphaned documents that nothing can reach.
+  /// does not cascade — deleting a document leaves its subcollections
+  /// behind as unreachable orphans — so this walks the whole tree, deepest
+  /// first.
+  ///
+  /// That includes each session's `rsvps`, which an earlier version missed:
+  /// it deleted the session documents and left their RSVP rows under them,
+  /// so three deleted mandalis in production were found still holding
+  /// people's names and attendance. An RSVP row is somebody's name, and a
+  /// group that has been deleted must not keep it.
   Future<void> deleteMandali(String id) async {
     // Announce the intent before touching anything. The rules refuse to let
     // the last admin delete their own member row, which is what stops
@@ -543,16 +568,32 @@ class MandaliService {
       'updatedAt': FieldValue.serverTimestamp(),
     });
 
-    for (final sub in ['sessions', 'members']) {
-      final snap = await _col.doc(id).collection(sub).get();
-      for (var i = 0; i < snap.docs.length; i += 400) {
-        final batch = _db.batch();
-        for (final doc in snap.docs.skip(i).take(400)) {
-          batch.delete(doc.reference);
-        }
-        await batch.commit();
+    // Two passes. The first clears what is there, the second catches a
+    // write that arrived while the first was running — a phone that was
+    // offline can still deliver a join or an RSVP — and costs nothing once
+    // there is nothing left to find.
+    final sessionIds = <String>{};
+    for (var pass = 0; pass < 2; pass++) {
+      final sessions = await _col.doc(id).collection('sessions').get();
+      sessionIds.addAll(sessions.docs.map((d) => d.id));
+
+      var removed = 0;
+      // Every session id seen so far, not just the ones still listed: an
+      // RSVP can land under a session this loop has already deleted, and a
+      // client cannot list a document that no longer exists — so the ids
+      // have to be remembered rather than re-read.
+      for (final sessionId in sessionIds) {
+        removed += await _deleteAll(
+          _col.doc(id).collection('sessions').doc(sessionId).collection('rsvps'),
+        );
       }
+      removed += await _deleteAll(_col.doc(id).collection('sessions'));
+      removed += await _deleteAll(_col.doc(id).collection('members'));
+      if (removed == 0) break;
     }
+
+    // The mandali document last: the rules check admin rights by reading
+    // it, so deleting it first would deny every cascade above.
     await _col.doc(id).delete();
     await MandaliChanges.instance.forget(id);
     await MandaliCache.instance.forget(id);
@@ -686,8 +727,16 @@ class MandaliService {
         'status': s.wire,
       });
 
-  Future<void> deleteSession(String id, String sessionId) =>
-      _col.doc(id).collection('sessions').doc(sessionId).delete();
+  /// Removes one kirtan from the programme, and the answers to it.
+  ///
+  /// The RSVPs go first, for the same reason as in [deleteMandali]: a
+  /// deleted session used to leave its rsvps subcollection behind, holding
+  /// the names of everyone who had answered, reachable by nothing.
+  Future<void> deleteSession(String id, String sessionId) async {
+    final session = _col.doc(id).collection('sessions').doc(sessionId);
+    await _deleteAll(session.collection('rsvps'));
+    await session.delete();
+  }
 
   /// Fills the rotation forward: one session per week, following the line
   /// from whoever is next, so the representative does not enter them by hand.

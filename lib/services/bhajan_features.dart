@@ -3,17 +3,23 @@
 /// These strings are written into Firestore, so renaming one loses its
 /// history. Add rather than rename.
 ///
-/// NOTE: nothing reads them yet. OneLabs has kpFeatures.ts, ifarmFeatures.ts
-/// and nabikaranFeatures.ts, but no bhajanFeatures.ts — its Bhajan dashboard
-/// shows installs and active counts only (src/lib/bhajanActivity.ts). The
-/// counts below are being recorded against the day somebody writes that
-/// page; until then they are write-only.
+/// Read by OneLabs' Bhajan silo — src/lib/bhajanFeatures.ts holds the same
+/// list with a label and a group for each key, and the Feature usage page
+/// is built from it. A key added here without being added there still
+/// shows up, under its raw name.
 ///
-/// What is counted is deliberately shallow: that a bhajan was opened, not
-/// WHICH bhajan; that a search happened, not what was typed. The app is a
-/// devotional one and what somebody reads or searches for is nobody's
+/// What is counted is deliberately shallow: that a search happened, not
+/// what was typed; that a bookmark was added, not which. The app is a
+/// devotional one and what somebody saves or searches for is nobody's
 /// business — a count tells us whether a feature earns its place, which is
 /// the only thing this is for.
+///
+/// The one exception is which bhajan was read, and it is an exception only
+/// because it is not kept per person: [UsageTracker.trackBhajanRead] adds
+/// to a counter on the bhajan itself, with no uid anywhere near it. See
+/// the class comment there. [bhajanOpen] below still counts opens of the
+/// reader screen as a feature, which is a different number and a smaller
+/// one — a read needs the reader to stay put for a few seconds.
 class BhajanFeatures {
   BhajanFeatures._();
 
