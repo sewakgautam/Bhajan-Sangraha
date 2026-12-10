@@ -697,6 +697,13 @@
   },
   "settingsLinked": "खाता जोडियो — मण्डली उस्तै रह्यो",
   "settingsTransferred": "\u0938\u093e\u0907\u0928 \u0907\u0928 \u092b\u0924\u094d\u092f\u094b \u2014 \u0924\u092a\u093e\u0908\u0902\u0915\u094b \u092e\u0923\u094d\u0921\u0932\u0940 \u092f\u0938\u0948 \u0916\u093e\u0924\u093e\u092e\u093e \u0938\u093e\u0930\u093f\u092f\u094b",
+  "pocketLockTitle": "स्क्रिन लक भयो",
+  "pocketLockBody": "थिच्दा केही हुन्न। बजेको सामग्री बजिरहनेथ्यो — मोबाइल खल्तीमा राख्नुहोस्।",
+  "pocketLockHoldToUnlock": "खोल्न थिचिरहनुहोस्",
+  "pocketLockHolding": "थिचिरहनुहोस्…",
+  "pocketLockTapWontDoIt": "केवल छुने काम गर्दैन",
+  "pocketLockPuja": "पूजा विधि",
+  "pocketLockButton": "स्क्रिन लक गर्नुहोस्",
   "settingsTransferPending": "\u0938\u093e\u0907\u0928 \u0907\u0928 \u092b\u0924\u094d\u092f\u094b\u0964 \u0924\u092a\u093e\u0908\u0902\u0915\u094b \u092e\u0923\u094d\u0921\u0932\u0940 \u0905\u091c\u0948 \u0938\u093e\u0930\u093f\u0928\u0947 \u0915\u094d\u0930\u092e\u092e\u093e \u091b \u2014 \u0907\u0928\u094d\u091f\u0930\u0928\u0947\u091f \u091c\u094b\u0921\u093f\u092f\u092a\u091b\u093f \u092a\u0942\u0930\u093e \u0939\u0941\u0928\u0947\u091b\u0964",
   "@settingsLinked": {
     "description": "Settings"

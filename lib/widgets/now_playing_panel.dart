@@ -3,6 +3,7 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/now_playing_service.dart';
+import '../services/pocket_lock.dart';
 
 /// Height of the collapsed bar.
 const double nowPlayingBarHeight = 64;
@@ -372,6 +373,14 @@ class _Controls extends StatelessWidget {
             onPressed: hasNext ? service.next : null,
             tooltip: l10n.playerNext,
             icon: const Icon(Icons.skip_next),
+          ),
+          IconButton(
+            // Carry the phone without it being driven by a pocket. Here
+            // rather than in a menu because it is only wanted at the moment
+            // something is playing, which is exactly when this bar is up.
+            onPressed: PocketLock.instance.lock,
+            tooltip: l10n.pocketLockButton,
+            icon: const Icon(Icons.lock_outline),
           ),
           IconButton(
             onPressed: service.stop,

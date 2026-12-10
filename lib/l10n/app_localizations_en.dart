@@ -740,6 +740,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Signed in — your mandali moved across to this account';
 
   @override
+  String get pocketLockTitle => 'Screen locked';
+
+  @override
+  String get pocketLockBody =>
+      'Taps do nothing. Whatever is playing keeps playing — put the phone in your pocket.';
+
+  @override
+  String get pocketLockHoldToUnlock => 'Hold to unlock';
+
+  @override
+  String get pocketLockHolding => 'Keep holding…';
+
+  @override
+  String get pocketLockTapWontDoIt => 'A tap will not do it';
+
+  @override
+  String get pocketLockPuja => 'Puja vidhi';
+
+  @override
+  String get pocketLockButton => 'Lock the screen';
+
+  @override
   String get settingsTransferPending =>
       'Signed in. Your mandali is still being moved across — it will finish next time you are online.';
 

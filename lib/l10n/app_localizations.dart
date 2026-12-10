@@ -1424,6 +1424,48 @@ abstract class AppLocalizations {
   /// **'साइन इन फत्यो — तपाईंको मण्डली यसै खातामा सारियो'**
   String get settingsTransferred;
 
+  /// No description provided for @pocketLockTitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'स्क्रिन लक भयो'**
+  String get pocketLockTitle;
+
+  /// No description provided for @pocketLockBody.
+  ///
+  /// In ne, this message translates to:
+  /// **'थिच्दा केही हुन्न। बजेको सामग्री बजिरहनेथ्यो — मोबाइल खल्तीमा राख्नुहोस्।'**
+  String get pocketLockBody;
+
+  /// No description provided for @pocketLockHoldToUnlock.
+  ///
+  /// In ne, this message translates to:
+  /// **'खोल्न थिचिरहनुहोस्'**
+  String get pocketLockHoldToUnlock;
+
+  /// No description provided for @pocketLockHolding.
+  ///
+  /// In ne, this message translates to:
+  /// **'थिचिरहनुहोस्…'**
+  String get pocketLockHolding;
+
+  /// No description provided for @pocketLockTapWontDoIt.
+  ///
+  /// In ne, this message translates to:
+  /// **'केवल छुने काम गर्दैन'**
+  String get pocketLockTapWontDoIt;
+
+  /// No description provided for @pocketLockPuja.
+  ///
+  /// In ne, this message translates to:
+  /// **'पूजा विधि'**
+  String get pocketLockPuja;
+
+  /// No description provided for @pocketLockButton.
+  ///
+  /// In ne, this message translates to:
+  /// **'स्क्रिन लक गर्नुहोस्'**
+  String get pocketLockButton;
+
   /// No description provided for @settingsTransferPending.
   ///
   /// In ne, this message translates to:

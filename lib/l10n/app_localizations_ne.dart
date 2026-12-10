@@ -740,6 +740,28 @@ class AppLocalizationsNe extends AppLocalizations {
       'साइन इन फत्यो — तपाईंको मण्डली यसै खातामा सारियो';
 
   @override
+  String get pocketLockTitle => 'स्क्रिन लक भयो';
+
+  @override
+  String get pocketLockBody =>
+      'थिच्दा केही हुन्न। बजेको सामग्री बजिरहनेथ्यो — मोबाइल खल्तीमा राख्नुहोस्।';
+
+  @override
+  String get pocketLockHoldToUnlock => 'खोल्न थिचिरहनुहोस्';
+
+  @override
+  String get pocketLockHolding => 'थिचिरहनुहोस्…';
+
+  @override
+  String get pocketLockTapWontDoIt => 'केवल छुने काम गर्दैन';
+
+  @override
+  String get pocketLockPuja => 'पूजा विधि';
+
+  @override
+  String get pocketLockButton => 'स्क्रिन लक गर्नुहोस्';
+
+  @override
   String get settingsTransferPending =>
       'साइन इन फत्यो। तपाईंको मण्डली अजै सारिने क्रममा छ — इन्टरनेट जोडियपछि पूरा हुनेछ।';
 

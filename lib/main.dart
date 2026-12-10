@@ -26,6 +26,7 @@ import 'screens/splash_screen.dart';
 import 'services/ad_service.dart';
 import 'services/app_navigator.dart';
 import 'services/auth_service.dart';
+import 'widgets/pocket_lock_overlay.dart';
 import 'services/identity_transfer.dart';
 import 'services/bookmark_service.dart';
 import 'services/feedback_service.dart';
@@ -292,7 +293,12 @@ class BhajanSangrahaApp extends StatelessWidget {
             color: Theme.of(context).scaffoldBackgroundColor,
             child: SafeArea(
               top: false,
-              child: NowPlayingHost(child: child!),
+              // Outside the SafeArea's child but inside nothing else: the
+              // pocket lock has to cover the player bar and the navigation
+              // bar too, or a pocket still reaches whatever is left out.
+              child: PocketLockOverlay(
+                child: NowPlayingHost(child: child!),
+              ),
             ),
           ),
           navigatorKey: appNavigatorKey,
