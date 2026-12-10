@@ -10,7 +10,7 @@ import '../services/bookmark_service.dart';
 import '../services/festival_service.dart';
 import '../services/greeting_service.dart';
 import '../services/hive_service.dart';
-import '../services/prefs_service.dart';
+import '../services/sign_in_flow.dart';
 import '../services/sync_service.dart';
 import '../widgets/bhajan_card.dart';
 import '../widgets/category_chips.dart';
@@ -109,25 +109,8 @@ class _BhajanListScreenState extends State<BhajanListScreen> {
     final existing = AuthService.instance.accountUid;
     if (existing != null) return existing;
 
-    try {
-      final user = await AuthService.instance.signInWithGoogle();
-      if (user == null) return null;
-      await BookmarkService.instance.reconcile(user.uid);
-      await PrefsService.instance.syncFontSizeOnSignIn(user.uid);
-      if (!mounted) return user.uid;
-      final l10n = AppLocalizations.of(context)!;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.signedInAndSynced(user.displayName ?? ''))),
-      );
-      return user.uid;
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)!.signInFailed)),
-        );
-      }
-      return null;
-    }
+    final user = await signInAndReport(context);
+    return user?.uid;
   }
 
   @override

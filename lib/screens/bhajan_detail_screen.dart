@@ -9,6 +9,7 @@ import '../services/usage_tracker.dart';
 import '../services/auth_service.dart';
 import '../services/bookmark_service.dart';
 import '../services/prefs_service.dart';
+import '../services/sign_in_flow.dart';
 import '../services/share_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/attribution_block.dart';
@@ -198,31 +199,12 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
     final existing = AuthService.instance.accountUid;
     if (existing != null) return existing;
 
-    try {
-      final user = await AuthService.instance.signInWithGoogle();
-      if (user == null) return null;
-      await BookmarkService.instance.reconcile(user.uid);
-      await PrefsService.instance.syncFontSizeOnSignIn(user.uid);
-      if (!mounted) return user.uid;
+    final user = await signInAndReport(context);
+    if (user == null) return null;
+    if (mounted) {
       _fontSizeNotifier.value = PrefsService.instance.getFontSize();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(
-              context,
-            )!.signedInAndSynced(user.displayName ?? ''),
-          ),
-        ),
-      );
-      return user.uid;
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)!.signInFailed)),
-        );
-      }
-      return null;
     }
+    return user.uid;
   }
 
   @override

@@ -1544,6 +1544,12 @@ abstract class AppLocalizations {
   /// **'इन्टरनेट छैन। जोडिएपछि फेरि प्रयास गर्नुहोस्।'**
   String get signInOffline;
 
+  /// No description provided for @signInUseSettings.
+  ///
+  /// In ne, this message translates to:
+  /// **'त्यो Google खाता पहिलेदेखि रहेको देखियो। त्यसमा साइन इन गर्न सेटिंग खोल्नुहोस्।'**
+  String get signInUseSettings;
+
   /// Sign in
   ///
   /// In ne, this message translates to:

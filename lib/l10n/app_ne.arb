@@ -799,6 +799,7 @@
     }
   },
   "signInOffline": "इन्टरनेट छैन। जोडिएपछि फेरि प्रयास गर्नुहोस्।",
+  "signInUseSettings": "त्यो Google खाता पहिलेदेखि रहेको देखियो। त्यसमा साइन इन गर्न सेटिंग खोल्नुहोस्।",
   "@signInOffline": {
     "description": "Sign in"
   },

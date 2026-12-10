@@ -9,7 +9,7 @@ import '../services/usage_tracker.dart';
 import '../services/auth_service.dart';
 import '../services/bookmark_service.dart';
 import '../services/hive_service.dart';
-import '../services/prefs_service.dart';
+import '../services/sign_in_flow.dart';
 import '../theme/app_theme.dart';
 import '../widgets/bhajan_card.dart';
 import '../widgets/branded_app_bar_title.dart';
@@ -31,28 +31,8 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   }
 
   Future<void> _signIn() async {
-    try {
-      final user = await AuthService.instance.signInWithGoogle();
-      if (user == null) return; // cancelled by user
-      await BookmarkService.instance.reconcile(user.uid);
-      await PrefsService.instance.syncFontSizeOnSignIn(user.uid);
-      if (!mounted) return;
-      setState(() {});
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(
-              context,
-            )!.signedInAndSynced(user.displayName ?? ''),
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.signInFailed)),
-      );
-    }
+    await signInAndReport(context);
+    if (mounted) setState(() {});
   }
 
   /// A bookmarked text from whichever collection holds it.

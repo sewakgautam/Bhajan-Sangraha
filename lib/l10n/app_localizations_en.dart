@@ -812,6 +812,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'No connection. Try again once you are back online.';
 
   @override
+  String get signInUseSettings =>
+      'That Google account already exists. Open Settings to sign in to it.';
+
+  @override
   String get signInSwitchTitle => 'That Google account already exists';
 
   @override

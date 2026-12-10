@@ -811,6 +811,10 @@ class AppLocalizationsNe extends AppLocalizations {
   String get signInOffline => 'इन्टरनेट छैन। जोडिएपछि फेरि प्रयास गर्नुहोस्।';
 
   @override
+  String get signInUseSettings =>
+      'त्यो Google खाता पहिलेदेखि रहेको देखियो। त्यसमा साइन इन गर्न सेटिंग खोल्नुहोस्।';
+
+  @override
   String get signInSwitchTitle => 'यो Google खाता पहिले नै छ';
 
   @override
