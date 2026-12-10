@@ -74,4 +74,8 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // For enableEdgeToEdge() in MainActivity. Already on the classpath
+    // transitively via the Flutter embedding; named explicitly because the
+    // app's own source calls it.
+    implementation("androidx.activity:activity-ktx:1.9.3")
 }

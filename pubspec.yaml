@@ -125,7 +125,15 @@ flutter_launcher_icons:
 #   cwebp -q 80 assets/splash.jpg -o <res>/drawable-v21/background.webp
 flutter_native_splash:
   background_image: assets/splash.jpg
-  fullscreen: true
+  # false, and it must stay false: `fullscreen: true` is what wrote
+  # android:windowFullscreen into all four styles.xml, and that is an
+  # opt-out of the edge-to-edge the app now declares (MainActivity's
+  # enableEdgeToEdge, SystemUiMode.edgeToEdge in main.dart). Regenerating
+  # with it on puts the opt-out back and the Play Console warning with it.
+  # The splash still covers the screen — edge-to-edge draws behind the
+  # system bars rather than hiding them, so the only difference is that the
+  # clock stays visible over it.
+  fullscreen: false
   android_12:
     image: assets/branding/splash_icon_android12.png
     icon_background_color: "#350712"

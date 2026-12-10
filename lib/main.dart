@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -58,6 +59,28 @@ void main() {
   runZonedGuarded(
     () {
       final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+
+      // Draw behind the status and navigation bars.
+      //
+      // MainActivity already calls enableEdgeToEdge(), and targetSdk 36
+      // means Android 15 enforces it regardless — but Flutter's default
+      // SystemUiMode puts the app back above the navigation bar, so without
+      // this the window is edge-to-edge and the app is not, which is the
+      // mismatch Play Console reports as "Edge-to-edge may not display for
+      // all users".
+      //
+      // Transparent bars rather than a scrim: screens set their own icon
+      // brightness through AnnotatedRegion (see home_screen), and a
+      // translucent system scrim over a maroon band reads as a dirty stripe.
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      SystemChrome.setSystemUIOverlayStyle(
+        const SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarDividerColor: Colors.transparent,
+        ),
+      );
+
       // Keeps the OS splash up past Flutter's first frame so there's no blank
       // flash before our own splash below takes over.
       FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
@@ -250,7 +273,28 @@ class BhajanSangrahaApp extends StatelessWidget {
           // Mounts the app's one YouTube player above the navigator, where a
           // route change cannot tear it down -- the player keeps going, and
           // collapses to a bar, while the user browses. See [NowPlayingHost].
-          builder: (context, child) => NowPlayingHost(child: child!),
+          // One place to keep content clear of the system bars, instead of
+          // a SafeArea in each of the eighteen screens that scroll.
+          //
+          // The app draws edge-to-edge now, so without this a pushed list
+          // runs under the gesture bar and its last row sits behind it.
+          // top is left alone deliberately: AppBar and the pinned header in
+          // home_screen already inset themselves, and padding here as well
+          // would double it.
+          //
+          // SafeArea also removes the inset it consumed from MediaQuery, so
+          // the shell's NavigationBar — which insets itself too — stops
+          // adding its own and the gap is applied exactly once.
+          //
+          // ColoredBox because the strip this frees up behind the gesture
+          // bar is outside the Scaffold and would otherwise paint black.
+          builder: (context, child) => ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: SafeArea(
+              top: false,
+              child: NowPlayingHost(child: child!),
+            ),
+          ),
           navigatorKey: appNavigatorKey,
           navigatorObservers: [NowPlayingService.routeObserver],
           home: hasBhajans ? const RootShell() : const SplashScreen(),
