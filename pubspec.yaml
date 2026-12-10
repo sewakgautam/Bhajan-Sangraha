@@ -150,6 +150,13 @@ flutter:
   # the source flutter_native_splash reads at generation time, and shipping
   # it as well would put the same picture in the app twice.
   #
+  # splash_icon_android12.png is UNLISTED for the same reason, and stays a
+  # PNG because of it: nothing in lib/ loads it. It is a generator input --
+  # flutter_launcher_icons reads it as the adaptive foreground and
+  # flutter_native_splash bakes it into res/drawable*/android12splash.png --
+  # and both want PNG. Listing it here shipped a 91 KB copy that no code
+  # could reach.
+  #
   # splash.webp is still the second copy of that picture: Android shows
   # res/drawable-v21/background.webp before Flutter starts, and this one is
   # what main.dart paints for the moment between Flutter starting and the
@@ -159,7 +166,6 @@ flutter:
   assets:
     - assets/festivals.json
     - assets/branding/logo.webp
-    - assets/branding/splash_icon_android12.png
     - assets/splash.webp
 
   # An image asset can refer to one or more resolution-specific "variants", see
