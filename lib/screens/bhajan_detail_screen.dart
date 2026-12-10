@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/bhajan.dart';
+import '../models/devotional_text.dart';
 import '../services/bhajan_features.dart';
 import '../services/review_prompt.dart';
 import '../services/usage_tracker.dart';
@@ -21,17 +21,55 @@ import '../services/now_playing_service.dart';
 import '../widgets/now_playing_panel.dart';
 import '../widgets/youtube_player_section.dart';
 
+/// Which kind of text this screen was opened on.
+///
+/// The screen reads a [DevotionalText] and does not otherwise care, but two
+/// things outside it do: what gets counted, and what a suggestion filed from
+/// here is filed against. A shlok open counted as a bhajan open is how the
+/// two numbers meant nothing while these shared a collection.
+enum TextKind {
+  bhajan(
+    openFeature: BhajanFeatures.bhajanOpen,
+    suggestFeature: BhajanFeatures.bhajanSuggest,
+    feedbackTopic: 'bhajan',
+  ),
+  shlok(
+    openFeature: BhajanFeatures.shlokDetailOpen,
+    suggestFeature: BhajanFeatures.bhajanSuggest,
+    feedbackTopic: 'shlok',
+  );
+
+  const TextKind({
+    required this.openFeature,
+    required this.suggestFeature,
+    required this.feedbackTopic,
+  });
+
+  final String openFeature;
+  final String suggestFeature;
+  final String feedbackTopic;
+}
+
 class BhajanDetailScreen extends StatefulWidget {
   const BhajanDetailScreen({
     super.key,
     required this.bhajans,
     this.initialIndex = 0,
+    this.kind = TextKind.bhajan,
   });
 
-  /// The list this bhajan was opened from (home, a category filter,
+  /// The list this text was opened from (home, a category filter,
   /// bookmarks, search results, ...) — swiping left/right moves within it.
-  final List<Bhajan> bhajans;
+  ///
+  /// Typed as [DevotionalText] rather than `Bhajan` so the same reader
+  /// serves the `shloks` collection: a bhajan and a shlok are different
+  /// entities but the page that shows one is the same page. The name stays
+  /// `bhajans` because every existing caller passes bhajans.
+  final List<DevotionalText> bhajans;
   final int initialIndex;
+
+  /// Defaults to [TextKind.bhajan], so no existing caller changes.
+  final TextKind kind;
 
   @override
   State<BhajanDetailScreen> createState() => _BhajanDetailScreenState();
@@ -60,7 +98,7 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
   @override
   void initState() {
     super.initState();
-    UsageTracker.track(BhajanFeatures.bhajanOpen);
+    UsageTracker.track(widget.kind.openFeature);
     ReviewPrompt.noteBhajanOpened();
     _fontSizeNotifier = ValueNotifier(PrefsService.instance.getFontSize());
     _viewModeNotifier = ValueNotifier(PrefsService.instance.getViewMode());
@@ -303,7 +341,7 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
               UsageTracker.track(BhajanFeatures.bhajanSuggest);
               showSuggestionSheet(
                 context,
-                topic: 'bhajan',
+                topic: widget.kind.feedbackTopic,
                 subject: bhajan.id,
                 // The number and title as the reader sees them — a report
                 // filed against "bhajan-212" alone is hard to place when
@@ -401,7 +439,7 @@ Widget _buildOrnament(BuildContext context) {
 
 Widget _buildLyrics(
   BuildContext context,
-  Bhajan bhajan,
+  DevotionalText bhajan,
   TextTheme devanagariTextTheme,
   ViewMode viewMode,
   double fontSize,
@@ -466,19 +504,19 @@ Widget _buildLyrics(
   final Widget lyricsText;
   switch (viewMode) {
     case ViewMode.devanagari:
-      lyricsText = Text(bhajan.lyricsDevanagari, style: devanagariStyle);
+      lyricsText = Text(bhajan.bodyDevanagari, style: devanagariStyle);
     case ViewMode.roman:
-      lyricsText = Text(bhajan.lyricsRoman, style: romanStyle);
+      lyricsText = Text(bhajan.bodyRoman, style: romanStyle);
     case ViewMode.both:
       lyricsText = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(bhajan.lyricsDevanagari, style: devanagariStyle),
+          Text(bhajan.bodyDevanagari, style: devanagariStyle),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 14),
             child: _buildOrnament(context),
           ),
-          Text(bhajan.lyricsRoman, style: romanStyle),
+          Text(bhajan.bodyRoman, style: romanStyle),
         ],
       );
   }
@@ -535,7 +573,7 @@ class _BhajanPage extends StatefulWidget {
     required this.fontSizeNotifier,
   });
 
-  final Bhajan bhajan;
+  final DevotionalText bhajan;
   final bool isActivePage;
   final VoidCallback onPlay;
   final TextTheme devanagariTextTheme;

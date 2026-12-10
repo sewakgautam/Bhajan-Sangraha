@@ -359,6 +359,19 @@
       }
     }
   },
+  "homeTileShlok": "Shlok collection",
+  "shlokScreenTitle": "Shlok Collection",
+  "shlokListSubtitle": "Sanskrit shlok and stotra, grouped by deity",
+  "shlokNoShloksYet": "No shlok available yet.",
+  "shlokCountLabel": "{count} shlok",
+  "shlokSoonBlurb": "A collection of Sanskrit shlok and stotra.",
+  "@shlokCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "homeTileMantra": "Mantra collection",
   "mantraScreenTitle": "Mantra Collection",
   "mantraListSubtitle": "Nitya mantras, with their meaning and how each is recited",

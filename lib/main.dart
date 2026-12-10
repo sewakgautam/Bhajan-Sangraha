@@ -117,6 +117,10 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     // down with it.
     await HiveService.instance.init();
     await HiveService.instance.migrateBookmarksIfNeeded();
+    // Before anything reads the bhajan corpus: on a phone upgrading across
+    // the shlok split, the stale copies have to be gone by the time the
+    // home screen picks "today's bhajan" from it.
+    await HiveService.instance.purgeMigratedShloksIfNeeded();
 
     try {
       await Firebase.initializeApp(

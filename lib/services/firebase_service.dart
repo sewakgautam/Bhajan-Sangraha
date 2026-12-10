@@ -3,7 +3,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/bhajan.dart';
 import '../models/category.dart';
 import '../models/gita_quote.dart';
+import '../models/mantra.dart';
 import '../models/puja.dart';
+import '../models/shlok.dart';
 
 class FirebaseService {
   FirebaseService._();
@@ -97,6 +99,91 @@ class FirebaseService {
         .get();
     return snapshot.docs
         .map((doc) => Puja.fromFirestore(doc.id, doc.data()))
+        .toList();
+  }
+
+  /// Every live mantra, ordered the way the list groups them.
+  ///
+  /// Ordered server-side like the pujas, so resequencing the corpus — or
+  /// slotting a new deity's mantras in between two existing groups — is a
+  /// data change rather than a release.
+  Future<List<Mantra>> fetchAllMantras() async {
+    final snapshot = await _firestore
+        .collection('mantras')
+        .where('is_active', isEqualTo: true)
+        .orderBy('order')
+        .get();
+    return snapshot.docs
+        .map((doc) => Mantra.fromFirestore(doc.id, doc.data()))
+        .toList();
+  }
+
+  // ------------------------------------------------------------------ shloks
+  //
+  // Paged and counted exactly like the bhajans, and for the same reason:
+  // this is the big half of what used to be one collection — about 345
+  // documents against the bhajans' 78, and most of the download.
+
+  /// How many shloks the first run will download.
+  Future<int?> countPublishedShloks() async {
+    try {
+      final snap = await _firestore
+          .collection('shloks')
+          .where('is_published', isEqualTo: true)
+          .count()
+          .get();
+      return snap.count;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// One page of published shloks, ordered by document id.
+  ///
+  /// Ordering by document id needs no composite index: the automatic
+  /// single-field index on is_published already carries __name__.
+  Future<({List<Shlok> shloks, DocumentSnapshot<Map<String, dynamic>>? last})>
+  fetchPublishedShlokPage({
+    DocumentSnapshot<Map<String, dynamic>>? after,
+    int limit = 60,
+  }) async {
+    var query = _firestore
+        .collection('shloks')
+        .where('is_published', isEqualTo: true)
+        .orderBy(FieldPath.documentId)
+        .limit(limit);
+    if (after != null) query = query.startAfterDocument(after);
+
+    final snapshot = await query.get();
+    return (
+      shloks: snapshot.docs
+          .map((doc) => Shlok.fromFirestore(doc.id, doc.data()))
+          .toList(),
+      last: snapshot.docs.isEmpty ? null : snapshot.docs.last,
+    );
+  }
+
+  Future<List<Shlok>> fetchAllPublishedShloks() async {
+    final snapshot = await _firestore
+        .collection('shloks')
+        .where('is_published', isEqualTo: true)
+        .get();
+    return snapshot.docs
+        .map((doc) => Shlok.fromFirestore(doc.id, doc.data()))
+        .toList();
+  }
+
+  Future<List<Shlok>> fetchShloksUpdatedAfter(int timestamp) async {
+    final snapshot = await _firestore
+        .collection('shloks')
+        .where('is_published', isEqualTo: true)
+        .where(
+          'updated_at',
+          isGreaterThan: Timestamp.fromMillisecondsSinceEpoch(timestamp),
+        )
+        .get();
+    return snapshot.docs
+        .map((doc) => Shlok.fromFirestore(doc.id, doc.data()))
         .toList();
   }
 

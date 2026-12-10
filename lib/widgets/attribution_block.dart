@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/bhajan.dart';
+import '../models/devotional_text.dart';
 
 class AttributionBlock extends StatelessWidget {
   const AttributionBlock({super.key, required this.bhajan});
 
-  final Bhajan bhajan;
+  final DevotionalText bhajan;
 
   @override
   Widget build(BuildContext context) {

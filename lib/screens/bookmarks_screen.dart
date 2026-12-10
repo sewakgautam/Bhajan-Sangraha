@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/bhajan.dart';
+import '../models/devotional_text.dart';
+import '../models/shlok.dart';
 import '../services/bhajan_features.dart';
 import '../services/usage_tracker.dart';
 import '../services/auth_service.dart';
@@ -11,6 +14,7 @@ import '../theme/app_theme.dart';
 import '../widgets/bhajan_card.dart';
 import '../widgets/branded_app_bar_title.dart';
 import 'bhajan_detail_screen.dart';
+import 'shlok_list_screen.dart';
 
 class BookmarksScreen extends StatefulWidget {
   const BookmarksScreen({super.key});
@@ -50,6 +54,13 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       );
     }
   }
+
+  /// A bookmarked text from whichever collection holds it.
+  static DevotionalText? _resolve(
+    String id,
+    Map<String, Bhajan> bhajans,
+    Map<String, Shlok> shloks,
+  ) => bhajans[id] ?? shloks[id];
 
   String _categoryLabel(BuildContext context, String categoryId) {
     final isNepali = Localizations.localeOf(context).languageCode == 'ne';
@@ -102,15 +113,29 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       );
     }
 
-    // Cached by HiveService; this was rebuilt from all 423 bhajans on every
-    // frame of this screen.
+    // Both cached by HiveService; this was rebuilt from all 423 bhajans on
+    // every frame of this screen.
+    //
+    // Resolved against the shloks as well as the bhajans. A bookmark is
+    // stored as `uid:<document id>` and nothing recorded which collection
+    // the document was in, so a stotra saved while the shlok lived in
+    // `bhajans` would resolve to nothing here and simply disappear from the
+    // list — silently, because an unresolvable bookmark is skipped rather
+    // than reported. The ids did not change in the split, so looking in
+    // both places is all it takes to keep every saved text. They cannot
+    // collide: both halves were numbered out of one sequence.
     final bhajanById = HiveService.instance.bhajansById();
+    final shlokById = HiveService.instance.shloksById();
     final bookmarks = BookmarkService.instance.getAll(uid: uid)
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-    final bookmarkedBhajans = [
+    final bookmarkedBhajans = <DevotionalText>[
       for (final bookmark in bookmarks)
-        if (bhajanById[bookmark.bhajanId] != null)
-          bhajanById[bookmark.bhajanId]!,
+        // Annotated rather than inferred: `Bhajan? ?? Shlok?` infers their
+        // nearest common supertype, which is HiveObject, not the interface
+        // they both implement.
+        if (_resolve(bookmark.bhajanId, bhajanById, shlokById)
+            case final DevotionalText text)
+          text,
     ];
 
     return Scaffold(
@@ -142,7 +167,11 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                 return BhajanCard(
                   key: ValueKey(bhajan.id),
                   bhajan: bhajan,
-                  categoryLabel: _categoryLabel(context, bhajan.category),
+                  categoryLabel: switch (bhajan) {
+                    Shlok(deity: final d) => shlokDeityLabel(d),
+                    Bhajan(category: final c) => _categoryLabel(context, c),
+                    _ => '',
+                  },
                   isBookmarked: true,
                   onBookmarkToggle: () async {
                     final messenger = ScaffoldMessenger.of(context);
@@ -169,6 +198,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                         builder: (_) => BhajanDetailScreen(
                           bhajans: bookmarkedBhajans,
                           initialIndex: index,
+                          kind: bhajan is Shlok
+                              ? TextKind.shlok
+                              : TextKind.bhajan,
                         ),
                       ),
                     );

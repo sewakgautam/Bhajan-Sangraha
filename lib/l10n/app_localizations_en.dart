@@ -954,6 +954,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Suggestion saved — it will send itself once you are online.';
 
   @override
+  String get homeTileShlok => 'Shlok collection';
+
+  @override
+  String get shlokScreenTitle => 'Shlok Collection';
+
+  @override
+  String get shlokListSubtitle => 'Sanskrit shlok and stotra, grouped by deity';
+
+  @override
+  String get shlokNoShloksYet => 'No shlok available yet.';
+
+  @override
+  String shlokCountLabel(String count) {
+    return '$count shlok';
+  }
+
+  @override
+  String get shlokSoonBlurb => 'A collection of Sanskrit shlok and stotra.';
+
+  @override
   String get homeTileMantra => 'Mantra collection';
 
   @override

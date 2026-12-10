@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../models/bhajan.dart';
+import '../models/devotional_text.dart';
 import '../theme/app_theme.dart';
 import 'bookmark_button.dart';
 
@@ -14,7 +14,12 @@ class BhajanCard extends StatelessWidget {
     this.onBookmarkToggle,
   });
 
-  final Bhajan bhajan;
+  /// Typed as the shared interface so the same card lists a bhajan or a
+  /// shlok — search returns both. Everything it draws (number, titles, the
+  /// video marker) is on [DevotionalText]; the one thing that is not is the
+  /// label beside the number, which the caller supplies: a bhajan's
+  /// category, a shlok's deity.
+  final DevotionalText bhajan;
   final String categoryLabel;
   final VoidCallback onTap;
   final bool? isBookmarked;

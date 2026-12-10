@@ -1,6 +1,7 @@
 import 'package:share_plus/share_plus.dart';
 
-import '../models/bhajan.dart';
+import '../models/devotional_text.dart';
+import '../models/mantra.dart';
 
 class ShareService {
   ShareService._();
@@ -8,7 +9,7 @@ class ShareService {
   static const String _playStoreUrl =
       'https://play.google.com/store/apps/details?id=com.pahadilabs.bhajan_sangraha';
 
-  static String formatText(Bhajan bhajan) {
+  static String formatText(DevotionalText bhajan) {
     final sourceLines = <String>[
       if ((bhajan.sourceBook ?? '').isNotEmpty)
         'स्रोत / Source: ${bhajan.sourceBook}',
@@ -22,11 +23,11 @@ class ShareService {
       bhajan.titleDevanagari,
       bhajan.titleRoman,
       '',
-      bhajan.lyricsDevanagari,
+      bhajan.bodyDevanagari,
       '',
       '—',
       '',
-      bhajan.lyricsRoman,
+      bhajan.bodyRoman,
       '',
       '—',
       if (sourceLines.isNotEmpty) sourceLines.join('\n'),
@@ -36,7 +37,37 @@ class ShareService {
     ].join('\n');
   }
 
-  static Future<void> share(Bhajan bhajan) {
+  static Future<void> share(DevotionalText bhajan) {
     return Share.share(formatText(bhajan));
+  }
+
+  /// A mantra, shared as text.
+  ///
+  /// The meaning travels with it. A mantra forwarded on its own is a line
+  /// of Sanskrit most recipients cannot read and none can check; with the
+  /// Nepali meaning and the jap count attached it is the same thing the
+  /// app shows, which is the only version worth passing on.
+  static String formatMantraText(Mantra mantra) {
+    return [
+      mantra.titleDevanagari,
+      if (mantra.titleRoman.isNotEmpty) mantra.titleRoman,
+      '',
+      mantra.textDevanagari,
+      if (mantra.textRoman.isNotEmpty) ...['', mantra.textRoman],
+      if (mantra.meaningDevanagari.isNotEmpty) ...[
+        '',
+        '—',
+        '',
+        'अर्थ / Meaning: ${mantra.meaningDevanagari}',
+      ],
+      if (mantra.hasJapCount) 'जप / Repetitions: ${mantra.japCount}',
+      '',
+      'Shared from Bhajan Sangraha',
+      _playStoreUrl,
+    ].join('\n');
+  }
+
+  static Future<void> shareMantra(Mantra mantra) {
+    return Share.share(formatMantraText(mantra));
   }
 }

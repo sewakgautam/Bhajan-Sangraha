@@ -22,7 +22,11 @@ void main() {
     tempDir.deleteSync(recursive: true);
   });
 
-  Bhajan bhajan(int number, {String category = 'shlok', String? id}) => Bhajan(
+  // The default category must not be 'shlok': HiveService.upsertBhajans
+  // refuses those, because during the migration window the server serves
+  // the same documents from both collections. These tests are about the
+  // derived caches, not about the split, so any real category will do.
+  Bhajan bhajan(int number, {String category = 'ganesh', String? id}) => Bhajan(
     id: id ?? 'bhajan-${number.toString().padLeft(3, '0')}',
     number: number,
     titleDevanagari: 'शीर्षक $number',
@@ -69,7 +73,7 @@ void main() {
         titleRoman: 'New',
         lyricsDevanagari: 'x',
         lyricsRoman: 'x',
-        category: 'shlok',
+        category: 'ganesh',
         keywords: const [],
         firstLineDevanagari: 'x',
         firstLineRoman: 'x',

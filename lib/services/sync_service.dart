@@ -28,7 +28,15 @@ class SyncService {
   /// `lastSyncedAt` is only stamped once every page is in. Stamping it early
   /// would make the next incremental sync skip whatever had not arrived.
   Future<void> firstRunSync({SyncProgress? onProgress}) async {
-    final total = await FirebaseService.instance.countPublishedBhajans();
+    // Both collections count toward the one progress figure. They are two
+    // entities but a single download as far as the person watching the
+    // splash screen is concerned, and "120 / 423" counting only the 78
+    // bhajans would reach 78/78 and then sit there for the other 345.
+    final bhajanTotal = await FirebaseService.instance.countPublishedBhajans();
+    final shlokTotal = await FirebaseService.instance.countPublishedShloks();
+    final total = (bhajanTotal == null && shlokTotal == null)
+        ? null
+        : (bhajanTotal ?? 0) + (shlokTotal ?? 0);
     onProgress?.call(0, total);
 
     // Categories first: they are tiny, and the home screen needs them to
@@ -50,10 +58,29 @@ class SyncService {
       if (cursor == null) break;
     }
 
+    // Shloks, paged for the same three reasons the bhajans are: real
+    // progress, a dropped connection resuming where it stopped, and never
+    // holding the whole collection in memory. This is the larger of the two.
+    DocumentSnapshot<Map<String, dynamic>>? shlokCursor;
+    while (true) {
+      final page = await FirebaseService.instance.fetchPublishedShlokPage(
+        after: shlokCursor,
+      );
+      if (page.shloks.isEmpty) break;
+      await HiveService.instance.upsertShloks(page.shloks);
+      done += page.shloks.length;
+      onProgress?.call(done, total);
+      shlokCursor = page.last;
+      if (shlokCursor == null) break;
+    }
+
     final quotes = await FirebaseService.instance.fetchAllGitaQuotes();
     await HiveService.instance.setGitaQuotes(quotes);
     await HiveService.instance.setPujas(
       await FirebaseService.instance.fetchAllPujas(),
+    );
+    await HiveService.instance.setMantras(
+      await FirebaseService.instance.fetchAllMantras(),
     );
     await HiveService.instance.setLastSyncedAt(
       DateTime.now().millisecondsSinceEpoch,
@@ -66,13 +93,18 @@ class SyncService {
       final lastSyncedAt = HiveService.instance.getLastSyncedAt() ?? 0;
       final updatedBhajans = await FirebaseService.instance
           .fetchBhajansUpdatedAfter(lastSyncedAt);
+      final updatedShloks = await FirebaseService.instance
+          .fetchShloksUpdatedAfter(lastSyncedAt);
       final categories = await FirebaseService.instance.fetchAllCategories();
       final quotes = await FirebaseService.instance.fetchAllGitaQuotes();
       final pujas = await FirebaseService.instance.fetchAllPujas();
+      final mantras = await FirebaseService.instance.fetchAllMantras();
       await HiveService.instance.upsertBhajans(updatedBhajans);
+      await HiveService.instance.upsertShloks(updatedShloks);
       await HiveService.instance.setCategories(categories);
       await HiveService.instance.setGitaQuotes(quotes);
       await HiveService.instance.setPujas(pujas);
+      await HiveService.instance.setMantras(mantras);
       await HiveService.instance.setLastSyncedAt(
         DateTime.now().millisecondsSinceEpoch,
       );
@@ -84,13 +116,17 @@ class SyncService {
   Future<void> forceRefresh() async {
     try {
       final bhajans = await FirebaseService.instance.fetchAllPublishedBhajans();
+      final shloks = await FirebaseService.instance.fetchAllPublishedShloks();
       final categories = await FirebaseService.instance.fetchAllCategories();
       final quotes = await FirebaseService.instance.fetchAllGitaQuotes();
       final pujas = await FirebaseService.instance.fetchAllPujas();
+      final mantras = await FirebaseService.instance.fetchAllMantras();
       await HiveService.instance.upsertBhajans(bhajans);
+      await HiveService.instance.upsertShloks(shloks);
       await HiveService.instance.setCategories(categories);
       await HiveService.instance.setGitaQuotes(quotes);
       await HiveService.instance.setPujas(pujas);
+      await HiveService.instance.setMantras(mantras);
       await HiveService.instance.setLastSyncedAt(
         DateTime.now().millisecondsSinceEpoch,
       );

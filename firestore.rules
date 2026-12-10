@@ -5,6 +5,15 @@ service cloud.firestore {
       allow read: if resource.data.is_published == true;
       allow write: if false;
     }
+
+    // Sanskrit shlok and stotra. These were documents in `bhajans` under
+    // `category: 'shlok'` until they were split out, so the gate is
+    // is_published rather than is_active — the field they already carry,
+    // and the one the migration copies across untouched.
+    match /shloks/{doc} {
+      allow read: if resource.data.is_published == true;
+      allow write: if false;
+    }
     match /categories/{doc} {
       allow read: if true;
       allow write: if false;

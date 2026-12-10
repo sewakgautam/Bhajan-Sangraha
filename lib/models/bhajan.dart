@@ -1,20 +1,32 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:hive/hive.dart';
 
+import 'devotional_text.dart';
+
 part 'bhajan.g.dart';
 
+/// A sung bhajan or aarti, from the `bhajans` collection.
+///
+/// Sanskrit shlok and stotra used to live here too under
+/// `category: 'shlok'`, which is why the home screen once had to filter
+/// them out before it could offer "today's bhajan". They are [Shlok] now,
+/// in their own collection — a `category` here is always a deity or `aarti`.
 @HiveType(typeId: 0)
-class Bhajan extends HiveObject {
+class Bhajan extends HiveObject implements DevotionalText {
   @HiveField(0)
+  @override
   final String id;
 
   @HiveField(1)
+  @override
   final int number;
 
   @HiveField(2)
+  @override
   final String titleDevanagari;
 
   @HiveField(3)
+  @override
   final String titleRoman;
 
   @HiveField(4)
@@ -36,27 +48,34 @@ class Bhajan extends HiveObject {
   final String firstLineRoman;
 
   @HiveField(10)
+  @override
   final String? sourceBook;
 
   @HiveField(11)
+  @override
   final String? sourceAuthor;
 
   @HiveField(12)
+  @override
   final String? sourcePublisher;
 
   @HiveField(13)
+  @override
   final String? sourceYear;
 
   @HiveField(14)
+  @override
   final int? sourcePage;
 
   @HiveField(15)
   final int updatedAt;
 
   @HiveField(16)
+  @override
   final String? meaningDevanagari;
 
   @HiveField(17)
+  @override
   final String? youtubeUrl;
 
   Bhajan({
@@ -79,6 +98,14 @@ class Bhajan extends HiveObject {
     this.meaningDevanagari,
     this.youtubeUrl,
   });
+
+  /// [DevotionalText]'s name for [lyricsDevanagari]. A bhajan has lyrics
+  /// because it is sung; the interface says "body" because a shlok is not.
+  @override
+  String get bodyDevanagari => lyricsDevanagari;
+
+  @override
+  String get bodyRoman => lyricsRoman;
 
   factory Bhajan.fromFirestore(String id, Map<String, dynamic> data) {
     final updatedAtRaw = data['updated_at'];

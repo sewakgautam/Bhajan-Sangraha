@@ -1790,6 +1790,42 @@ abstract class AppLocalizations {
   /// **'सुझाव सुरक्षित भयो — इन्टरनेट आएपछि आफै पठाइनेछ।'**
   String get suggestOffline;
 
+  /// No description provided for @homeTileShlok.
+  ///
+  /// In ne, this message translates to:
+  /// **'श्लोक सङ्ग्रह'**
+  String get homeTileShlok;
+
+  /// No description provided for @shlokScreenTitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'श्लोक सङ्ग्रह'**
+  String get shlokScreenTitle;
+
+  /// No description provided for @shlokListSubtitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'संस्कृत श्लोक र स्तोत्र — देवता अनुसार'**
+  String get shlokListSubtitle;
+
+  /// No description provided for @shlokNoShloksYet.
+  ///
+  /// In ne, this message translates to:
+  /// **'अहिलेसम्म कुनै श्लोक उपलब्ध छैन।'**
+  String get shlokNoShloksYet;
+
+  /// No description provided for @shlokCountLabel.
+  ///
+  /// In ne, this message translates to:
+  /// **'{count} श्लोक'**
+  String shlokCountLabel(String count);
+
+  /// No description provided for @shlokSoonBlurb.
+  ///
+  /// In ne, this message translates to:
+  /// **'संस्कृत श्लोक र स्तोत्रहरूको सङ्ग्रह।'**
+  String get shlokSoonBlurb;
+
   /// No description provided for @homeTileMantra.
   ///
   /// In ne, this message translates to:

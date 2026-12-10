@@ -22,8 +22,10 @@ import 'bhajan_detail_screen.dart';
 import 'bhajan_list_screen.dart';
 import 'coming_soon_screen.dart';
 import 'gita_quotes_screen.dart';
+import 'shlok_list_screen.dart';
 import 'gita_verse_screen.dart';
 import 'mandali_home_screen.dart';
+import 'mantra_list_screen.dart';
 import 'mandali_screen.dart';
 import 'puja_list_screen.dart';
 
@@ -61,11 +63,6 @@ class _Module {
 
 enum _Tint { saffron, maroon, gold }
 
-/// The category the imported Sanskrit texts are filed under. They are shlok
-/// and stotra, not bhajans, and the home screen must not offer one as
-/// "today's bhajan".
-const _shlokCategory = 'shlok';
-
 final _modules = <_Module>[
   _Module(
     icon: Icons.menu_book_rounded,
@@ -82,7 +79,27 @@ final _modules = <_Module>[
     feature: BhajanFeatures.pujaOpen,
   ),
   _Module(
+    icon: Icons.self_improvement_rounded,
+    label: (l) => l.homeTileMantra,
+    // Gold, which puts it beside the maroon पूजा rather than beside the
+    // gold गीता: the grid is THREE across, so this tile ends the first
+    // row and गीता opens the second. Nothing adjacent shares its tint.
+    tint: _Tint.gold,
+    open: (_) => const MantraListScreen(),
+    feature: BhajanFeatures.mantraOpen,
+  ),
+  // श्लोक, between मन्त्र and गीता: the three recited-text modules sit
+  // together, and this is where somebody looking for a stotra will expect
+  // to find one now that they are no longer inside the bhajan library.
+  _Module(
     icon: Icons.auto_stories_rounded,
+    label: (l) => l.homeTileShlok,
+    tint: _Tint.maroon,
+    open: (_) => const ShlokListScreen(),
+    feature: BhajanFeatures.shlokOpen,
+  ),
+  _Module(
+    icon: Icons.menu_book_outlined,
     label: (l) => l.homeTileGita,
     tint: _Tint.gold,
     open: (_) => const GitaQuotesScreen(),
@@ -175,14 +192,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final versePool = explained.isEmpty ? quotes : explained;
     _quote = versePool.isEmpty ? null : versePool[stamp % versePool.length];
 
-    // Not every entry in the corpus is a bhajan. The 345 imported Sanskrit
-    // texts are filed under 'shlok' deliberately (see tools/import/build.py)
-    // and offering one of them under the heading "आजको भजन" is simply
-    // mislabelling it — the first run of this screen picked किराताष्टकम्,
-    // a stotra. Fall back to the whole corpus only if filtering empties it.
-    final all = HiveService.instance.bhajansByNumber();
-    final sung = all.where((b) => b.category != _shlokCategory).toList();
-    final pool = sung.isEmpty ? all : sung;
+    // No filtering needed any more. This used to exclude
+    // `category == 'shlok'` before picking, because the 345 imported
+    // Sanskrit texts shared this collection and the first run of this
+    // screen offered किराताष्टकम् — a stotra — under "आजको भजन". They are
+    // their own collection now, so everything here is something sung.
+    // HiveService.purgeMigratedShloksIfNeeded() is what guarantees that on
+    // a phone that cached them under the old arrangement.
+    final pool = HiveService.instance.bhajansByNumber();
     // A different offset from the verse, so the two are not locked into
     // moving together every day.
     _bhajan = pool.isEmpty ? null : pool[(stamp * 7 + 3) % pool.length];

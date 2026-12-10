@@ -9,6 +9,14 @@
       ]
     },
     {
+      "collectionGroup": "shloks",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "is_published", "order": "ASCENDING" },
+        { "fieldPath": "updated_at", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "gita_quotes",
       "queryScope": "COLLECTION",
       "fields": [

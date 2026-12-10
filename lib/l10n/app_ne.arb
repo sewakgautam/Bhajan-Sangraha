@@ -894,6 +894,19 @@
       }
     }
   },
+  "homeTileShlok": "श्लोक सङ्ग्रह",
+  "shlokScreenTitle": "श्लोक सङ्ग्रह",
+  "shlokListSubtitle": "संस्कृत श्लोक र स्तोत्र — देवता अनुसार",
+  "shlokNoShloksYet": "अहिलेसम्म कुनै श्लोक उपलब्ध छैन।",
+  "shlokCountLabel": "{count} श्लोक",
+  "shlokSoonBlurb": "संस्कृत श्लोक र स्तोत्रहरूको सङ्ग्रह।",
+  "@shlokCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "homeTileMantra": "मन्त्र सङ्ग्रह",
   "mantraScreenTitle": "मन्त्र सङ्ग्रह",
   "mantraListSubtitle": "नित्य जप गरिने मन्त्रहरू — अर्थ र जप विधिसहित",

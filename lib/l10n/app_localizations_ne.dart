@@ -952,6 +952,26 @@ class AppLocalizationsNe extends AppLocalizations {
       'सुझाव सुरक्षित भयो — इन्टरनेट आएपछि आफै पठाइनेछ।';
 
   @override
+  String get homeTileShlok => 'श्लोक सङ्ग्रह';
+
+  @override
+  String get shlokScreenTitle => 'श्लोक सङ्ग्रह';
+
+  @override
+  String get shlokListSubtitle => 'संस्कृत श्लोक र स्तोत्र — देवता अनुसार';
+
+  @override
+  String get shlokNoShloksYet => 'अहिलेसम्म कुनै श्लोक उपलब्ध छैन।';
+
+  @override
+  String shlokCountLabel(String count) {
+    return '$count श्लोक';
+  }
+
+  @override
+  String get shlokSoonBlurb => 'संस्कृत श्लोक र स्तोत्रहरूको सङ्ग्रह।';
+
+  @override
   String get homeTileMantra => 'मन्त्र सङ्ग्रह';
 
   @override
