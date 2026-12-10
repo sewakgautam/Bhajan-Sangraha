@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:hive/hive.dart';
 
+import 'puja_audio.dart';
+
 part 'puja.g.dart';
 
 /// One household puja, with its full vidhi.
@@ -25,8 +27,17 @@ class Puja extends HiveObject {
   @HiveField(0)
   final String id;
 
-  /// Display order. Ganesh first — he is invoked before any other worship
-  /// begins, so the list would read oddly in any other order.
+  /// Display order.
+  ///
+  /// The daily vidhi come first — नित्य पूजा, प्रातःकालीन नित्यकर्म,
+  /// पञ्चायतन — then the occasional deity pujas. Ganesh led this list when
+  /// it held only deity pujas, on the reasoning that he is invoked before
+  /// any other worship begins. That is a rule about the order of steps
+  /// *within* a puja, not about which puja a household opens on a Tuesday
+  /// morning, and every one of these starts with a गणेश स्मरण anyway.
+  ///
+  /// Set in the corpus (tools/import/pujas.json), not derived, so a
+  /// reordering is a data change rather than a release.
   @HiveField(1)
   final int order;
 
@@ -47,6 +58,16 @@ class Puja extends HiveObject {
   @HiveField(6)
   final int updatedAt;
 
+  /// The index of what of this puja can be heard, as a JSON string. See
+  /// [PujaAudio]; written by tools/import/upload_puja_audio.py.
+  ///
+  /// Nullable, and added after this adapter already had six fields in the
+  /// wild: a puja cached by an older build reads this back as null, which
+  /// [audio] turns into "no audio" rather than a crash. Do not make it
+  /// required.
+  @HiveField(7)
+  final String? audioJson;
+
   Puja({
     required this.id,
     required this.order,
@@ -55,6 +76,7 @@ class Puja extends HiveObject {
     required this.icon,
     required this.contentJson,
     required this.updatedAt,
+    this.audioJson,
   });
 
   /// The vidhi as stored, whichever shape it was stored in.
@@ -91,6 +113,7 @@ class Puja extends HiveObject {
       icon: data['icon'] as String? ?? '',
       contentJson: _contentJsonOf(data['content_json']),
       updatedAt: updated is Timestamp ? updated.millisecondsSinceEpoch : 0,
+      audioJson: audioJsonOf(data['audio_json']),
     );
   }
 
@@ -108,6 +131,27 @@ class Puja extends HiveObject {
       return const PujaContent.empty();
     }
   }
+
+  /// Normalizes `audio_json`, which arrives as a String from the uploader
+  /// and as a native map if anybody edits it in the admin panel — the same
+  /// two sources, and the same hazard, as [_contentJsonOf]. Null stays null:
+  /// a puja with no audio yet is the normal case, not an error.
+  static String? audioJsonOf(Object? raw) {
+    if (raw is String) return raw.trim().isEmpty ? null : raw;
+    if (raw is Map) {
+      try {
+        return jsonEncode(Map<String, dynamic>.from(raw));
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  /// What of this puja can be heard. Empty when nothing has been rendered
+  /// or recorded for it yet, which every screen treats as "show no play
+  /// buttons" rather than as a failure.
+  PujaAudio get audio => PujaAudio.parse(audioJson);
 }
 
 /// The parsed vidhi. Plain Dart, no Hive — it is derived from

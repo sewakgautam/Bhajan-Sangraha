@@ -1,0 +1,29 @@
+rules_version = '2';
+
+// The only thing in this bucket is the spoken गृह पूजा.
+//
+// Read is open, deliberately. The app's own comments are clear that a
+// signed-in reader is the minority — most installs never create a Google
+// account — so gating audio behind `request.auth != null` would mean the
+// vidhi could not be heard by most of the people it was built for. The
+// files are the same devotional text the app already serves to anybody from
+// Firestore, and they are not personal data.
+//
+// Write is closed to every client. Clips are pushed by
+// tools/import/upload_puja_audio.py with an owner credential, the same way
+// the corpus itself is pushed.
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Instructions in a synthetic Nepali voice, and the mantras recited by
+    // a person. Both live under this prefix; see lib/models/puja_audio.dart.
+    match /puja_audio/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Anything else that ends up in this bucket is not for clients.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

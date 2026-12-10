@@ -1,4 +1,20 @@
 {
+  "pujaListenAll": "Play the whole vidhi",
+  "pujaListenStop": "Stop",
+  "pujaListenStep": "Listen to this step",
+  "pujaListenMantra": "Hear the recitation",
+  "pujaAudioDownload": "Download for offline",
+  "pujaAudioDownloaded": "Audio already downloaded",
+  "pujaAudioDownloading": "Downloading…",
+  "pujaAudioDownloadFailed": "{count} clips could not be downloaded",
+  "pujaAudioNote": "The instructions are read by a synthetic voice. The mantras are recordings of a human reciter — a play button appears only on the ones that have been recorded.",
+  "@pujaAudioDownloadFailed": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "@@locale": "en",
   "appTitle": "Bhajan Sangraha",
   "noBhajansYet": "No bhajans yet.",
@@ -337,6 +353,41 @@
     }
   },
   "@pujaCopied": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTileMantra": "Mantra collection",
+  "mantraScreenTitle": "Mantra Collection",
+  "mantraListSubtitle": "Nitya mantras, with their meaning and how each is recited",
+  "mantraPronunciationNote": "A mantra depends on being said correctly. The transliteration under each one is a guide, not a substitute for hearing it from somebody who knows it — learn the ones you intend to recite daily from an elder or a guru.",
+  "mantraNoMantrasYet": "No mantras available yet.",
+  "mantraSectionMeaning": "Meaning",
+  "mantraSectionPractice": "How it is recited",
+  "mantraRomanLabel": "Pronunciation",
+  "mantraJapLabel": "Repetitions",
+  "mantraJapCount": "{count} times",
+  "mantraBestTimeLabel": "When to recite",
+  "mantraBenefitLabel": "Why it is recited",
+  "mantraCountLabel": "{count} mantras",
+  "mantraCopied": "{title} copied",
+  "@mantraJapCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@mantraCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@mantraCopied": {
     "placeholders": {
       "title": {
         "type": "String"

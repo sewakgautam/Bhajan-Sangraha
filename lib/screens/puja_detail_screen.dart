@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/puja.dart';
+import '../models/puja_audio.dart';
 import '../services/bhajan_features.dart';
+import '../services/puja_audio_service.dart';
 import '../services/usage_tracker.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_dates.dart';
@@ -46,10 +50,60 @@ import 'puja_list_screen.dart' show PujaTraditionNote, pujaIcon;
 /// of body text, and the two read as one undifferentiated block. Headings
 /// here are therefore marked by SIZE, WEIGHT, an icon and a card edge —
 /// devices that work in any script.
-class PujaDetailScreen extends StatelessWidget {
+class PujaDetailScreen extends StatefulWidget {
   const PujaDetailScreen({super.key, required this.puja});
 
   final Puja puja;
+
+  @override
+  State<PujaDetailScreen> createState() => _PujaDetailScreenState();
+}
+
+class _PujaDetailScreenState extends State<PujaDetailScreen> {
+  Puja get puja => widget.puja;
+
+  late final PujaAudio _audio = puja.audio;
+
+  /// Whether every clip of this puja is already on disk. Null until the
+  /// first check finishes, so the menu does not flicker between labels.
+  bool? _cached;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_audio.isEmpty) unawaited(_refreshCached());
+  }
+
+  @override
+  void dispose() {
+    // Narration belongs to this screen. Walking out of the vidhi stops it
+    // rather than leaving a voice reading steps to an empty room.
+    unawaited(PujaAudioService.instance.stop());
+    super.dispose();
+  }
+
+  Future<void> _refreshCached() async {
+    final done = await PujaAudioService.instance.isFullyCached(_audio);
+    if (mounted) setState(() => _cached = done);
+  }
+
+  Future<void> _download() async {
+    final l10n = AppLocalizations.of(context)!;
+    UsageTracker.track(BhajanFeatures.pujaAudioDownload);
+    final failed = await PujaAudioService.instance.downloadAll(_audio);
+    if (!mounted) return;
+    await _refreshCached();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          failed == 0
+              ? l10n.pujaAudioDownloaded
+              : l10n.pujaAudioDownloadFailed('$failed'),
+        ),
+      ),
+    );
+  }
 
   void _suggest(BuildContext context) {
     UsageTracker.track(BhajanFeatures.pujaSuggest);
@@ -104,8 +158,69 @@ class PujaDetailScreen extends StatelessWidget {
             ),
           ],
         ),
-        actions: const [
-          Padding(
+        actions: [
+          if (!_audio.isEmpty) ...[
+            // One control, two states: start the vidhi playing, or stop it.
+            // A separate stop button would sit dead most of the time.
+            ListenableBuilder(
+              listenable: PujaAudioService.instance,
+              builder: (context, _) {
+                final service = PujaAudioService.instance;
+                final running = service.isWalkthrough && service.current != null;
+                return IconButton(
+                  icon: Icon(
+                    running
+                        ? Icons.stop_circle_outlined
+                        : Icons.headphones_rounded,
+                  ),
+                  tooltip: running ? l10n.pujaListenStop : l10n.pujaListenAll,
+                  onPressed: () {
+                    if (running) {
+                      unawaited(service.stop());
+                    } else {
+                      UsageTracker.track(BhajanFeatures.pujaListen);
+                      unawaited(service.playWalkthrough(_audio));
+                    }
+                  },
+                );
+              },
+            ),
+            ListenableBuilder(
+              listenable: PujaAudioService.instance,
+              builder: (context, _) {
+                final progress = PujaAudioService.instance.downloadProgress;
+                if (progress != null) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    child: Center(
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          value: progress,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+                return IconButton(
+                  icon: Icon(
+                    _cached == true
+                        ? Icons.offline_pin_rounded
+                        : Icons.download_for_offline_outlined,
+                  ),
+                  tooltip: _cached == true
+                      ? l10n.pujaAudioDownloaded
+                      : l10n.pujaAudioDownload,
+                  // Already on disk: nothing to fetch, and the filled icon
+                  // says so.
+                  onPressed: _cached == true ? null : () => unawaited(_download()),
+                );
+              },
+            ),
+          ],
+          const Padding(
             padding: EdgeInsets.only(right: 12),
             child: Center(child: BetaBadge()),
           ),
@@ -128,6 +243,33 @@ class PujaDetailScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 92),
         children: [
           const PujaTraditionNote(),
+
+          // Said once, plainly. Somebody who notices the narration is
+          // synthetic should hear it from us first — and should know that
+          // the mantras are not.
+          if (!_audio.isEmpty) ...[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.graphic_eq_rounded,
+                  size: 14,
+                  color: scheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    l10n.pujaAudioNote,
+                    style: dev.bodySmall?.copyWith(
+                      height: 1.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
 
           if (c.purpose.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -177,22 +319,29 @@ class PujaDetailScreen extends StatelessWidget {
 
           // The vidhi itself. Saffron-edged, so the parts that are performed
           // are distinguishable at a glance from the parts that are read.
-          for (final section in c.sections) ...[
+          for (var sectionIndex = 0;
+              sectionIndex < c.sections.length;
+              sectionIndex++) ...[
             const SizedBox(height: 12),
             _SectionCard(
               icon: Icons.format_list_numbered_rounded,
-              title: section.title,
+              title: c.sections[sectionIndex].title,
               accent: scheme.primary,
               // How long this stretch is, before they start it.
-              trailing: section.steps.isEmpty
+              trailing: c.sections[sectionIndex].steps.isEmpty
                   ? null
                   : l10n.pujaStepCount(
-                      AppDates.number(section.steps.length, locale),
+                      AppDates.number(
+                        c.sections[sectionIndex].steps.length,
+                        locale,
+                      ),
                     ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (var i = 0; i < section.steps.length; i++) ...[
+                  for (var i = 0;
+                      i < c.sections[sectionIndex].steps.length;
+                      i++) ...[
                     if (i > 0)
                       Divider(
                         height: 26,
@@ -201,13 +350,16 @@ class PujaDetailScreen extends StatelessWidget {
                       ),
                     _StepTile(
                       number: ++stepNumber,
-                      step: section.steps[i],
-                      onCopyMantra: section.steps[i].mantra.isEmpty
+                      step: c.sections[sectionIndex].steps[i],
+                      instructionClip: _audio.step(sectionIndex, i),
+                      mantraClip: _audio.stepMantra(sectionIndex, i),
+                      onCopyMantra:
+                          c.sections[sectionIndex].steps[i].mantra.isEmpty
                           ? null
                           : () => _copyMantra(
                               context,
-                              section.steps[i].heading,
-                              section.steps[i].mantra,
+                              c.sections[sectionIndex].steps[i].heading,
+                              c.sections[sectionIndex].steps[i].mantra,
                             ),
                     ),
                   ],
@@ -553,11 +705,22 @@ class _StepTile extends StatelessWidget {
     required this.number,
     required this.step,
     required this.onCopyMantra,
+    this.instructionClip,
+    this.mantraClip,
   });
 
   final int number;
   final PujaStep step;
   final VoidCallback? onCopyMantra;
+
+  /// This step's instructions, read aloud. Null if nothing was rendered for
+  /// it, in which case no button appears.
+  final PujaAudioClip? instructionClip;
+
+  /// A person reciting this step's mantra. Null until somebody has recorded
+  /// it — which is most of them, and is why this is a separate clip rather
+  /// than part of [instructionClip]. See [PujaAudio].
+  final PujaAudioClip? mantraClip;
 
   @override
   Widget build(BuildContext context) {
@@ -592,9 +755,23 @@ class _StepTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                step.heading,
-                style: dev.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      step.heading,
+                      style: dev.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (instructionClip != null)
+                    _ClipPlayButton(
+                      clip: instructionClip!,
+                      tooltip: AppLocalizations.of(context)!.pujaListenStep,
+                    ),
+                ],
               ),
               if (step.body.isNotEmpty) ...[
                 const SizedBox(height: 4),
@@ -608,7 +785,11 @@ class _StepTile extends StatelessWidget {
               ],
               if (step.mantra.isNotEmpty) ...[
                 const SizedBox(height: 9),
-                _MantraPanel(text: step.mantra, onCopy: onCopyMantra),
+                _MantraPanel(
+                  text: step.mantra,
+                  onCopy: onCopyMantra,
+                  clip: mantraClip,
+                ),
               ],
               if (step.note.isNotEmpty) ...[
                 const SizedBox(height: 9),
@@ -649,10 +830,15 @@ class _StepTile extends StatelessWidget {
 /// Selectable, and copyable where a copy handler is given: people send
 /// these to family, and read them off a second phone propped by the lamp.
 class _MantraPanel extends StatelessWidget {
-  const _MantraPanel({required this.text, this.onCopy});
+  const _MantraPanel({required this.text, this.onCopy, this.clip});
 
   final String text;
   final VoidCallback? onCopy;
+
+  /// A recording of somebody reciting this. Absent for most mantras, and
+  /// deliberately never substituted with the synthetic voice that reads the
+  /// instructions — see [PujaAudio].
+  final PujaAudioClip? clip;
 
   @override
   Widget build(BuildContext context) {
@@ -680,14 +866,26 @@ class _MantraPanel extends StatelessWidget {
               ),
             ),
           ),
-          if (onCopy != null)
-            IconButton(
-              icon: const Icon(Icons.copy_rounded, size: 17),
-              visualDensity: VisualDensity.compact,
-              color: scheme.onSurfaceVariant,
-              onPressed: onCopy,
-              tooltip: AppLocalizations.of(context)!.copyTooltip,
-            ),
+          Column(
+            children: [
+              if (clip != null)
+                _ClipPlayButton(
+                  clip: clip!,
+                  tooltip: AppLocalizations.of(context)!.pujaListenMantra,
+                  // Larger than the step's: this is the one people start
+                  // deliberately and chant along with.
+                  size: 21,
+                ),
+              if (onCopy != null)
+                IconButton(
+                  icon: const Icon(Icons.copy_rounded, size: 17),
+                  visualDensity: VisualDensity.compact,
+                  color: scheme.onSurfaceVariant,
+                  onPressed: onCopy,
+                  tooltip: AppLocalizations.of(context)!.copyTooltip,
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -830,6 +1028,60 @@ class _KathaBlock extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Plays one clip, and shows which of the three things it is doing.
+///
+/// Rebuilt from [PujaAudioService] rather than from the screen's own state,
+/// so the pause icon lands on whichever step is actually sounding while a
+/// whole-vidhi walkthrough advances by itself.
+class _ClipPlayButton extends StatelessWidget {
+  const _ClipPlayButton({
+    required this.clip,
+    required this.tooltip,
+    this.size = 19,
+  });
+
+  final PujaAudioClip clip;
+  final String tooltip;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return ListenableBuilder(
+      listenable: PujaAudioService.instance,
+      builder: (context, _) {
+        final service = PujaAudioService.instance;
+        final loading = service.loadingClipId == clip.id;
+        final playing = service.isPlayingClip(clip);
+
+        return IconButton(
+          visualDensity: VisualDensity.compact,
+          iconSize: size,
+          padding: const EdgeInsets.all(4),
+          constraints: const BoxConstraints(),
+          color: playing ? scheme.primary : scheme.onSurfaceVariant,
+          tooltip: tooltip,
+          // Disabled only while fetching: a tap mid-download would queue a
+          // second play of the same clip.
+          onPressed: loading ? null : () => unawaited(service.toggle(clip)),
+          icon: loading
+              ? SizedBox(
+                  width: size,
+                  height: size,
+                  child: const CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(
+                  playing
+                      ? Icons.pause_circle_filled_rounded
+                      : Icons.play_circle_outline_rounded,
+                ),
+        );
+      },
     );
   }
 }

@@ -23,6 +23,13 @@ IconData pujaIcon(String key) => switch (key) {
   'vishnu' => Icons.brightness_7_rounded,
   'lakshmi' => Icons.spa_rounded,
   'shiva' => Icons.change_history_rounded,
+  // The three daily vidhi. `nitya` is the short everyday puja, `surya` the
+  // morning routine that opens with sunrise and the sun's arghya, and
+  // `panchayatan` the five-seat arrangement — a grid reads as five places
+  // laid out, which is the one thing that puja is about.
+  'nitya' => Icons.self_improvement_rounded,
+  'surya' => Icons.wb_sunny_rounded,
+  'panchayatan' => Icons.grid_view_rounded,
   _ => Icons.local_fire_department_rounded,
 };
 

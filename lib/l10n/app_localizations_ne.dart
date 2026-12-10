@@ -9,6 +9,36 @@ class AppLocalizationsNe extends AppLocalizations {
   AppLocalizationsNe([String locale = 'ne']) : super(locale);
 
   @override
+  String get pujaListenAll => 'सबै सुन्नुहोस्';
+
+  @override
+  String get pujaListenStop => 'रोक्नुहोस्';
+
+  @override
+  String get pujaListenStep => 'यो चरण सुन्नुहोस्';
+
+  @override
+  String get pujaListenMantra => 'मन्त्र वाचन सुन्नुहोस्';
+
+  @override
+  String get pujaAudioDownload => 'अफलाइनका लागि डाउनलोड';
+
+  @override
+  String get pujaAudioDownloaded => 'अडियो डाउनलोड भइसकेको छ';
+
+  @override
+  String get pujaAudioDownloading => 'डाउनलोड हुँदै…';
+
+  @override
+  String pujaAudioDownloadFailed(String count) {
+    return '$count अडियो डाउनलोड हुन सकेन';
+  }
+
+  @override
+  String get pujaAudioNote =>
+      'निर्देशनहरू कम्प्युटर स्वरले वाचन गरेका हुन्। मन्त्रहरू मानिसले वाचन गरेको रेकर्डिङ हुन् — रेकर्डिङ भएका मन्त्रमा मात्र बजाउने बटन देखिन्छ।';
+
+  @override
   String get appTitle => 'भजन संग्रह';
 
   @override
@@ -920,4 +950,54 @@ class AppLocalizationsNe extends AppLocalizations {
   @override
   String get suggestOffline =>
       'सुझाव सुरक्षित भयो — इन्टरनेट आएपछि आफै पठाइनेछ।';
+
+  @override
+  String get homeTileMantra => 'मन्त्र सङ्ग्रह';
+
+  @override
+  String get mantraScreenTitle => 'मन्त्र सङ्ग्रह';
+
+  @override
+  String get mantraListSubtitle =>
+      'नित्य जप गरिने मन्त्रहरू — अर्थ र जप विधिसहित';
+
+  @override
+  String get mantraPronunciationNote =>
+      'मन्त्रको शुद्ध उच्चारण महत्त्वपूर्ण मानिन्छ। तल दिइएको रोमन लिपि सहयोगका लागि मात्र हो — जान्ने व्यक्तिबाट सुनेर सिक्नुको विकल्प होइन। नित्य जप गर्ने मन्त्र घरका अग्रज वा गुरुबाट सिक्नु उत्तम हुन्छ।';
+
+  @override
+  String get mantraNoMantrasYet => 'अहिलेसम्म कुनै मन्त्र उपलब्ध छैन।';
+
+  @override
+  String get mantraSectionMeaning => 'अर्थ';
+
+  @override
+  String get mantraSectionPractice => 'जप विधि';
+
+  @override
+  String get mantraRomanLabel => 'उच्चारण';
+
+  @override
+  String get mantraJapLabel => 'जप सङ्ख्या';
+
+  @override
+  String mantraJapCount(String count) {
+    return '$count पटक';
+  }
+
+  @override
+  String get mantraBestTimeLabel => 'उपयुक्त समय';
+
+  @override
+  String get mantraBenefitLabel => 'किन जप गरिन्छ';
+
+  @override
+  String mantraCountLabel(String count) {
+    return '$count मन्त्र';
+  }
+
+  @override
+  String mantraCopied(String title) {
+    return '$title कपी भयो';
+  }
 }

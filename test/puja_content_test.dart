@@ -42,13 +42,21 @@ Puja pujaFrom(Map<String, dynamic> rec) => Puja(
 void main() {
   final corpus = loadCorpus();
 
-  test('the corpus has the four pujas, in order', () {
-    expect(corpus.length, 4);
-    expect(
-      corpus.map((r) => r['id']),
-      ['ganesh', 'satyanarayan', 'lakshmi', 'shiva'],
-    );
-    expect(corpus.map((r) => r['order']), [1, 2, 3, 4]);
+  test('the corpus has every puja, in order', () {
+    expect(corpus.length, 7);
+    // The three daily vidhi lead; the occasional deity pujas follow. The
+    // order is asserted rather than merely sorted so that reordering the
+    // module is a deliberate edit to this list, not a side effect.
+    expect(corpus.map((r) => r['id']), [
+      'nitya',
+      'pratah',
+      'panchayatan',
+      'ganesh',
+      'satyanarayan',
+      'lakshmi',
+      'shiva',
+    ]);
+    expect(corpus.map((r) => r['order']), [1, 2, 3, 4, 5, 6, 7]);
   });
 
   group('every puja', () {
@@ -63,7 +71,6 @@ void main() {
         expect(c.preparation, isNotEmpty);
         expect(c.sections, isNotEmpty);
         expect(c.mantras, isNotEmpty);
-        expect(c.aarti, isNotNull);
         expect(c.closing, isNotNull);
         expect(c.stepCount, greaterThan(5));
       });
@@ -80,8 +87,13 @@ void main() {
       });
 
       test('${puja.id}: aarti and mantras are not blank', () {
-        expect(c.aarti!.title, isNotEmpty);
-        expect(c.aarti!.text.trim(), isNotEmpty);
+        // An absent aarti is legitimate for a routine rather than a deity
+        // puja; a PRESENT but empty one is a corpus bug, because the
+        // screen renders the card off `aarti != null` alone.
+        if (c.aarti != null) {
+          expect(c.aarti!.title, isNotEmpty);
+          expect(c.aarti!.text.trim(), isNotEmpty);
+        }
         for (final m in c.mantras) {
           expect(m.title, isNotEmpty, reason: puja.id);
           expect(m.text.trim(), isNotEmpty, reason: m.title);
@@ -106,6 +118,19 @@ void main() {
       expect(ch.title, isNotEmpty);
       expect(ch.summary, isNotEmpty);
     }
+  });
+
+  test('pratah is the only puja without an aarti', () {
+    // प्रातःकालीन नित्यकर्म is the morning routine — waking, snan,
+    // surya arghya, tulsi — not worship of one deity, so there is no
+    // aarti to sing at the end of it. Every other puja has one, and this
+    // test is what makes dropping one elsewhere a failure rather than a
+    // silently missing card.
+    final without = [
+      for (final rec in corpus)
+        if (pujaFrom(rec).content.aarti == null) rec['id'],
+    ];
+    expect(without, ['pratah']);
   });
 
   test('only Satyanarayan carries a katha', () {

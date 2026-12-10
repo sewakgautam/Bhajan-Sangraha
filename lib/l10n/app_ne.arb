@@ -1,4 +1,20 @@
 {
+  "pujaListenAll": "सबै सुन्नुहोस्",
+  "pujaListenStop": "रोक्नुहोस्",
+  "pujaListenStep": "यो चरण सुन्नुहोस्",
+  "pujaListenMantra": "मन्त्र वाचन सुन्नुहोस्",
+  "pujaAudioDownload": "अफलाइनका लागि डाउनलोड",
+  "pujaAudioDownloaded": "अडियो डाउनलोड भइसकेको छ",
+  "pujaAudioDownloading": "डाउनलोड हुँदै…",
+  "pujaAudioDownloadFailed": "{count} अडियो डाउनलोड हुन सकेन",
+  "pujaAudioNote": "निर्देशनहरू कम्प्युटर स्वरले वाचन गरेका हुन्। मन्त्रहरू मानिसले वाचन गरेको रेकर्डिङ हुन् — रेकर्डिङ भएका मन्त्रमा मात्र बजाउने बटन देखिन्छ।",
+  "@pujaAudioDownloadFailed": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
   "@@locale": "ne",
   "appTitle": "भजन संग्रह",
   "noBhajansYet": "अहिलेसम्म कुनै भजन छैन।",
@@ -872,6 +888,41 @@
     }
   },
   "@pujaCopied": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTileMantra": "मन्त्र सङ्ग्रह",
+  "mantraScreenTitle": "मन्त्र सङ्ग्रह",
+  "mantraListSubtitle": "नित्य जप गरिने मन्त्रहरू — अर्थ र जप विधिसहित",
+  "mantraPronunciationNote": "मन्त्रको शुद्ध उच्चारण महत्त्वपूर्ण मानिन्छ। तल दिइएको रोमन लिपि सहयोगका लागि मात्र हो — जान्ने व्यक्तिबाट सुनेर सिक्नुको विकल्प होइन। नित्य जप गर्ने मन्त्र घरका अग्रज वा गुरुबाट सिक्नु उत्तम हुन्छ।",
+  "mantraNoMantrasYet": "अहिलेसम्म कुनै मन्त्र उपलब्ध छैन।",
+  "mantraSectionMeaning": "अर्थ",
+  "mantraSectionPractice": "जप विधि",
+  "mantraRomanLabel": "उच्चारण",
+  "mantraJapLabel": "जप सङ्ख्या",
+  "mantraJapCount": "{count} पटक",
+  "mantraBestTimeLabel": "उपयुक्त समय",
+  "mantraBenefitLabel": "किन जप गरिन्छ",
+  "mantraCountLabel": "{count} मन्त्र",
+  "mantraCopied": "{title} कपी भयो",
+  "@mantraJapCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@mantraCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "@mantraCopied": {
     "placeholders": {
       "title": {
         "type": "String"

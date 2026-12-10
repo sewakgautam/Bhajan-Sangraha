@@ -98,6 +98,60 @@ abstract class AppLocalizations {
     Locale('ne'),
   ];
 
+  /// No description provided for @pujaListenAll.
+  ///
+  /// In ne, this message translates to:
+  /// **'सबै सुन्नुहोस्'**
+  String get pujaListenAll;
+
+  /// No description provided for @pujaListenStop.
+  ///
+  /// In ne, this message translates to:
+  /// **'रोक्नुहोस्'**
+  String get pujaListenStop;
+
+  /// No description provided for @pujaListenStep.
+  ///
+  /// In ne, this message translates to:
+  /// **'यो चरण सुन्नुहोस्'**
+  String get pujaListenStep;
+
+  /// No description provided for @pujaListenMantra.
+  ///
+  /// In ne, this message translates to:
+  /// **'मन्त्र वाचन सुन्नुहोस्'**
+  String get pujaListenMantra;
+
+  /// No description provided for @pujaAudioDownload.
+  ///
+  /// In ne, this message translates to:
+  /// **'अफलाइनका लागि डाउनलोड'**
+  String get pujaAudioDownload;
+
+  /// No description provided for @pujaAudioDownloaded.
+  ///
+  /// In ne, this message translates to:
+  /// **'अडियो डाउनलोड भइसकेको छ'**
+  String get pujaAudioDownloaded;
+
+  /// No description provided for @pujaAudioDownloading.
+  ///
+  /// In ne, this message translates to:
+  /// **'डाउनलोड हुँदै…'**
+  String get pujaAudioDownloading;
+
+  /// No description provided for @pujaAudioDownloadFailed.
+  ///
+  /// In ne, this message translates to:
+  /// **'{count} अडियो डाउनलोड हुन सकेन'**
+  String pujaAudioDownloadFailed(String count);
+
+  /// No description provided for @pujaAudioNote.
+  ///
+  /// In ne, this message translates to:
+  /// **'निर्देशनहरू कम्प्युटर स्वरले वाचन गरेका हुन्। मन्त्रहरू मानिसले वाचन गरेको रेकर्डिङ हुन् — रेकर्डिङ भएका मन्त्रमा मात्र बजाउने बटन देखिन्छ।'**
+  String get pujaAudioNote;
+
   /// No description provided for @appTitle.
   ///
   /// In ne, this message translates to:
@@ -1735,6 +1789,90 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'सुझाव सुरक्षित भयो — इन्टरनेट आएपछि आफै पठाइनेछ।'**
   String get suggestOffline;
+
+  /// No description provided for @homeTileMantra.
+  ///
+  /// In ne, this message translates to:
+  /// **'मन्त्र सङ्ग्रह'**
+  String get homeTileMantra;
+
+  /// No description provided for @mantraScreenTitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'मन्त्र सङ्ग्रह'**
+  String get mantraScreenTitle;
+
+  /// No description provided for @mantraListSubtitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'नित्य जप गरिने मन्त्रहरू — अर्थ र जप विधिसहित'**
+  String get mantraListSubtitle;
+
+  /// No description provided for @mantraPronunciationNote.
+  ///
+  /// In ne, this message translates to:
+  /// **'मन्त्रको शुद्ध उच्चारण महत्त्वपूर्ण मानिन्छ। तल दिइएको रोमन लिपि सहयोगका लागि मात्र हो — जान्ने व्यक्तिबाट सुनेर सिक्नुको विकल्प होइन। नित्य जप गर्ने मन्त्र घरका अग्रज वा गुरुबाट सिक्नु उत्तम हुन्छ।'**
+  String get mantraPronunciationNote;
+
+  /// No description provided for @mantraNoMantrasYet.
+  ///
+  /// In ne, this message translates to:
+  /// **'अहिलेसम्म कुनै मन्त्र उपलब्ध छैन।'**
+  String get mantraNoMantrasYet;
+
+  /// No description provided for @mantraSectionMeaning.
+  ///
+  /// In ne, this message translates to:
+  /// **'अर्थ'**
+  String get mantraSectionMeaning;
+
+  /// No description provided for @mantraSectionPractice.
+  ///
+  /// In ne, this message translates to:
+  /// **'जप विधि'**
+  String get mantraSectionPractice;
+
+  /// No description provided for @mantraRomanLabel.
+  ///
+  /// In ne, this message translates to:
+  /// **'उच्चारण'**
+  String get mantraRomanLabel;
+
+  /// No description provided for @mantraJapLabel.
+  ///
+  /// In ne, this message translates to:
+  /// **'जप सङ्ख्या'**
+  String get mantraJapLabel;
+
+  /// No description provided for @mantraJapCount.
+  ///
+  /// In ne, this message translates to:
+  /// **'{count} पटक'**
+  String mantraJapCount(String count);
+
+  /// No description provided for @mantraBestTimeLabel.
+  ///
+  /// In ne, this message translates to:
+  /// **'उपयुक्त समय'**
+  String get mantraBestTimeLabel;
+
+  /// No description provided for @mantraBenefitLabel.
+  ///
+  /// In ne, this message translates to:
+  /// **'किन जप गरिन्छ'**
+  String get mantraBenefitLabel;
+
+  /// No description provided for @mantraCountLabel.
+  ///
+  /// In ne, this message translates to:
+  /// **'{count} मन्त्र'**
+  String mantraCountLabel(String count);
+
+  /// No description provided for @mantraCopied.
+  ///
+  /// In ne, this message translates to:
+  /// **'{title} कपी भयो'**
+  String mantraCopied(String title);
 }
 
 class _AppLocalizationsDelegate

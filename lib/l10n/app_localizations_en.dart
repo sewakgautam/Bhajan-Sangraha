@@ -9,6 +9,36 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get pujaListenAll => 'Play the whole vidhi';
+
+  @override
+  String get pujaListenStop => 'Stop';
+
+  @override
+  String get pujaListenStep => 'Listen to this step';
+
+  @override
+  String get pujaListenMantra => 'Hear the recitation';
+
+  @override
+  String get pujaAudioDownload => 'Download for offline';
+
+  @override
+  String get pujaAudioDownloaded => 'Audio already downloaded';
+
+  @override
+  String get pujaAudioDownloading => 'Downloading…';
+
+  @override
+  String pujaAudioDownloadFailed(String count) {
+    return '$count clips could not be downloaded';
+  }
+
+  @override
+  String get pujaAudioNote =>
+      'The instructions are read by a synthetic voice. The mantras are recordings of a human reciter — a play button appears only on the ones that have been recorded.';
+
+  @override
   String get appTitle => 'Bhajan Sangraha';
 
   @override
@@ -922,4 +952,54 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get suggestOffline =>
       'Suggestion saved — it will send itself once you are online.';
+
+  @override
+  String get homeTileMantra => 'Mantra collection';
+
+  @override
+  String get mantraScreenTitle => 'Mantra Collection';
+
+  @override
+  String get mantraListSubtitle =>
+      'Nitya mantras, with their meaning and how each is recited';
+
+  @override
+  String get mantraPronunciationNote =>
+      'A mantra depends on being said correctly. The transliteration under each one is a guide, not a substitute for hearing it from somebody who knows it — learn the ones you intend to recite daily from an elder or a guru.';
+
+  @override
+  String get mantraNoMantrasYet => 'No mantras available yet.';
+
+  @override
+  String get mantraSectionMeaning => 'Meaning';
+
+  @override
+  String get mantraSectionPractice => 'How it is recited';
+
+  @override
+  String get mantraRomanLabel => 'Pronunciation';
+
+  @override
+  String get mantraJapLabel => 'Repetitions';
+
+  @override
+  String mantraJapCount(String count) {
+    return '$count times';
+  }
+
+  @override
+  String get mantraBestTimeLabel => 'When to recite';
+
+  @override
+  String get mantraBenefitLabel => 'Why it is recited';
+
+  @override
+  String mantraCountLabel(String count) {
+    return '$count mantras';
+  }
+
+  @override
+  String mantraCopied(String title) {
+    return '$title copied';
+  }
 }

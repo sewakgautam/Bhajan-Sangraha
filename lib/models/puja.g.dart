@@ -24,13 +24,14 @@ class PujaAdapter extends TypeAdapter<Puja> {
       icon: fields[4] as String,
       contentJson: fields[5] as String,
       updatedAt: fields[6] as int,
+      audioJson: fields[7] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Puja obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(8)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -44,7 +45,9 @@ class PujaAdapter extends TypeAdapter<Puja> {
       ..writeByte(5)
       ..write(obj.contentJson)
       ..writeByte(6)
-      ..write(obj.updatedAt);
+      ..write(obj.updatedAt)
+      ..writeByte(7)
+      ..write(obj.audioJson);
   }
 
   @override
