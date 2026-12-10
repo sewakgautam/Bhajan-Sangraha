@@ -736,8 +736,12 @@ class AppLocalizationsNe extends AppLocalizations {
   String get settingsLinked => 'खाता जोडियो — मण्डली उस्तै रह्यो';
 
   @override
-  String get settingsSwitched =>
-      'यो Google खाता अर्कै हो, त्यसैले पुरानो पहिचान रहेन। मण्डलीमा फेरि जोडिनुपर्छ।';
+  String get settingsTransferred =>
+      'साइन इन फत्यो — तपाईंको मण्डली यसै खातामा सारियो';
+
+  @override
+  String get settingsTransferPending =>
+      'साइन इन फत्यो। तपाईंको मण्डली अजै सारिने क्रममा छ — इन्टरनेट जोडियपछि पूरा हुनेछ।';
 
   @override
   String get mandaliRsvpQuestion => 'तपाईं आउनुहुन्छ?';
@@ -809,20 +813,6 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get signInOffline => 'इन्टरनेट छैन। जोडिएपछि फेरि प्रयास गर्नुहोस्।';
-
-  @override
-  String get signInUseSettings =>
-      'त्यो Google खाता पहिलेदेखि रहेको देखियो। त्यसमा साइन इन गर्न सेटिंग खोल्नुहोस्।';
-
-  @override
-  String get signInSwitchTitle => 'यो Google खाता पहिले नै छ';
-
-  @override
-  String get signInSwitchBody =>
-      'यो खाता अर्कै पहिचानसँग जोडिएको छ, त्यसैले यो फोनको अहिलेको पहिचानसँग मिल्दैन। अगाडि बढ्नुभयो भने यो फोन मण्डलीबाट छुट्टिन्छ — सूचीमा तपाईंको नाम रहन्छ तर सम्पादन गर्न सकिँदैन, र तपाईं प्रतिनिधि हुनुहुन्थ्यो भने मण्डलीले प्रतिनिधि गुमाउँछ। मण्डली राख्न चाहनुहुन्छ भने रद्द गर्नुहोस्।';
-
-  @override
-  String get signInSwitchConfirm => 'जे भए पनि साइन इन गर्नुहोस्';
 
   @override
   String gitaChapter(String chapter) {

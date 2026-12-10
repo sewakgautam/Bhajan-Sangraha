@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'bookmark_service.dart';
+import 'identity_transfer.dart';
 import 'mandali_reminder_service.dart';
 import 'hive_service.dart';
 
@@ -17,16 +18,18 @@ enum SignInOutcome {
   /// membership written against it still belongs to this person.
   linked,
 
-  /// The Google account already exists as its own Firebase user, so the two
-  /// identities cannot merge. NOTHING has been changed: the anonymous
-  /// session is still in place, because going ahead costs this person their
-  /// mandali and that is theirs to decide. Ask, then call
-  /// [switchToPendingGoogleAccount].
-  needsAccountSwitch,
+  /// The Google account already existed as its own Firebase user, so the
+  /// two uids could not merge and the anonymous one is gone. Its mandali
+  /// membership — the member row, the position in the line, representative
+  /// rights, kirtan rsvps — has been moved onto the account that remains,
+  /// so nothing was lost with it. See [IdentityTransfer].
+  transferred,
 
-  /// They were asked, and said yes. The anonymous uid is gone, and with it
-  /// the mandali member row and any representative rights keyed to it.
-  switchedAccount,
+  /// As [transferred], but the move itself did not go through — almost
+  /// always because the connection dropped part way. Nothing was deleted:
+  /// the membership is still under the old uid and the device will finish
+  /// the move on a later launch.
+  transferPending,
 
   /// No usable connection. Nothing was changed.
   offline,
@@ -89,13 +92,8 @@ class AuthService {
   /// someone in Settings, where there is room to say what it costs, and a
   /// credential left behind here would attach itself to that later
   /// decision.
-  Future<fb.User?> signInWithGoogle() async {
-    final result = await signInWithGoogleDetailed();
-    if (result.outcome == SignInOutcome.needsAccountSwitch) {
-      cancelPendingAccountSwitch();
-    }
-    return result.user;
-  }
+  Future<fb.User?> signInWithGoogle() async =>
+      (await signInWithGoogleDetailed()).user;
 
   /// As [signInWithGoogle], but says what happened to the uid.
   ///
@@ -113,7 +111,6 @@ class AuthService {
 
   Future<({fb.User? user, SignInOutcome outcome})>
   _signInWithGoogleOnce() async {
-    _pendingCredential = null;
     final googleUser = await _googleSignIn.signIn();
     if (googleUser == null) {
       return (user: null, outcome: SignInOutcome.cancelled);
@@ -151,10 +148,20 @@ class AuthService {
         if (e.code == 'credential-already-in-use' ||
             e.code == 'email-already-in-use' ||
             e.code == 'provider-already-linked') {
-          _pendingCredential = credential;
-          return (user: null, outcome: SignInOutcome.needsAccountSwitch);
+          // The uid cannot be kept, but everything keyed to it can move.
+          // The token has to be minted HERE, while this device is still
+          // authenticated as the anonymous uid — a moment later it will
+          // have no way to prove it ever was.
+          final prepared = await IdentityTransfer.instance.prepare();
+          final cred = await _auth.signInWithCredential(credential);
+          user = cred.user;
+          final moved = prepared && await IdentityTransfer.instance.claim();
+          outcome = moved
+              ? SignInOutcome.transferred
+              : SignInOutcome.transferPending;
+        } else {
+          rethrow;
         }
-        rethrow;
       }
     } else {
       try {
@@ -176,35 +183,6 @@ class AuthService {
       );
     }
     return (user: user, outcome: outcome);
-  }
-
-  /// Held between [signInWithGoogleDetailed] returning
-  /// [SignInOutcome.needsAccountSwitch] and the user answering. Dropped as
-  /// soon as it is used or the next sign-in starts, so a stale credential
-  /// can never be applied to a later decision.
-  fb.AuthCredential? _pendingCredential;
-
-  bool get hasPendingAccountSwitch => _pendingCredential != null;
-
-  void cancelPendingAccountSwitch() => _pendingCredential = null;
-
-  /// Signs in to the existing Google account, abandoning the anonymous one.
-  ///
-  /// Only call this once the person has been told what it costs them.
-  Future<fb.User?> switchToPendingGoogleAccount() async {
-    final credential = _pendingCredential;
-    if (credential == null) return null;
-    _pendingCredential = null;
-    final cred = await _auth.signInWithCredential(credential);
-    final user = cred.user;
-    if (user != null) {
-      await HiveService.instance.setUserSession(
-        uid: user.uid,
-        email: user.email,
-        displayName: user.displayName,
-      );
-    }
-    return user;
   }
 
   /// Firebase reports every DNS and socket failure under one code. The log

@@ -1418,11 +1418,17 @@ abstract class AppLocalizations {
   /// **'खाता जोडियो — मण्डली उस्तै रह्यो'**
   String get settingsLinked;
 
-  /// Settings
+  /// No description provided for @settingsTransferred.
   ///
   /// In ne, this message translates to:
-  /// **'यो Google खाता अर्कै हो, त्यसैले पुरानो पहिचान रहेन। मण्डलीमा फेरि जोडिनुपर्छ।'**
-  String get settingsSwitched;
+  /// **'साइन इन फत्यो — तपाईंको मण्डली यसै खातामा सारियो'**
+  String get settingsTransferred;
+
+  /// No description provided for @settingsTransferPending.
+  ///
+  /// In ne, this message translates to:
+  /// **'साइन इन फत्यो। तपाईंको मण्डली अजै सारिने क्रममा छ — इन्टरनेट जोडियपछि पूरा हुनेछ।'**
+  String get settingsTransferPending;
 
   /// Mandali feature
   ///
@@ -1543,30 +1549,6 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'इन्टरनेट छैन। जोडिएपछि फेरि प्रयास गर्नुहोस्।'**
   String get signInOffline;
-
-  /// No description provided for @signInUseSettings.
-  ///
-  /// In ne, this message translates to:
-  /// **'त्यो Google खाता पहिलेदेखि रहेको देखियो। त्यसमा साइन इन गर्न सेटिंग खोल्नुहोस्।'**
-  String get signInUseSettings;
-
-  /// Sign in
-  ///
-  /// In ne, this message translates to:
-  /// **'यो Google खाता पहिले नै छ'**
-  String get signInSwitchTitle;
-
-  /// Sign in
-  ///
-  /// In ne, this message translates to:
-  /// **'यो खाता अर्कै पहिचानसँग जोडिएको छ, त्यसैले यो फोनको अहिलेको पहिचानसँग मिल्दैन। अगाडि बढ्नुभयो भने यो फोन मण्डलीबाट छुट्टिन्छ — सूचीमा तपाईंको नाम रहन्छ तर सम्पादन गर्न सकिँदैन, र तपाईं प्रतिनिधि हुनुहुन्थ्यो भने मण्डलीले प्रतिनिधि गुमाउँछ। मण्डली राख्न चाहनुहुन्छ भने रद्द गर्नुहोस्।'**
-  String get signInSwitchBody;
-
-  /// Sign in
-  ///
-  /// In ne, this message translates to:
-  /// **'जे भए पनि साइन इन गर्नुहोस्'**
-  String get signInSwitchConfirm;
 
   /// No description provided for @gitaChapter.
   ///

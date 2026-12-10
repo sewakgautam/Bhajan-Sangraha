@@ -25,6 +25,7 @@ import 'screens/splash_screen.dart';
 import 'services/ad_service.dart';
 import 'services/app_navigator.dart';
 import 'services/auth_service.dart';
+import 'services/identity_transfer.dart';
 import 'services/bookmark_service.dart';
 import 'services/feedback_service.dart';
 import 'services/festival_service.dart';
@@ -151,6 +152,13 @@ class _AppBootstrapState extends State<_AppBootstrap> {
       if (hasBhajans) {
         unawaited(SyncService.instance.incrementalSync());
       }
+
+      // A sign-in that had to abandon an anonymous uid moves that uid's
+      // mandali membership across in two legs, and the second leg can be
+      // cut short by a dropped connection or the app being killed. Nothing
+      // was deleted when that happened, so finishing it here is all that is
+      // needed. Does nothing in the normal case.
+      unawaited(IdentityTransfer.instance.claimPendingIfAny());
 
       final currentUser = AuthService.instance.currentUser;
       if (currentUser != null) {

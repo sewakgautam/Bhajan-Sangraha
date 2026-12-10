@@ -268,6 +268,19 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // One-time tokens for carrying an anonymous identity's mandali
+    // membership onto a real account — see prepareIdentityTransfer and
+    // claimIdentityTransfer in functions/index.js.
+    //
+    // Entirely closed to clients. The app reaches both legs through
+    // callable functions, which run as the Admin SDK and are not subject
+    // to these rules; a readable token collection would let any signed-in
+    // device claim somebody else's membership, since holding the token is
+    // the whole proof.
+    match /identity_transfers/{token} {
+      allow read, write: if false;
+    }
+
     // In-app "how's the app?" prompt (lib/services/feedback_service.dart).
     // Sign-in is optional in this app, so writes aren't scoped to an
     // account — anyone can submit one, but nobody can read, edit, or

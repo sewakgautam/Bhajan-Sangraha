@@ -18,9 +18,9 @@ import 'prefs_service.dart';
 /// anyone whose Google account is already a separate Firebase user it
 /// happened every single time, with no way to tell it from a dead button.
 ///
-/// The account-switch choice is deliberately NOT offered here: it costs the
-/// person their mandali, and that can only be put to them somewhere with
-/// room to explain it. This points them at Settings instead of dropping it.
+/// A Google account that already exists as its own Firebase identity is no
+/// longer a dead end or a question: the anonymous uid's mandali membership
+/// is carried across to it. See [IdentityTransfer].
 ///
 /// Returns the signed-in user, or null if nothing changed. Also reconciles
 /// bookmarks and synced font size, which all three callers were repeating.
@@ -40,14 +40,10 @@ Future<fb.User?> signInAndReport(BuildContext context) async {
       case SignInOutcome.offline:
         say(l10n.signInOffline);
         return null;
-      case SignInOutcome.needsAccountSwitch:
-        // Not ours to decide, and not ours to leave hanging either.
-        AuthService.instance.cancelPendingAccountSwitch();
-        say(l10n.signInUseSettings);
-        return null;
       case SignInOutcome.signedIn:
       case SignInOutcome.linked:
-      case SignInOutcome.switchedAccount:
+      case SignInOutcome.transferred:
+      case SignInOutcome.transferPending:
         break;
     }
 
@@ -57,11 +53,12 @@ Future<fb.User?> signInAndReport(BuildContext context) async {
     await BookmarkService.instance.reconcile(user.uid);
     await PrefsService.instance.syncFontSizeOnSignIn(user.uid);
 
-    say(
-      result.outcome == SignInOutcome.linked
-          ? l10n.settingsLinked
-          : l10n.signedInAndSynced(user.displayName ?? ''),
-    );
+    say(switch (result.outcome) {
+      SignInOutcome.linked => l10n.settingsLinked,
+      SignInOutcome.transferred => l10n.settingsTransferred,
+      SignInOutcome.transferPending => l10n.settingsTransferPending,
+      _ => l10n.signedInAndSynced(user.displayName ?? ''),
+    });
     return user;
   } catch (_) {
     say(l10n.signInFailed);
