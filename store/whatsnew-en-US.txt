@@ -1,6 +1,6 @@
-New: Shlok Sangraha has its own place
+New: Shlok Sangraha, and a pocket lock
 
-• 345 Sanskrit shlok and stotra now sit in their own section, opened from the home screen instead of being mixed in with the bhajans.
-• The bhajan list is shorter and quicker to move through.
-• Signing in now works from every screen. If it cannot sign you in, it says why instead of doing nothing at all.
-• Signing in to a Google account you already had now brings your mandali with it — your name, your place in the line, and your role.
+• 345 Sanskrit shlok and stotra now have their own section, opened from the home screen instead of sitting among the bhajans.
+• Lock the screen from the player bar and pocket the phone — taps do nothing, the bhajan keeps playing. Hold to unlock.
+• Signing in works from every screen now, and says why when it cannot.
+• Signing in to a Google account you already had brings your mandali with it — your name, your place in the line, your role.
