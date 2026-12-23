@@ -5,10 +5,10 @@ import '../models/gita_chapter.dart';
 import '../models/gita_quote.dart';
 import '../services/bhajan_features.dart';
 import '../services/hive_service.dart';
-import '../services/sync_service.dart';
 import '../services/usage_tracker.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_dates.dart';
+import '../widgets/action_feedback.dart';
 import '../widgets/beta_badge.dart';
 import '../widgets/branded_app_bar_title.dart';
 import 'gita_verse_screen.dart';
@@ -86,7 +86,7 @@ class _GitaQuotesScreenState extends State<GitaQuotesScreen> {
       groupGitaByChapter(HiveService.instance.getGitaQuotes());
 
   Future<void> _onRefresh() async {
-    await SyncService.instance.forceRefresh();
+    await refreshCorpus(context);
     if (!mounted) return;
     setState(() {});
   }
@@ -361,7 +361,7 @@ class GitaChapterScreen extends StatelessWidget {
                         children: [
                           Text(
                             l10n.gitaVerseLabel(
-                              AppDates.number(q.verse, locale),
+                              AppDates.number(q.verseSpan, locale),
                             ),
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: scheme.tertiary,

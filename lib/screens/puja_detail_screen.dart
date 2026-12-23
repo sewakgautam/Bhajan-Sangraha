@@ -71,15 +71,30 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
   @override
   void initState() {
     super.initState();
-    if (!_audio.isEmpty) unawaited(_refreshCached());
+    if (!_audio.isEmpty) {
+      unawaited(_refreshCached());
+      PujaAudioService.instance.addListener(_showAudioError);
+    }
   }
 
   @override
   void dispose() {
     // Narration belongs to this screen. Walking out of the vidhi stops it
     // rather than leaving a voice reading steps to an empty room.
+    PujaAudioService.instance.removeListener(_showAudioError);
     unawaited(PujaAudioService.instance.stop());
     super.dispose();
+  }
+
+  /// The service has always kept the reason a clip did not play; nothing
+  /// ever showed it, so tapping play offline did nothing visible at all.
+  void _showAudioError() {
+    final error = PujaAudioService.instance.lastError;
+    if (error == null || !mounted) return;
+    PujaAudioService.instance.takeError();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(error)));
   }
 
   Future<void> _refreshCached() async {
@@ -99,7 +114,9 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
         content: Text(
           failed == 0
               ? l10n.pujaAudioDownloaded
-              : l10n.pujaAudioDownloadFailed('$failed'),
+              : l10n.pujaAudioDownloadFailed(
+                  AppDates.number(failed, Localizations.localeOf(context)),
+                ),
         ),
       ),
     );

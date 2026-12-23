@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
@@ -28,6 +30,18 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   void initState() {
     super.initState();
     UsageTracker.track(BhajanFeatures.bookmarksOpen);
+    // A sync can finish while this is open.
+    _changes = HiveService.instance.bookmarksBox.watch().listen((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  late final StreamSubscription<Object?> _changes;
+
+  @override
+  void dispose() {
+    _changes.cancel();
+    super.dispose();
   }
 
   Future<void> _signIn() async {

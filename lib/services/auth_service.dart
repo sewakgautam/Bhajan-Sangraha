@@ -1,4 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:google_sign_in/google_sign_in.dart';
 
 import 'bookmark_service.dart';
@@ -70,6 +72,29 @@ class AuthService {
 
   Stream<fb.User?> get authStateChanges => _auth.authStateChanges();
 
+  ValueNotifier<fb.User?>? _userNotifier;
+
+  /// One listenable for every piece of UI that shows who is signed in.
+  ///
+  /// Screens used to read [currentUser] straight out of `build()`, which
+  /// cannot notice anything: not a sign-in, not a sign-out, and not a
+  /// session Firebase restores a moment after the first frame. The account
+  /// panel simply kept saying whatever happened to be true when it was
+  /// built, so a slow restore showed "Sign In" to somebody who was signed
+  /// in, and stayed that way until some unrelated rebuild.
+  ///
+  /// `userChanges()` rather than [authStateChanges] so a changed display
+  /// name or photo lands too. Lazy: the first widget to watch it opens the
+  /// subscription, which keeps Firebase untouched in tests and in the
+  /// background isolate, where nothing watches anything.
+  ValueListenable<fb.User?> get userListenable {
+    final existing = _userNotifier;
+    if (existing != null) return existing;
+    final notifier = ValueNotifier<fb.User?>(_auth.currentUser);
+    _auth.userChanges().listen((user) => notifier.value = user);
+    return _userNotifier = notifier;
+  }
+
   Future<({fb.User? user, SignInOutcome outcome})>? _signInInFlight;
 
   /// Returns the signed-in user, or null if the user cancelled the
@@ -111,12 +136,24 @@ class AuthService {
 
   Future<({fb.User? user, SignInOutcome outcome})>
   _signInWithGoogleOnce() async {
-    final googleUser = await _googleSignIn.signIn();
-    if (googleUser == null) {
-      return (user: null, outcome: SignInOutcome.cancelled);
+    final GoogleSignInAuthentication googleAuth;
+    try {
+      final googleUser = await _googleSignIn.signIn();
+      if (googleUser == null) {
+        return (user: null, outcome: SignInOutcome.cancelled);
+      }
+      googleAuth = await googleUser.authentication;
+    } on PlatformException catch (e) {
+      // With no connection this is the step that fails, before Firebase is
+      // ever asked, so the offline message below was hardly ever reached.
+      if (e.code == GoogleSignIn.kNetworkError) {
+        return (user: null, outcome: SignInOutcome.offline);
+      }
+      if (e.code == GoogleSignIn.kSignInCanceledError) {
+        return (user: null, outcome: SignInOutcome.cancelled);
+      }
+      rethrow;
     }
-
-    final googleAuth = await googleUser.authentication;
     final credential = fb.GoogleAuthProvider.credential(
       accessToken: googleAuth.accessToken,
       idToken: googleAuth.idToken,
@@ -155,6 +192,9 @@ class AuthService {
           final prepared = await IdentityTransfer.instance.prepare();
           final cred = await _auth.signInWithCredential(credential);
           user = cred.user;
+          // Recorded before the move, which can take a while: from here on
+          // this phone has an account, whatever happens to the app next.
+          await _rememberSession(user);
           final moved = prepared && await IdentityTransfer.instance.claim();
           outcome = moved
               ? SignInOutcome.transferred
@@ -175,14 +215,17 @@ class AuthService {
       }
     }
 
-    if (user != null) {
-      await HiveService.instance.setUserSession(
-        uid: user.uid,
-        email: user.email,
-        displayName: user.displayName,
-      );
-    }
+    await _rememberSession(user);
     return (user: user, outcome: outcome);
+  }
+
+  Future<void> _rememberSession(fb.User? user) async {
+    if (user == null) return;
+    await HiveService.instance.setUserSession(
+      uid: user.uid,
+      email: user.email,
+      displayName: user.displayName,
+    );
   }
 
   /// Firebase reports every DNS and socket failure under one code. The log
@@ -195,7 +238,13 @@ class AuthService {
 
   Future<void> signOut() async {
     BookmarkService.instance.clearInMemoryCache();
-    await _googleSignIn.signOut();
+    try {
+      await _googleSignIn.signOut().timeout(const Duration(seconds: 5));
+    } catch (e) {
+      // Only makes Google forget which account to offer next time. It must
+      // not stop the sign-out that matters, which is the next line.
+      debugPrint('Google sign-out failed: $e');
+    }
     await _auth.signOut();
     await HiveService.instance.clearUserSession();
     // Kirtan reminders were scheduled for the mandalis of the account that

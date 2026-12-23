@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:isolate';
+import 'dart:ui' show IsolateNameServer;
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:workmanager/workmanager.dart';
@@ -23,6 +27,12 @@ const String mandaliRefreshTask = 'mandali-refresh-reminders';
 void mandaliCallbackDispatcher() {
   Workmanager().executeTask((task, _) async {
     try {
+      // Before touching Hive. Its files must only be open in one isolate at
+      // a time: two would each append at the position they remember, and the
+      // box this one opens holds who is signed in and which mandalis they
+      // are in. If the app is alive it does the refresh itself.
+      if (await _askRunningApp()) return true;
+
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
       );
@@ -41,9 +51,70 @@ void mandaliCallbackDispatcher() {
   });
 }
 
+const _appPortName = 'bhajan_sangraha.app';
+
+/// Asks the app to refresh its own reminders, if it is running in this
+/// process. False when it is not, and this isolate should do the work.
+Future<bool> _askRunningApp() async {
+  final app = IsolateNameServer.lookupPortByName(_appPortName);
+  if (app == null) return false;
+  final reply = ReceivePort();
+  final heard = Completer<bool>();
+  final finished = Completer<void>();
+  reply.listen((message) {
+    if (!heard.isCompleted) heard.complete(true);
+    if (message == 'done' && !finished.isCompleted) finished.complete();
+  });
+  app.send(reply.sendPort);
+  try {
+    // The name can outlive the app's isolate, so silence means it has gone.
+    final alive = await heard.future.timeout(
+      const Duration(seconds: 3),
+      onTimeout: () => false,
+    );
+    if (!alive) return false;
+    await finished.future.timeout(
+      const Duration(seconds: 90),
+      onTimeout: () {},
+    );
+    return true;
+  } finally {
+    reply.close();
+  }
+}
+
 class MandaliBackground {
   MandaliBackground._();
   static final MandaliBackground instance = MandaliBackground._();
+
+  ReceivePort? _port;
+
+  /// Lets a background refresh find the running app. Called once, before the
+  /// app opens Hive.
+  void answerForApp() {
+    if (_port != null) return;
+    final port = _port = ReceivePort();
+    IsolateNameServer.removePortNameMapping(_appPortName);
+    IsolateNameServer.registerPortWithName(port.sendPort, _appPortName);
+    port.listen((message) async {
+      if (message is! SendPort) return;
+      message.send('here');
+      try {
+        await _ready.future;
+        await MandaliReminderService.instance.sync();
+      } catch (e) {
+        debugPrint('mandali refresh in the app failed: $e');
+      }
+      message.send('done');
+    });
+  }
+
+  final _ready = Completer<void>();
+
+  /// Hive and Firebase are up, so a refresh may be answered.
+  void appReady() {
+    if (!_ready.isCompleted) _ready.complete();
+  }
 
   Future<void> start() async {
     try {

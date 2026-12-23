@@ -1,9 +1,54 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+
+import 'consent_service.dart';
 
 /// AdMob wiring for Bhajan Sangraha (app ID in AndroidManifest.xml).
 class AdService {
-  AdService._();
-  static final AdService instance = AdService._();
+  AdService({ConsentService? consent, Future<void> Function()? startSdk})
+    : _consent = consent ?? ConsentService.instance,
+      _startSdk = startSdk ?? _startMobileAds;
+  static final AdService instance = AdService();
+
+  final ConsentService _consent;
+  final Future<void> Function() _startSdk;
+  final Completer<void> _ready = Completer<void>();
+  bool _starting = false;
+
+  /// Completes once an ad may be requested: consent is settled where it is
+  /// needed, and the SDK is running. Every ad waits on this before loading.
+  ///
+  /// Never completes for someone it is not allowed for, so treat it as "not
+  /// yet" and leave the space empty.
+  Future<void> get ready {
+    // Offline at launch means no answer about consent. Asking for an ad later
+    // is the moment to try again.
+    if (!_ready.isCompleted) unawaited(initialize());
+    return _ready.future;
+  }
+
+  /// Settles consent, then starts the ads SDK if that allows it.
+  Future<void> initialize() async {
+    // An answer from an earlier launch counts, while Google checks whether
+    // it still stands.
+    await _startIfAllowed();
+    await _consent.gather();
+    await _startIfAllowed();
+  }
+
+  Future<void> _startIfAllowed() async {
+    if (_starting || !await _consent.canRequestAds() || _starting) return;
+    _starting = true;
+    try {
+      await _startSdk();
+      _ready.complete();
+    } catch (e) {
+      debugPrint('Ads did not start: $e');
+      _starting = false;
+    }
+  }
 
   /// Real "Below Banner" unit from the AdMob console — used for both
   /// banner placements (bottom nav strip and below the bhajan detail).
@@ -19,10 +64,12 @@ class AdService {
   /// Run the app once, then search logcat for a line like "Use
   /// RequestConfiguration.Builder.setTestDeviceIds(Arrays.asList("ABCDEF..."))
   /// to get test ads on this device" and add that hex ID here.
-  static const List<String> testDeviceIds = ['130C73ACAE91E7EBB39EB88DB545FDB7'];
+  static const List<String> testDeviceIds = [
+    '130C73ACAE91E7EBB39EB88DB545FDB7',
+  ];
 
-  Future<void> initialize() async {
-    await MobileAds.instance.initialize();
+  static Future<void> _startMobileAds() async {
+    // Before initialize(), so no ad can be requested ahead of the G rating.
     await MobileAds.instance.updateRequestConfiguration(
       RequestConfiguration(
         testDeviceIds: testDeviceIds,
@@ -42,5 +89,6 @@ class AdService {
         maxAdContentRating: MaxAdContentRating.g,
       ),
     );
+    await MobileAds.instance.initialize();
   }
 }

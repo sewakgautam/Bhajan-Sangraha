@@ -39,19 +39,26 @@ void main() {
 
     test('accepts the link form at both lengths', () {
       expect(
-        parseMandaliCode('https://bhajansangraha.pahadilabs.dev/m/AB23'),
+        parseMandaliCode('https://bhajansangraha.org/m/AB23'),
         'AB23',
       );
       expect(
-        parseMandaliCode('https://bhajansangraha.pahadilabs.dev/m/ABCD2345'),
+        parseMandaliCode('https://bhajansangraha.org/m/ABCD2345'),
         'ABCD2345',
+      );
+    });
+
+    test('still reads QRs printed with the old host', () {
+      expect(
+        parseMandaliCode('https://bhajansangraha.pahadilabs.dev/m/AB23'),
+        'AB23',
       );
     });
 
     test('tolerates query parameters a scanner appended', () {
       expect(
         parseMandaliCode(
-          'https://bhajansangraha.pahadilabs.dev/m/AB23?utm_source=qr',
+          'https://bhajansangraha.org/m/AB23?utm_source=qr',
         ),
         'AB23',
       );

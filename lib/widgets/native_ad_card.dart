@@ -29,7 +29,9 @@ class _NativeAdCardState extends State<NativeAdCard> {
     }
   }
 
-  void _loadAd() {
+  Future<void> _loadAd() async {
+    await AdService.instance.ready;
+    if (!mounted) return;
     final colorScheme = Theme.of(context).colorScheme;
     final nativeAd = NativeAd(
       adUnitId: AdService.nativeAdUnitId,
@@ -60,7 +62,12 @@ class _NativeAdCardState extends State<NativeAdCard> {
       ),
       listener: NativeAdListener(
         onAdLoaded: (ad) {
-          if (mounted) setState(() => _nativeAd = ad as NativeAd);
+          if (!mounted) {
+            // Scrolled away before it arrived, so nothing else will free it.
+            ad.dispose();
+            return;
+          }
+          setState(() => _nativeAd = ad as NativeAd);
         },
         onAdFailedToLoad: (ad, error) => ad.dispose(),
       ),

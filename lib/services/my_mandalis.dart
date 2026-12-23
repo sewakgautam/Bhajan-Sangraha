@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:flutter/foundation.dart';
 import 'package:hive/hive.dart';
 
 import 'hive_service.dart';
@@ -19,6 +23,16 @@ import 'hive_service.dart';
 /// Scoping also means the list comes back on signing in again, which simply
 /// clearing it would not. Linking an anonymous account to Google keeps the
 /// uid (see AuthService), so upgrading an account does not lose the list.
+///
+/// For an account, the list is also mirrored to `users/{uid}.mandalis` and
+/// merged back on sign-in. Hive alone only answers "which groups did THIS
+/// PHONE join", so a representative whose phone was lost, broken or replaced
+/// still held admin rights in Firestore — their uid is still in `admins` —
+/// but had no way to reach the group: there is no query for "mandalis
+/// containing this uid", so the code itself was the only way back in and it
+/// lived on the phone that was gone. The mirror is what makes
+/// "sign in again and your mandali is there" true, and it is the reason
+/// MandaliCreateScreen asks for an account before it will create one.
 class MyMandalis {
   MyMandalis._();
   static final MyMandalis instance = MyMandalis._();
@@ -42,6 +56,86 @@ class MyMandalis {
 
   String? _key(String? uid) => uid == null ? null : 'mandali.joined.$uid';
   String? _lastKey(String? uid) => uid == null ? null : 'mandali.last.$uid';
+
+  // ------------------------------------------------- the account's copy
+  //
+  // Injectable so the merge can be tested without Firebase: getting it
+  // wrong either drops a group the account is in or resurrects one the
+  // person deliberately left, and neither is visible from a careful read.
+
+  /// Reads the ids this account carries, newest write wins.
+  Future<List<String>> Function(String uid) readAccountList = _readRemote;
+
+  /// Replaces the ids this account carries.
+  Future<void> Function(String uid, List<String> ids) writeAccountList =
+      _writeRemote;
+
+  static DocumentReference<Map<String, dynamic>> _userDoc(String uid) =>
+      FirebaseFirestore.instance.collection('users').doc(uid);
+
+  static Future<List<String>> _readRemote(String uid) async {
+    final snap = await _userDoc(uid).get();
+    final raw = snap.data()?['mandalis'];
+    return raw is List ? raw.whereType<String>().toList() : const <String>[];
+  }
+
+  /// `merge`, because this document also holds the synced font size.
+  static Future<void> _writeRemote(String uid, List<String> ids) =>
+      _userDoc(uid).set({'mandalis': ids}, SetOptions(merge: true));
+
+  /// Mirrors [ids] onto the account, never blocking the caller and never
+  /// failing it.
+  ///
+  /// A mandali that did not reach the account is no worse off than before
+  /// this existed — it is still in Hive on this phone — so an offline push
+  /// is logged and dropped rather than surfaced. The next add, removal or
+  /// sign-in writes the whole list again, which repairs it.
+  Future<void> _pushToAccount(String uid, List<String> ids) async {
+    try {
+      await writeAccountList(uid, ids);
+    } catch (e) {
+      debugPrint('[MyMandalis] could not mirror the list to the account: $e');
+    }
+  }
+
+  /// Runs on sign-in: brings back the groups this account is in, including
+  /// on a phone that has never seen them.
+  ///
+  /// A union in both directions, not a replacement either way. Replacing the
+  /// local list would drop a group joined on this phone while signed out of
+  /// the network, and replacing the account's would drop every group joined
+  /// on the person's other phone. The cost of a union is that leaving a
+  /// mandali on one device can be undone by signing in on a second device
+  /// that still has it listed; that is the right way round, because the
+  /// group reappearing in a list is a nuisance and a representative losing
+  /// the only route back to their mandali is not.
+  Future<void> syncWithAccount(String uid) async {
+    final List<String> remote;
+    try {
+      remote = await readAccountList(uid);
+    } catch (e) {
+      debugPrint('[MyMandalis] could not read the account\'s list: $e');
+      return;
+    }
+
+    _migrateIfNeeded(uid);
+    final local = List<String>.from(
+      _box.get(_key(uid), defaultValue: const <String>[]) as List,
+    );
+    final merged = [...local, ...remote.where((id) => !local.contains(id))];
+
+    // merged is a superset of both, so equal lengths means equal sets and
+    // there is nothing to write on that side.
+    if (merged.length != local.length) {
+      await _box.put(_key(uid), merged);
+      if (_box.get(_lastKey(uid)) == null) {
+        await _box.put(_lastKey(uid), merged.first);
+      }
+    }
+    if (merged.length != remote.length) {
+      await _pushToAccount(uid, merged);
+    }
+  }
 
   /// Moves a pre-scoping list onto the uid in use the first time one is
   /// available. Whoever is signed in now is overwhelmingly likely to be the
@@ -79,6 +173,7 @@ class MyMandalis {
       await _box.put(_key(uid), [...current, id]);
     }
     await _box.put(_lastKey(uid), id);
+    unawaited(_pushToAccount(uid, ids));
   }
 
   Future<void> remove(String id) async {
@@ -86,6 +181,7 @@ class MyMandalis {
     if (uid == null) return;
     await _box.put(_key(uid), ids.where((x) => x != id).toList());
     if (_box.get(_lastKey(uid)) == id) await _box.delete(_lastKey(uid));
+    unawaited(_pushToAccount(uid, ids));
   }
 
   /// The group to open first, so a representative who uses one mandali every

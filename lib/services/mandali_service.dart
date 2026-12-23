@@ -4,8 +4,10 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show StringCharacters;
 
 import '../models/mandali.dart';
+import 'identity_guard.dart';
 import 'mandali_cache.dart';
 import 'mandali_changes.dart';
 import 'mandali_reminder_service.dart';
@@ -69,12 +71,61 @@ class MandaliService {
     (_) => _alphabet[_rng.nextInt(_alphabet.length)],
   ).join();
 
-  Future<String> ensureSignedIn() async {
-    final existing = _auth.currentUser;
-    if (existing != null) return existing.uid;
-    final cred = await _auth.signInAnonymously();
-    return cred.user!.uid;
+  /// The uid every call here needs, signing the device in anonymously if it
+  /// has no identity at all.
+  ///
+  /// Through [IdentityGuard] rather than calling signInAnonymously() on a
+  /// null currentUser: null also means "not restored yet" and "session
+  /// lost", and an anonymous uid written over a real account detaches this
+  /// person from their own mandali membership permanently. It throws
+  /// [SessionLostException] in that case, which is recoverable — signing in
+  /// again returns the same uid — where an anonymous overwrite is not.
+  ///
+  /// This matters most in the Workmanager isolate behind
+  /// MandaliReminderService.sync, which initialises Firebase from scratch
+  /// and so is the likeliest place to see a null that is not real.
+  /// How long a read may take before the copy on this phone is used instead.
+  static const _readTimeout = Duration(seconds: 10);
+
+  /// How long to wait for the server to confirm a write.
+  static const _ackTimeout = Duration(seconds: 6);
+
+  /// Longest name the security rules accept, for a person or a mandali.
+  static const maxNameLength = 60;
+
+  /// Trimmed, and cut to what the rules accept. A longer one is refused by
+  /// the server, which used to surface as an unexplained failure — or, when
+  /// joining, not at all.
+  static String cleanName(String raw) {
+    final name = raw.trim();
+    if (name.length <= maxNameLength) return name;
+    // By whole characters, so a Devanagari conjunct is never split.
+    final out = StringBuffer();
+    for (final c in name.characters) {
+      if (out.length + c.length > maxNameLength) break;
+      out.write(c);
+    }
+    return out.toString().trim();
   }
+
+  /// Waits for the server to confirm [write], but not for ever.
+  ///
+  /// A Firestore write is safe on the phone the moment it is made, yet its
+  /// future completes only when the SERVER acknowledges it — so awaiting one
+  /// with no connection waits until there is one, and whatever was meant to
+  /// happen next never does. True means the server has it; false means it is
+  /// queued and will be sent. A refusal still throws.
+  static Future<bool> _sent(Future<void> write) async {
+    try {
+      await write.timeout(_ackTimeout);
+      return true;
+    } on TimeoutException {
+      return false;
+    }
+  }
+
+  Future<String> ensureSignedIn() async =>
+      IdentityGuard.instance.requireIdentity();
 
   // ------------------------------------------------------------ reading
   //
@@ -129,7 +180,7 @@ class MandaliService {
       return (mandali: MandaliCache.instance.mandali(id), fromCache: true);
     }
     try {
-      final d = await _col.doc(id).get();
+      final d = await _col.doc(id).get().timeout(_readTimeout);
       if (!d.exists) {
         // Offline, get() does not throw — Firestore answers from its own
         // cache, and a document this device has never read comes back as
@@ -175,16 +226,29 @@ class MandaliService {
     );
   }
 
-  Stream<List<MandaliSession>> watchSessions(String id, {int limit = 20}) =>
+  /// The part of the programme anybody still needs: the last week onwards.
+  ///
+  /// Not simply the first N by date. That is the OLDEST N, so once a mandali
+  /// had held twenty kirtans every new one fell off the end of the query and
+  /// the screen said nothing was planned, for good.
+  Query<Map<String, dynamic>> _programme(String id) => _col
+      .doc(id)
+      .collection('sessions')
+      .where(
+        'scheduledAt',
+        isGreaterThanOrEqualTo: Timestamp.fromDate(
+          DateTime.now().subtract(const Duration(days: 7)),
+        ),
+      )
+      .orderBy('scheduledAt')
+      .limit(60);
+
+  Stream<List<MandaliSession>> watchSessions(String id) =>
       _cacheFirst<List<MandaliSession>>(
         MandaliCache.instance.sessions(id),
-        _col
-            .doc(id)
-            .collection('sessions')
-            .orderBy('scheduledAt')
-            .limit(limit)
-            .snapshots()
-            .map((s) => s.docs.map(MandaliSession.fromDoc).toList()),
+        _programme(
+          id,
+        ).snapshots().map((s) => s.docs.map(MandaliSession.fromDoc).toList()),
         (list) => MandaliCache.instance.saveSessions(id, list),
       );
 
@@ -194,29 +258,39 @@ class MandaliService {
   /// hands back the copy already on disk. The reminder sync needs what the
   /// representative actually changed, or it reschedules against stale data
   /// and announces nothing — which is exactly what it exists to do.
-  Future<List<MandaliSession>> fetchSessions(
-    String id, {
-    int limit = 30,
-  }) async {
+  ///
+  /// [fromCache] says whether the server actually answered. It matters to
+  /// anything that compares programmes: a partial local copy looks exactly
+  /// like kirtans having been cancelled.
+  Future<({List<MandaliSession> sessions, bool fromCache})> fetchSessions(
+    String id,
+  ) async {
     try {
-      final snap = await _col
-          .doc(id)
-          .collection('sessions')
-          .orderBy('scheduledAt')
-          .limit(limit)
-          .get();
+      final snap = await _programme(id).get().timeout(_readTimeout);
       final list = snap.docs.map(MandaliSession.fromDoc).toList();
+      if (snap.metadata.isFromCache) {
+        final saved = MandaliCache.instance.sessions(id);
+        return (sessions: saved ?? list, fromCache: true);
+      }
       await MandaliCache.instance.saveSessions(id, list);
-      return list;
+      return (sessions: list, fromCache: false);
     } catch (_) {
-      return MandaliCache.instance.sessions(id) ?? const [];
+      return (
+        sessions:
+            MandaliCache.instance.sessions(id) ?? const <MandaliSession>[],
+        fromCache: true,
+      );
     }
   }
 
   /// Members once, from the server, for the same reason as [fetchSessions].
   Future<List<MandaliMember>> fetchMembers(String id) async {
     try {
-      final snap = await _col.doc(id).collection('members').get();
+      final snap = await _col
+          .doc(id)
+          .collection('members')
+          .get()
+          .timeout(_readTimeout);
       final list = snap.docs.map(MandaliMember.fromDoc).toList()
         ..sort(_byRotation);
       await MandaliCache.instance.saveMembers(id, list);
@@ -278,24 +352,26 @@ class MandaliService {
 
   /// Answers for this device. [name] is stored alongside so the host can
   /// read the list without resolving uids.
-  Future<void> setRsvp(
+  Future<bool> setRsvp(
     String id,
     String sessionId, {
     required RsvpStatus status,
     required String name,
   }) async {
     final me = await ensureSignedIn();
-    await _col
-        .doc(id)
-        .collection('sessions')
-        .doc(sessionId)
-        .collection('rsvps')
-        .doc(me)
-        .set({
-          'status': status.wire,
-          'name': name.trim(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
+    return _sent(
+      _col
+          .doc(id)
+          .collection('sessions')
+          .doc(sessionId)
+          .collection('rsvps')
+          .doc(me)
+          .set({
+            'status': status.wire,
+            'name': cleanName(name),
+            'updatedAt': FieldValue.serverTimestamp(),
+          }),
+    );
   }
 
   Future<void> clearRsvp(String id, String sessionId) async {
@@ -332,7 +408,7 @@ class MandaliService {
           final snap = await tx.get(ref);
           if (snap.exists) throw _CodeTaken();
           tx.set(ref, {
-            'name': name.trim(),
+            'name': cleanName(name),
             'createdBy': me,
             'admins': [me],
             'mode': mode.wire,
@@ -352,19 +428,21 @@ class MandaliService {
 
     // The admin's own row. Written separately because the rules validate the
     // member document on its own terms.
-    await _col.doc(id).collection('members').doc(me).set({
-      'name': adminName.trim(),
-      'role': 'admin',
-      'position': 1,
-      'joinedAt': FieldValue.serverTimestamp(),
-    });
+    await _sent(
+      _col.doc(id).collection('members').doc(me).set({
+        'name': cleanName(adminName),
+        'role': 'admin',
+        'position': 1,
+        'joinedAt': FieldValue.serverTimestamp(),
+      }),
+    );
 
     // Seed the cache so the screen that opens next renders immediately
     // rather than waiting for the first snapshot to come back.
     await MandaliCache.instance.saveMandali(
       Mandali(
         id: id,
-        name: name.trim(),
+        name: cleanName(name),
         createdBy: me,
         admins: [me],
         mode: mode,
@@ -374,7 +452,7 @@ class MandaliService {
     await MandaliCache.instance.saveMembers(id, [
       MandaliMember(
         uid: me,
-        name: adminName.trim(),
+        name: cleanName(adminName),
         position: 1,
         isAdmin: true,
       ),
@@ -392,7 +470,7 @@ class MandaliService {
     }
 
     final ref = _col.doc(id).collection('members').doc(me);
-    final existing = await ref.get();
+    final existing = await ref.get().timeout(_readTimeout);
 
     // The writes below are deliberately NOT awaited, and their failures are
     // not fatal.
@@ -426,22 +504,20 @@ class MandaliService {
       try {
         if (alreadyMember) {
           await ref.update({
-            'name': name.trim(),
+            'name': cleanName(name),
             'updatedAt': FieldValue.serverTimestamp(),
           });
         } else {
           // No 'position' key: the rules reject a joiner who sets their own.
           await ref.set({
-            'name': name.trim(),
+            'name': cleanName(name),
             'role': 'member',
             'joinedAt': FieldValue.serverTimestamp(),
           });
           // After the row exists, not alongside it: the rule that allows
           // this checks the caller is a member.
           if (readFromServer) {
-            await _col.doc(id).update({
-              'memberCount': FieldValue.increment(1),
-            });
+            await _col.doc(id).update({'memberCount': FieldValue.increment(1)});
           }
         }
       } catch (e) {
@@ -459,7 +535,7 @@ class MandaliService {
   /// read, and `role` on the member row is what the member list shows. One
   /// without the other gives someone powers that do not appear anywhere, or
   /// a badge that does nothing.
-  Future<void> promoteToAdmin(String id, String memberUid) async {
+  Future<bool> promoteToAdmin(String id, String memberUid) async {
     // One batch, not two updates. `admins` is what the rules and the UI
     // obey; `role` only labels the row. Writing them separately let the
     // two disagree, which showed someone the representative badge while
@@ -473,18 +549,18 @@ class MandaliService {
       'role': 'admin',
       'updatedAt': FieldValue.serverTimestamp(),
     });
-    await batch.commit();
+    return _sent(batch.commit());
   }
 
   /// Takes admin away from [memberUid].
   ///
   /// Refused for the last one: the rules enforce it too, but failing here
   /// gives a message instead of a permission error.
-  Future<void> demoteAdmin(String id, String memberUid) async {
+  Future<bool> demoteAdmin(String id, String memberUid) async {
     final mandali = await fetch(id);
-    if (mandali == null) return;
+    if (mandali == null) throw StateError('No such mandali: $id');
     if (mandali.admins.length <= 1 && mandali.admins.contains(memberUid)) {
-      throw StateError('A mandali must keep at least one admin');
+      throw const LastAdminException();
     }
     final batch = _db.batch();
     batch.update(_col.doc(id), {
@@ -495,17 +571,19 @@ class MandaliService {
       'role': 'member',
       'updatedAt': FieldValue.serverTimestamp(),
     });
-    await batch.commit();
+    return _sent(batch.commit());
   }
 
   /// Hands the mandali to [memberUid] and steps down in one go.
   ///
   /// Promote first, then drop out. The other order would leave no admin for
   /// an instant, and the rules would refuse the write anyway.
-  Future<void> transferAdmin(String id, String memberUid) async {
-    await promoteToAdmin(id, memberUid);
+  Future<bool> transferAdmin(String id, String memberUid) async {
+    // If this one is only queued the next is queued behind it: Firestore
+    // sends them in order, so there is still never a moment with no admin.
+    final sent = await promoteToAdmin(id, memberUid);
     final me = uid;
-    if (me == null || me == memberUid) return;
+    if (me == null || me == memberUid) return sent;
     final batch = _db.batch();
     batch.update(_col.doc(id), {
       'admins': FieldValue.arrayRemove([me]),
@@ -515,7 +593,7 @@ class MandaliService {
       'role': 'member',
       'updatedAt': FieldValue.serverTimestamp(),
     });
-    await batch.commit();
+    return _sent(batch.commit());
   }
 
   /// Whether this device may leave without stranding the group.
@@ -533,7 +611,9 @@ class MandaliService {
   /// pass has already read the collection, and that write lands in a
   /// collection whose parent is about to go.
   Future<int> _deleteAll(Query<Map<String, dynamic>> query) async {
-    final snap = await query.get();
+    final snap = await query
+        .get(const GetOptions(source: Source.server))
+        .timeout(_readTimeout);
     for (var i = 0; i < snap.docs.length; i += 400) {
       final batch = _db.batch();
       for (final doc in snap.docs.skip(i).take(400)) {
@@ -557,6 +637,14 @@ class MandaliService {
   /// people's names and attendance. An RSVP row is somebody's name, and a
   /// group that has been deleted must not keep it.
   Future<void> deleteMandali(String id) async {
+    // This walks the whole tree and has to see all of it, so it needs the
+    // server. Asking first means an offline attempt says so within seconds,
+    // rather than hanging half way with the flag below already queued.
+    await _col
+        .doc(id)
+        .get(const GetOptions(source: Source.server))
+        .timeout(_readTimeout);
+
     // Announce the intent before touching anything. The rules refuse to let
     // the last admin delete their own member row, which is what stops
     // someone walking out and stranding the group — but clearing the
@@ -574,7 +662,10 @@ class MandaliService {
     // there is nothing left to find.
     final sessionIds = <String>{};
     for (var pass = 0; pass < 2; pass++) {
-      final sessions = await _col.doc(id).collection('sessions').get();
+      final sessions = await _col
+          .doc(id)
+          .collection('sessions')
+          .get(const GetOptions(source: Source.server));
       sessionIds.addAll(sessions.docs.map((d) => d.id));
 
       var removed = 0;
@@ -584,7 +675,11 @@ class MandaliService {
       // have to be remembered rather than re-read.
       for (final sessionId in sessionIds) {
         removed += await _deleteAll(
-          _col.doc(id).collection('sessions').doc(sessionId).collection('rsvps'),
+          _col
+              .doc(id)
+              .collection('sessions')
+              .doc(sessionId)
+              .collection('rsvps'),
         );
       }
       removed += await _deleteAll(_col.doc(id).collection('sessions'));
@@ -602,15 +697,34 @@ class MandaliService {
   Future<void> leave(String id) async {
     final me = uid;
     if (me == null) return;
-    await _col.doc(id).collection('members').doc(me).delete();
-    // Guarded for the same reason as the increment in join(): a plain
-    // member is not an admin, so the rules refused this and the throw
-    // skipped both cleanups below — which left the group sitting in the
-    // cache on a phone that had already left it.
-    try {
-      await _col.doc(id).update({'memberCount': FieldValue.increment(-1)});
-    } catch (e) {
-      debugPrint('[Mandali] memberCount decrement failed: $e');
+    final row = _col.doc(id).collection('members').doc(me);
+    if ((await fetch(id))?.isAdmin(me) ?? false) {
+      // A representative's uid has to leave `admins` with them. Deleting
+      // only the row left somebody who had walked out still able to change
+      // everything, and counted by the "keep at least one admin" checks — so
+      // the last person actually there could step down and strand the group.
+      final batch = _db.batch();
+      batch.update(_col.doc(id), {
+        'admins': FieldValue.arrayRemove([me]),
+        'memberCount': FieldValue.increment(-1),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      batch.delete(row);
+      await _sent(batch.commit());
+    } else {
+      await _sent(row.delete());
+      // Not awaited and not fatal, for the same reason as the increment in
+      // join(): the count is a convenience, and neither a refusal nor a dead
+      // connection may skip the cleanup below — that left the group sitting
+      // in the cache on a phone that had already left it.
+      unawaited(
+        _col
+            .doc(id)
+            .update({'memberCount': FieldValue.increment(-1)})
+            .catchError((Object e) {
+              debugPrint('[Mandali] memberCount decrement failed: $e');
+            }),
+      );
     }
     // Otherwise rejoining later would announce the whole programme as new.
     await MandaliChanges.instance.forget(id);
@@ -623,26 +737,47 @@ class MandaliService {
   /// running again on its own once the date passes, because the alternative
   /// — cancelling eight weeks of sessions and re-entering them afterwards —
   /// is work nobody will do at a time like that.
-  Future<void> suspend(
+  Future<bool> suspend(
     String id, {
     required DateTime until,
     String? reason,
   }) async {
-    await _col.doc(id).update({
-      'suspendedUntil': Timestamp.fromDate(until),
-      'suspendReason': reason?.trim(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-    await MandaliReminderService.instance.sync();
+    final sent = await _sent(
+      _col.doc(id).update({
+        'suspendedUntil': Timestamp.fromDate(until),
+        'suspendReason': reason?.trim(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }),
+    );
+    _refreshReminders();
+    return sent;
   }
 
-  Future<void> resume(String id) async {
-    await _col.doc(id).update({
-      'suspendedUntil': FieldValue.delete(),
-      'suspendReason': FieldValue.delete(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-    await MandaliReminderService.instance.sync();
+  Future<bool> resume(String id) async {
+    final sent = await _sent(
+      _col.doc(id).update({
+        'suspendedUntil': FieldValue.delete(),
+        'suspendReason': FieldValue.delete(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }),
+    );
+    _refreshReminders();
+    return sent;
+  }
+
+  /// Rebuilds this phone's alarms after the programme changed.
+  ///
+  /// Not awaited by the caller, and never its failure: the change is already
+  /// saved by the time this runs, so a reminder problem must not be reported
+  /// as "that did not work" — which is how the same kirtan gets added twice.
+  void _refreshReminders() {
+    unawaited(() async {
+      try {
+        await MandaliReminderService.instance.sync();
+      } catch (e) {
+        debugPrint('[Mandali] reminder refresh failed: $e');
+      }
+    }());
   }
 
   Future<void> setMode(String id, MandaliMode mode) => _col.doc(id).update({
@@ -652,13 +787,13 @@ class MandaliService {
 
   /// Writes positions 1..n to match the given order, in one batch so the line
   /// is never briefly half-renumbered.
-  Future<void> reorder(String id, List<MandaliMember> ordered) async {
+  Future<bool> reorder(String id, List<MandaliMember> ordered) async {
     final batch = _db.batch();
     final members = _col.doc(id).collection('members');
     for (var i = 0; i < ordered.length; i++) {
       batch.update(members.doc(ordered[i].uid), {'position': i + 1});
     }
-    await batch.commit();
+    return _sent(batch.commit());
   }
 
   Future<void> updateMember(
@@ -672,14 +807,25 @@ class MandaliService {
     'updatedAt': FieldValue.serverTimestamp(),
   });
 
-  Future<void> removeMember(String id, String memberUid) async {
-    await _col.doc(id).collection('members').doc(memberUid).delete();
-    await _col.doc(id).update({'memberCount': FieldValue.increment(-1)});
+  /// Takes someone out of the group, along with any representative rights.
+  ///
+  /// `admins` is what the rules obey, so removing only the member row left a
+  /// removed representative able to rename the mandali, change its programme
+  /// or delete it outright.
+  Future<bool> removeMember(String id, String memberUid) async {
+    final batch = _db.batch();
+    batch.delete(_col.doc(id).collection('members').doc(memberUid));
+    batch.update(_col.doc(id), {
+      'admins': FieldValue.arrayRemove([memberUid]),
+      'memberCount': FieldValue.increment(-1),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    return _sent(batch.commit());
   }
 
   // ----------------------------------------------------------- sessions
 
-  Future<void> addSession(
+  Future<bool> addSession(
     String id, {
     required DateTime scheduledAt,
     required String venueLabel,
@@ -688,27 +834,30 @@ class MandaliService {
     String? note,
     int durationMinutes = 120,
   }) async {
-    await _col.doc(id).collection('sessions').add({
-      'durationMinutes': durationMinutes,
-      'scheduledAt': Timestamp.fromDate(scheduledAt),
-      'venueLabel': venueLabel.trim(),
-      'hostUid': hostUid,
-      'isMandir': isMandir,
-      'status': SessionStatus.upcoming.wire,
-      'note': note?.trim(),
-      'createdAt': FieldValue.serverTimestamp(),
-      'createdBy': uid,
-    });
+    final sent = await _sent(
+      _col.doc(id).collection('sessions').add({
+        'durationMinutes': durationMinutes,
+        'scheduledAt': Timestamp.fromDate(scheduledAt),
+        'venueLabel': venueLabel.trim(),
+        'hostUid': hostUid,
+        'isMandir': isMandir,
+        'status': SessionStatus.upcoming.wire,
+        'note': note?.trim(),
+        'createdAt': FieldValue.serverTimestamp(),
+        'createdBy': uid,
+      }),
+    );
     // The programme changed, so this device's reminders are now stale.
-    await MandaliReminderService.instance.sync();
+    _refreshReminders();
+    return sent;
   }
 
   /// Marks one session ongoing and every other upcoming one not. Only one
   /// kirtan can be happening, and the card at the top of the screen reads
   /// whichever is marked.
-  Future<void> setOngoing(String id, String sessionId) async {
+  Future<bool> setOngoing(String id, String sessionId) async {
     final sessions = _col.doc(id).collection('sessions');
-    final all = await sessions.get();
+    final all = await sessions.get().timeout(_readTimeout);
     final batch = _db.batch();
     for (final doc in all.docs) {
       final isTarget = doc.id == sessionId;
@@ -719,13 +868,15 @@ class MandaliService {
         batch.update(doc.reference, {'status': SessionStatus.done.wire});
       }
     }
-    await batch.commit();
+    return _sent(batch.commit());
   }
 
-  Future<void> setSessionStatus(String id, String sessionId, SessionStatus s) =>
-      _col.doc(id).collection('sessions').doc(sessionId).update({
-        'status': s.wire,
-      });
+  Future<bool> setSessionStatus(String id, String sessionId, SessionStatus s) =>
+      _sent(
+        _col.doc(id).collection('sessions').doc(sessionId).update({
+          'status': s.wire,
+        }),
+      );
 
   /// Removes one kirtan from the programme, and the answers to it.
   ///
@@ -736,23 +887,34 @@ class MandaliService {
     final session = _col.doc(id).collection('sessions').doc(sessionId);
     await _deleteAll(session.collection('rsvps'));
     await session.delete();
+    _refreshReminders();
   }
 
   /// Fills the rotation forward: one session per week, following the line
   /// from whoever is next, so the representative does not enter them by hand.
-  Future<void> generateFromLine(
+  Future<bool> generateFromLine(
     String id, {
     required List<MandaliMember> ordered,
     required DateTime firstDate,
     int weeks = 8,
   }) async {
-    if (ordered.isEmpty) return;
+    if (ordered.isEmpty) return true;
     final batch = _db.batch();
     final sessions = _col.doc(id).collection('sessions');
     for (var i = 0; i < weeks; i++) {
       final who = ordered[i % ordered.length];
       batch.set(sessions.doc(), {
-        'scheduledAt': Timestamp.fromDate(firstDate.add(Duration(days: 7 * i))),
+        'scheduledAt': Timestamp.fromDate(
+          // By calendar day, not by 168 hours: abroad, a clock change part
+          // way through would move every later kirtan by an hour.
+          DateTime(
+            firstDate.year,
+            firstDate.month,
+            firstDate.day + 7 * i,
+            firstDate.hour,
+            firstDate.minute,
+          ),
+        ),
         'venueLabel': who.venue,
         'hostUid': who.uid,
         'isMandir': false,
@@ -761,9 +923,15 @@ class MandaliService {
         'createdBy': uid,
       });
     }
-    await batch.commit();
-    await MandaliReminderService.instance.sync();
+    final sent = await _sent(batch.commit());
+    _refreshReminders();
+    return sent;
   }
 }
 
 class _CodeTaken implements Exception {}
+
+/// Refused because it would leave the mandali with nobody to run it.
+class LastAdminException implements Exception {
+  const LastAdminException();
+}

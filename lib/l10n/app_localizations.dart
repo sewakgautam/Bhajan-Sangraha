@@ -620,6 +620,36 @@ abstract class AppLocalizations {
   /// **'भजनहरू लोड गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच्नुहोस्।'**
   String get syncFailedMessage;
 
+  /// No description provided for @refreshFailed.
+  ///
+  /// In ne, this message translates to:
+  /// **'ताजा गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच्नुहोस्।'**
+  String get refreshFailed;
+
+  /// No description provided for @signedInSyncLater.
+  ///
+  /// In ne, this message translates to:
+  /// **'साइन इन भयो। इन्टरनेट राम्रो भएपछि बुकमार्क र मण्डली आउनेछन्।'**
+  String get signedInSyncLater;
+
+  /// No description provided for @sessionLost.
+  ///
+  /// In ne, this message translates to:
+  /// **'साइन इन हराएको छ। \"थप\" मा गएर फेरि साइन इन गर्नुहोस्।'**
+  String get sessionLost;
+
+  /// No description provided for @savedWillSend.
+  ///
+  /// In ne, this message translates to:
+  /// **'यो फोनमा सुरक्षित भयो। इन्टरनेट जोडिएपछि सबैले देख्नेछन्।'**
+  String get savedWillSend;
+
+  /// No description provided for @mandaliNeedMandaliName.
+  ///
+  /// In ne, this message translates to:
+  /// **'कृपया मण्डलीको नाम लेख्नुहोस्'**
+  String get mandaliNeedMandaliName;
+
   /// No description provided for @retry.
   ///
   /// In ne, this message translates to:
@@ -631,6 +661,12 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'{done} / {total} भजन'**
   String syncProgress(String done, String total);
+
+  /// A fast or rite for the dead, where a greeting would be wrong
+  ///
+  /// In ne, this message translates to:
+  /// **'आज {festivalName}'**
+  String festivalObservance(String festivalName);
 
   /// No description provided for @festivalGreeting.
   ///
@@ -775,6 +811,30 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'मण्डली बनाउनुहोस्'**
   String get mandaliCreate;
+
+  /// Mandali: shown in place of the create form when there is no account
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली बनाउन साइन इन गर्नुहोस्'**
+  String get mandaliSignInTitle;
+
+  /// Mandali: why creating a group needs a Google account
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंले बनाउनुभएको मण्डली तपाईंकै खातामा जोडिन्छ। साइन इन गरेपछि नयाँ फोनबाट पनि त्यही मण्डली खोल्न सकिन्छ — यो फोन हरायो वा फेरियो भने पनि मण्डली र तपाईंको प्रतिनिधि अधिकार हराउँदैन।'**
+  String get mandaliSignInWhy;
+
+  /// Mandali: the sign-in button on the create screen
+  ///
+  /// In ne, this message translates to:
+  /// **'Google बाट साइन इन गर्नुहोस्'**
+  String get mandaliSignInAction;
+
+  /// Mandali: reassurance that joining stays open to everyone
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डलीमा जोडिन खाता चाहिँदैन। बनाउन मात्र चाहिन्छ।'**
+  String get mandaliSignInJoinNote;
 
   /// Mandali feature
   ///
@@ -1375,6 +1435,24 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'भजनको बोल कति ठूलो देखिने'**
   String get settingsFontHelp;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'विज्ञापन गोपनीयता'**
+  String get adPrivacy;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'विज्ञापनबारे दिएको अनुमति बदल्नुहोस्'**
+  String get adPrivacyHelp;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'खोल्न सकिएन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।'**
+  String get adPrivacyFailed;
 
   /// Settings
   ///

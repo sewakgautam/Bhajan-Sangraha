@@ -87,7 +87,7 @@ class _GitaVerseScreenState extends State<GitaVerseScreen> {
       return q.chapterVerse ?? '';
     }
     final chapter = l10n.gitaChapter(AppDates.number(q.chapter, locale));
-    final verse = l10n.gitaVerseLabel(AppDates.number(q.verse, locale));
+    final verse = l10n.gitaVerseLabel(AppDates.number(q.verseSpan, locale));
     return '$chapter, $verse';
   }
 

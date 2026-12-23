@@ -52,6 +52,16 @@ class PujaAudioService extends ChangeNotifier {
   String? get lastError => _lastError;
   String? _lastError;
 
+  /// Forgets [lastError] once it has been shown.
+  String? takeError() {
+    final error = _lastError;
+    _lastError = null;
+    return error;
+  }
+
+  /// Which request to play is the current one. See [_start].
+  int _request = 0;
+
   /// The remaining clips of a walkthrough, if one is running.
   List<PujaAudioClip> _queue = const [];
 
@@ -134,6 +144,7 @@ class PujaAudioService extends ChangeNotifier {
 
   Future<void> _start(PujaAudioClip clip, {bool walkthrough = false}) async {
     _attach();
+    final request = ++_request;
     _lastError = null;
     _loadingClipId = clip.id;
     _current = clip;
@@ -142,11 +153,18 @@ class PujaAudioService extends ChangeNotifier {
 
     try {
       final file = await _localFile(clip, fetchIfMissing: true);
+      // Fetching a clip takes as long as the connection does. If something
+      // else was tapped meanwhile, or the page was closed, this one is no
+      // longer wanted — it used to start playing anyway, out of a screen
+      // that was gone, with nothing left to stop it.
+      if (request != _request) return;
       await _player.setFilePath(file.path);
+      if (request != _request) return;
       _loadingClipId = null;
       notifyListeners();
       await _player.play();
     } catch (e) {
+      if (request != _request) return;
       _loadingClipId = null;
       _current = null;
       _playing = false;
@@ -163,6 +181,8 @@ class PujaAudioService extends ChangeNotifier {
   }
 
   Future<void> stop() async {
+    _request++;
+    _loadingClipId = null;
     _queue = const [];
     _walkthrough = false;
     _current = null;
@@ -195,7 +215,9 @@ class PujaAudioService extends ChangeNotifier {
 
     final tmp = File('${file.path}.part');
     try {
-      await FirebaseStorage.instance.ref(clip.path).writeToFile(tmp);
+      await FirebaseStorage.instance.ref(clip.path).writeToFile(tmp).timeout(
+        const Duration(seconds: 30),
+      );
       if (!await tmp.exists() || await tmp.length() == 0) {
         throw const PujaAudioUnavailable('अडियो डाउनलोड हुन सकेन।');
       }
@@ -244,14 +266,23 @@ class PujaAudioService extends ChangeNotifier {
 
     var done = 0;
     var failed = 0;
+    var misses = 0;
     _downloadProgress = 0;
     notifyListeners();
 
     for (final clip in clips) {
       try {
         await _localFile(clip, fetchIfMissing: true);
+        misses = 0;
       } catch (_) {
         failed++;
+        misses++;
+      }
+      // Three in a row is a connection that has gone, not three bad files.
+      // Carrying on meant half a minute of waiting for each one left.
+      if (misses == 3) {
+        failed = clips.length - (done + 1 - failed);
+        break;
       }
       done++;
       _downloadProgress = done / clips.length;

@@ -60,7 +60,9 @@ class FestivalBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      l10n.festivalGreeting(festivalName),
+                      festival.isObservance
+                          ? l10n.festivalObservance(festivalName)
+                          : l10n.festivalGreeting(festivalName),
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             color: colorScheme.onTertiaryContainer,
                             fontWeight: FontWeight.w700,

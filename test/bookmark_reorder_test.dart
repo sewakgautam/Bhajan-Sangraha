@@ -62,6 +62,34 @@ void main() {
     expect(ordered.map((b) => b.bhajanId).toList(), ['c', 'a', 'b']);
   });
 
+  test('what the account no longer has goes, what is new here stays', () async {
+    final service = BookmarkService.instance;
+    final box = HiveService.instance.bookmarksBox;
+    for (final id in ['kept', 'removed', 'resaved']) {
+      await box.put(
+        '$uid:$id',
+        Bookmark(bhajanId: id, bookmarkedAt: 1, synced: true),
+      );
+    }
+    final known = service.getAll(uid: uid);
+    // While the server was answering: one saved, one taken off and put back,
+    // one the server still lists taken off.
+    await seedBookmark('new', 2);
+    await box.delete('$uid:resaved');
+    await seedBookmark('resaved', 3);
+    await HiveService.instance.setPendingDeletes(['$uid:gone']);
+
+    await service.applyRemote(
+      uid,
+      known: known,
+      remoteIds: {'kept', 'other_phone', 'gone'},
+    );
+    expect(
+      service.getAll(uid: uid).map((b) => b.bhajanId),
+      unorderedEquals(['kept', 'other_phone', 'new', 'resaved']),
+    );
+  });
+
   test('bookmarks are isolated per user', () async {
     await seedBookmark('a', 1000, forUid: uid);
     await seedBookmark('x', 5000, forUid: 'user_b');

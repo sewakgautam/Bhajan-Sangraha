@@ -289,11 +289,35 @@ class AppLocalizationsNe extends AppLocalizations {
       'भजनहरू लोड गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच्नुहोस्।';
 
   @override
+  String get refreshFailed =>
+      'ताजा गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच्नुहोस्।';
+
+  @override
+  String get signedInSyncLater =>
+      'साइन इन भयो। इन्टरनेट राम्रो भएपछि बुकमार्क र मण्डली आउनेछन्।';
+
+  @override
+  String get sessionLost =>
+      'साइन इन हराएको छ। \"थप\" मा गएर फेरि साइन इन गर्नुहोस्।';
+
+  @override
+  String get savedWillSend =>
+      'यो फोनमा सुरक्षित भयो। इन्टरनेट जोडिएपछि सबैले देख्नेछन्।';
+
+  @override
+  String get mandaliNeedMandaliName => 'कृपया मण्डलीको नाम लेख्नुहोस्';
+
+  @override
   String get retry => 'फेरि प्रयास गर्नुहोस्';
 
   @override
   String syncProgress(String done, String total) {
     return '$done / $total भजन';
+  }
+
+  @override
+  String festivalObservance(String festivalName) {
+    return 'आज $festivalName';
   }
 
   @override
@@ -373,6 +397,20 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get mandaliCreate => 'मण्डली बनाउनुहोस्';
+
+  @override
+  String get mandaliSignInTitle => 'मण्डली बनाउन साइन इन गर्नुहोस्';
+
+  @override
+  String get mandaliSignInWhy =>
+      'तपाईंले बनाउनुभएको मण्डली तपाईंकै खातामा जोडिन्छ। साइन इन गरेपछि नयाँ फोनबाट पनि त्यही मण्डली खोल्न सकिन्छ — यो फोन हरायो वा फेरियो भने पनि मण्डली र तपाईंको प्रतिनिधि अधिकार हराउँदैन।';
+
+  @override
+  String get mandaliSignInAction => 'Google बाट साइन इन गर्नुहोस्';
+
+  @override
+  String get mandaliSignInJoinNote =>
+      'मण्डलीमा जोडिन खाता चाहिँदैन। बनाउन मात्र चाहिन्छ।';
 
   @override
   String get mandaliJoin => 'QR स्क्यान गरी जोडिनुहोस्';
@@ -708,6 +746,16 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get settingsFontHelp => 'भजनको बोल कति ठूलो देखिने';
+
+  @override
+  String get adPrivacy => 'विज्ञापन गोपनीयता';
+
+  @override
+  String get adPrivacyHelp => 'विज्ञापनबारे दिएको अनुमति बदल्नुहोस्';
+
+  @override
+  String get adPrivacyFailed =>
+      'खोल्न सकिएन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।';
 
   @override
   String get settingsSources => 'स्रोत र श्रेय';

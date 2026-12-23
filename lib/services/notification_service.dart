@@ -29,7 +29,7 @@ bool _localNotificationsReady = false;
 /// survives on screen instead of being flattened.
 Future<void> _ensureLocalNotificationsReady() async {
   if (_localNotificationsReady) return;
-  const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+  const androidInit = AndroidInitializationSettings('ic_notification');
   await _localNotifications.initialize(
     settings: const InitializationSettings(android: androidInit),
   );
@@ -77,7 +77,12 @@ class NotificationService {
 
   Future<void> init() async {
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-    await _ensureLocalNotificationsReady();
+    try {
+      await _ensureLocalNotificationsReady();
+    } catch (e) {
+      // Subscribing below still works, and is what brings tomorrow's verse.
+      debugPrint('Local notifications not ready: $e');
+    }
     FirebaseMessaging.onMessage.listen(_showQuoteNotification);
 
     try {

@@ -1,6 +1,7 @@
-New: Shlok Sangraha, and a pocket lock
+A clearer screen lock, and more room to read
 
-• 345 Sanskrit shlok and stotra now have their own section, opened from the home screen instead of sitting among the bhajans.
-• Lock the screen from the player bar and pocket the phone — taps do nothing, the bhajan keeps playing. Hold to unlock.
-• Signing in works from every screen now, and says why when it cannot.
-• Signing in to a Google account you already had brings your mandali with it — your name, your place in the line, your role.
+• "Next" works when you open a bhajan from आजको भजन — it plays on through the whole collection.
+• The screen lock now shows the time and a ring that fills as you hold, and the bhajan runs on to the next one.
+• More of the screen goes to the lyrics; the source credit sits at the end of the text now.
+• Sign in to create a mandali, and get it back on a new phone.
+• Settings shows your account the moment you sign in or out.

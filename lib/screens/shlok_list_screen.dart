@@ -4,10 +4,10 @@ import '../l10n/app_localizations.dart';
 import '../models/shlok.dart';
 import '../services/bhajan_features.dart';
 import '../services/hive_service.dart';
-import '../services/sync_service.dart';
 import '../services/usage_tracker.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_dates.dart';
+import '../widgets/action_feedback.dart';
 import '../widgets/branded_app_bar_title.dart';
 import 'bhajan_detail_screen.dart';
 
@@ -95,7 +95,7 @@ class _ShlokListScreenState extends State<ShlokListScreen> {
   }
 
   Future<void> _refresh() async {
-    await SyncService.instance.forceRefresh();
+    await refreshCorpus(context);
     if (!mounted) return;
     setState(() {});
   }

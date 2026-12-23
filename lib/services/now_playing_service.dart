@@ -4,6 +4,8 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/widgets.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import 'pocket_lock.dart';
+
 /// Where the shared player is currently drawn.
 enum NowPlayingMode {
   /// Nothing loaded.
@@ -439,11 +441,43 @@ class NowPlayingService extends ChangeNotifier with WidgetsBindingObserver {
     _isPlaying = isPlaying;
     _hasEnded = hasEnded;
     notifyListeners();
-    // Ending in the bar runs on to the next bhajan in the list, the way a
-    // player playing in the background should. Ending in a bhajan page's
-    // own card does not: the reader is sat on that bhajan looking at it,
-    // and the card has its own end-of-video card to show.
-    if (hasEnded && hasNext && mode == NowPlayingMode.mini) next();
+    if (shouldAutoAdvance(
+      hasEnded: hasEnded,
+      hasNext: hasNext,
+      mode: mode,
+      pocketLocked: PocketLock.instance.isLocked,
+    )) {
+      next();
+    }
+  }
+
+  /// Whether the end of a track should run straight on to the next one.
+  ///
+  /// Ending in the bar does, the way a player playing in the background
+  /// should. Ending in a bhajan page's own card does not: the reader is sat
+  /// on that bhajan looking at it, and the card has its own end-of-video
+  /// card to show.
+  ///
+  /// Unless the pocket lock is on, and then the card's reasoning does not
+  /// hold — there is no reader looking at anything, the phone is against a
+  /// leg and the lock exists precisely so the sound carries on. The mode is
+  /// still `inline` while locked, because locking does not move the player
+  /// out of the card it was playing in, so without this a bhajan started
+  /// from its own page went quiet at the end of the track and stayed quiet.
+  /// That is the one thing the lock is there to prevent.
+  ///
+  /// A pure function of its four inputs, rather than read off the service's
+  /// own state, so the rule can be checked without a YouTube controller and
+  /// an iframe.
+  @visibleForTesting
+  static bool shouldAutoAdvance({
+    required bool hasEnded,
+    required bool hasNext,
+    required NowPlayingMode mode,
+    required bool pocketLocked,
+  }) {
+    if (!hasEnded || !hasNext) return false;
+    return mode == NowPlayingMode.mini || pocketLocked;
   }
 }
 

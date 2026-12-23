@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/mandali.dart';
 import '../services/bhajan_features.dart';
+import '../services/identity_guard.dart';
 import '../services/usage_tracker.dart';
 import '../services/mandali_links.dart';
 import '../services/mandali_reminder_service.dart';
@@ -52,11 +54,25 @@ class _MandaliScanScreenState extends State<MandaliScanScreen> {
     // devices, and waiting for it here is dead time between the scan landing
     // and anything appearing on screen. joinFlow shows its own progress.
     unawaited(_controller.stop());
-    await joinFlow(context, code);
-    // Reached only if joinFlow returned without popping this screen — a
-    // cancelled name dialog pops, but a failed parse of a typed code leaves
-    // the user here to correct it.
-    if (mounted) _handled = false;
+    final navigator = Navigator.of(context);
+    final joined = await joinFlow(context, code);
+    if (joined != null) {
+      navigator.pop(joined);
+      return;
+    }
+    // Not joined: wrong code, no connection, or a change of mind. Stay here
+    // with whatever was typed still in the field, and look again.
+    if (!mounted) return;
+    _handled = false;
+    if (!_cameraFailed) unawaited(_restartCamera());
+  }
+
+  Future<void> _restartCamera() async {
+    try {
+      await _controller.start();
+    } catch (e) {
+      debugPrint('Camera did not restart: $e');
+    }
   }
 
   Future<void> _onDetect(BarcodeCapture capture) async {
@@ -307,7 +323,13 @@ VoidCallback _showBlocking(BuildContext context, String label) {
   };
 }
 
-/// Asks for a name, joins, and pops the mandali id back to the caller.
+/// Asks for a name and joins. Returns the mandali id, or null if it did not
+/// happen — in which case the person has already been told why.
+///
+/// It leaves the navigator alone. It used to pop the screen that called it,
+/// which is right for the scanner and fatal for a link: a link is handled by
+/// the root of the app, so tapping one popped the whole app off and left a
+/// blank screen, whether or not the join had worked.
 ///
 /// Shared by the scanner and by a link opened from outside the app, so both
 /// routes behave identically.
@@ -319,20 +341,40 @@ VoidCallback _showBlocking(BuildContext context, String label) {
 /// `sync()` re-reads every mandali and its sessions, cancels all pending
 /// alarms and reschedules four per session. None of that has to finish
 /// before the person sees the group they just joined.
-Future<void> joinFlow(BuildContext context, String code) async {
+Future<String?> joinFlow(BuildContext context, String code) async {
   final l10n = AppLocalizations.of(context)!;
-  final navigator = Navigator.of(context);
   final messenger = ScaffoldMessenger.of(context);
+  void say(String message) =>
+      messenger.showSnackBar(SnackBar(content: Text(message)));
 
   var dismiss = _showBlocking(context, l10n.mandaliChecking);
-  final mandali = await MandaliService.instance.fetch(code);
-  dismiss();
-  if (!context.mounted) return;
-  if (mandali == null) {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.mandaliNotFound)));
-    navigator.pop();
-    return;
+  final Mandali? mandali;
+  try {
+    // Reading a mandali needs an identity, and a phone that was offline when
+    // the app first opened does not have one yet. Without this the read was
+    // refused and a perfectly good code was reported as not existing.
+    await MandaliService.instance.ensureSignedIn().timeout(
+      const Duration(seconds: 25),
+    );
+    final found = await MandaliService.instance.fetchTracked(code);
+    dismiss();
+    if (found.mandali == null) {
+      // "No such code" only when the server said so.
+      say(found.fromCache ? l10n.signInOffline : l10n.mandaliNotFound);
+      return null;
+    }
+    mandali = found.mandali;
+  } on SessionLostException {
+    dismiss();
+    say(l10n.sessionLost);
+    return null;
+  } catch (e) {
+    dismiss();
+    debugPrint('Mandali lookup failed: $e');
+    say(l10n.signInOffline);
+    return null;
   }
+  if (mandali == null || !context.mounted) return null;
 
   // Prefilled with the Google name when there is one, and selected, so a
   // single tap replaces it with the village name.
@@ -345,14 +387,16 @@ Future<void> joinFlow(BuildContext context, String code) async {
   final name = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(mandali.name),
+      title: Text(mandali!.name),
       content: TextField(
         controller: controller,
         autofocus: true,
         textCapitalization: TextCapitalization.words,
         textInputAction: TextInputAction.done,
+        maxLength: MandaliService.maxNameLength,
         onSubmitted: (v) => Navigator.of(ctx).pop(v),
         decoration: InputDecoration(
+          counterText: '',
           labelText: l10n.mandaliYourName,
           helperText: l10n.mandaliNameHint,
           helperMaxLines: 2,
@@ -366,17 +410,18 @@ Future<void> joinFlow(BuildContext context, String code) async {
         ),
         FilledButton(
           onPressed: () => Navigator.of(ctx).pop(controller.text),
-          child: Text(l10n.mandaliJoin),
+          child: Text(l10n.mandaliJoinAction),
         ),
       ],
     ),
   );
 
-  if (name == null || name.trim().isEmpty) {
-    navigator.pop();
-    return;
+  if (name == null) return null;
+  if (name.trim().isEmpty) {
+    say(l10n.mandaliNeedName);
+    return null;
   }
-  if (!context.mounted) return;
+  if (!context.mounted) return null;
 
   dismiss = _showBlocking(context, l10n.mandaliJoining);
   try {
@@ -385,16 +430,12 @@ Future<void> joinFlow(BuildContext context, String code) async {
     UsageTracker.track(BhajanFeatures.mandaliJoin);
   } catch (e) {
     dismiss();
-    if (!context.mounted) return;
-    messenger.showSnackBar(SnackBar(content: Text(l10n.mandaliJoinFailed)));
-    navigator.pop();
-    return;
+    say(
+      e is SessionLostException ? l10n.sessionLost : l10n.mandaliJoinFailed,
+    );
+    return null;
   }
   dismiss();
-  if (!context.mounted) return;
-
-  // Close first. The reminder work below takes seconds and needs no screen.
-  navigator.pop(code);
 
   // Deliberately not awaited, and guarded: this device is already a member
   // and the cache is already written, so a failure here costs a reminder,
@@ -408,4 +449,6 @@ Future<void> joinFlow(BuildContext context, String code) async {
       // Reminders will be rebuilt by the periodic background refresh.
     }
   }());
+
+  return code;
 }

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import '../models/bhajan.dart';
 import '../models/category.dart';
@@ -13,14 +14,44 @@ class FirebaseService {
 
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
+  /// Generous, because the slowest of these is a few hundred verses over a
+  /// rural connection — but not endless, which is what it was.
+  static const _timeout = Duration(seconds: 45);
+
+  /// Runs [query] against the server, or throws.
+  ///
+  /// Never the default source. With no connection Firestore does not fail a
+  /// query, it answers from its own cache — which on a first run is empty.
+  /// A download that broke off half way therefore looked exactly like one
+  /// that had finished: the app recorded itself as up to date and the
+  /// missing bhajans never came. It could also write an empty list over a
+  /// good copy of the pujas or the Gita.
+  static Future<QuerySnapshot<Map<String, dynamic>>> _fromServer(
+    Query<Map<String, dynamic>> query,
+  ) => query.get(const GetOptions(source: Source.server)).timeout(_timeout);
+
+  /// Reads each document on its own, so one with a missing or mistyped field
+  /// costs that one entry and not the whole collection.
+  static List<T> _parse<T>(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+    T Function(String id, Map<String, dynamic> data) read,
+  ) {
+    final out = <T>[];
+    for (final doc in snapshot.docs) {
+      try {
+        out.add(read(doc.id, doc.data()));
+      } catch (e) {
+        debugPrint('[Sync] skipping malformed ${doc.reference.path}: $e');
+      }
+    }
+    return out;
+  }
+
   Future<List<Bhajan>> fetchAllPublishedBhajans() async {
-    final snapshot = await _firestore
+    final snapshot = await _fromServer(_firestore
         .collection('bhajans')
-        .where('is_published', isEqualTo: true)
-        .get();
-    return snapshot.docs
-        .map((doc) => Bhajan.fromFirestore(doc.id, doc.data()))
-        .toList();
+        .where('is_published', isEqualTo: true),);
+    return _parse(snapshot, Bhajan.fromFirestore);
   }
 
   /// How many bhajans the first run will download, for a real progress
@@ -31,7 +62,8 @@ class FirebaseService {
           .collection('bhajans')
           .where('is_published', isEqualTo: true)
           .count()
-          .get();
+          .get()
+          .timeout(const Duration(seconds: 10));
       return snap.count;
     } catch (_) {
       // Not worth failing the sync over; the caller shows an
@@ -61,30 +93,23 @@ class FirebaseService {
         .limit(limit);
     if (after != null) query = query.startAfterDocument(after);
 
-    final snapshot = await query.get();
+    final snapshot = await _fromServer(query);
     return (
-      bhajans: snapshot.docs
-          .map((doc) => Bhajan.fromFirestore(doc.id, doc.data()))
-          .toList(),
+      bhajans: _parse(snapshot, Bhajan.fromFirestore),
       last: snapshot.docs.isEmpty ? null : snapshot.docs.last,
     );
   }
 
   Future<List<Category>> fetchAllCategories() async {
-    final snapshot = await _firestore.collection('categories').get();
-    return snapshot.docs
-        .map((doc) => Category.fromFirestore(doc.id, doc.data()))
-        .toList();
+    final snapshot = await _fromServer(_firestore.collection('categories'),);
+    return _parse(snapshot, Category.fromFirestore);
   }
 
   Future<List<GitaQuote>> fetchAllGitaQuotes() async {
-    final snapshot = await _firestore
+    final snapshot = await _fromServer(_firestore
         .collection('gita_quotes')
-        .where('is_active', isEqualTo: true)
-        .get();
-    return snapshot.docs
-        .map((doc) => GitaQuote.fromFirestore(doc.id, doc.data()))
-        .toList();
+        .where('is_active', isEqualTo: true),);
+    return _parse(snapshot, GitaQuote.fromFirestore);
   }
 
   /// Every live puja, ordered the way the list shows them.
@@ -92,14 +117,11 @@ class FirebaseService {
   /// Ordered server-side rather than in the UI so a reordering is a data
   /// change, not a release.
   Future<List<Puja>> fetchAllPujas() async {
-    final snapshot = await _firestore
+    final snapshot = await _fromServer(_firestore
         .collection('pujas')
         .where('is_active', isEqualTo: true)
-        .orderBy('order')
-        .get();
-    return snapshot.docs
-        .map((doc) => Puja.fromFirestore(doc.id, doc.data()))
-        .toList();
+        .orderBy('order'),);
+    return _parse(snapshot, Puja.fromFirestore);
   }
 
   /// Every live mantra, ordered the way the list groups them.
@@ -108,14 +130,11 @@ class FirebaseService {
   /// slotting a new deity's mantras in between two existing groups — is a
   /// data change rather than a release.
   Future<List<Mantra>> fetchAllMantras() async {
-    final snapshot = await _firestore
+    final snapshot = await _fromServer(_firestore
         .collection('mantras')
         .where('is_active', isEqualTo: true)
-        .orderBy('order')
-        .get();
-    return snapshot.docs
-        .map((doc) => Mantra.fromFirestore(doc.id, doc.data()))
-        .toList();
+        .orderBy('order'),);
+    return _parse(snapshot, Mantra.fromFirestore);
   }
 
   // ------------------------------------------------------------------ shloks
@@ -131,7 +150,8 @@ class FirebaseService {
           .collection('shloks')
           .where('is_published', isEqualTo: true)
           .count()
-          .get();
+          .get()
+          .timeout(const Duration(seconds: 10));
       return snap.count;
     } catch (_) {
       return null;
@@ -154,50 +174,39 @@ class FirebaseService {
         .limit(limit);
     if (after != null) query = query.startAfterDocument(after);
 
-    final snapshot = await query.get();
+    final snapshot = await _fromServer(query);
     return (
-      shloks: snapshot.docs
-          .map((doc) => Shlok.fromFirestore(doc.id, doc.data()))
-          .toList(),
+      shloks: _parse(snapshot, Shlok.fromFirestore),
       last: snapshot.docs.isEmpty ? null : snapshot.docs.last,
     );
   }
 
   Future<List<Shlok>> fetchAllPublishedShloks() async {
-    final snapshot = await _firestore
+    final snapshot = await _fromServer(_firestore
         .collection('shloks')
-        .where('is_published', isEqualTo: true)
-        .get();
-    return snapshot.docs
-        .map((doc) => Shlok.fromFirestore(doc.id, doc.data()))
-        .toList();
+        .where('is_published', isEqualTo: true),);
+    return _parse(snapshot, Shlok.fromFirestore);
   }
 
   Future<List<Shlok>> fetchShloksUpdatedAfter(int timestamp) async {
-    final snapshot = await _firestore
+    final snapshot = await _fromServer(_firestore
         .collection('shloks')
         .where('is_published', isEqualTo: true)
         .where(
           'updated_at',
           isGreaterThan: Timestamp.fromMillisecondsSinceEpoch(timestamp),
-        )
-        .get();
-    return snapshot.docs
-        .map((doc) => Shlok.fromFirestore(doc.id, doc.data()))
-        .toList();
+        ),);
+    return _parse(snapshot, Shlok.fromFirestore);
   }
 
   Future<List<Bhajan>> fetchBhajansUpdatedAfter(int timestamp) async {
-    final snapshot = await _firestore
+    final snapshot = await _fromServer(_firestore
         .collection('bhajans')
         .where('is_published', isEqualTo: true)
         .where(
           'updated_at',
           isGreaterThan: Timestamp.fromMillisecondsSinceEpoch(timestamp),
-        )
-        .get();
-    return snapshot.docs
-        .map((doc) => Bhajan.fromFirestore(doc.id, doc.data()))
-        .toList();
+        ),);
+    return _parse(snapshot, Bhajan.fromFirestore);
   }
 }

@@ -6,7 +6,12 @@
 /// Play Store, so the QR is never a dead end.
 library;
 
-const mandaliLinkHost = 'bhajansangraha.pahadilabs.dev';
+const mandaliLinkHost = 'bhajansangraha.org';
+
+/// Where QRs printed before December 2026 point. That host now 301s to
+/// [mandaliLinkHost]; [parseMandaliCode] reads either, because it only looks
+/// at the path.
+const legacyMandaliLinkHost = 'bhajansangraha.pahadilabs.dev';
 
 String mandaliLink(String id) => 'https://$mandaliLinkHost/m/$id';
 

@@ -34,10 +34,19 @@ class MandalaBackdrop extends StatefulWidget {
     this.heightFraction = 0.9,
     this.rightInset = 18,
     this.topInset = 0,
+    this.showInnerCircle = true,
   });
 
   final Color color;
   final int petals;
+
+  /// Whether to draw the innermost ring, at 0.30 of the radius.
+  ///
+  /// Turned off when something is placed in the middle of the mandala —
+  /// the pocket lock puts the clock there, and that ring would otherwise
+  /// cut straight through the digits. The ring at 0.52 then reads as the
+  /// edge of a clear centre rather than one circle inside another.
+  final bool showInnerCircle;
 
   /// How much of the available height the ring takes. Below 1 so there is
   /// a little clearance above and below it rather than the circle touching
@@ -107,7 +116,11 @@ class _MandalaBackdropState extends State<MandalaBackdrop>
                   turns: _controller,
                   child: RepaintBoundary(
                     child: CustomPaint(
-                      painter: _MandalaPainter(widget.color, widget.petals),
+                      painter: _MandalaPainter(
+                        widget.color,
+                        widget.petals,
+                        widget.showInnerCircle,
+                      ),
                     ),
                   ),
                 ),
@@ -121,10 +134,11 @@ class _MandalaBackdropState extends State<MandalaBackdrop>
 }
 
 class _MandalaPainter extends CustomPainter {
-  _MandalaPainter(this.color, this.petals);
+  _MandalaPainter(this.color, this.petals, this.showInnerCircle);
 
   final Color color;
   final int petals;
+  final bool showInnerCircle;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -139,7 +153,12 @@ class _MandalaPainter extends CustomPainter {
       ..strokeWidth = 1.1
       ..color = color;
 
-    for (final r in [radius * 0.30, radius * 0.52, radius * 0.78]) {
+    // 0.52 is the ring the petals spring from, so it is the edge of the
+    // mandala's clear centre; 0.30 is the small circle inside that.
+    final rings = showInnerCircle
+        ? [radius * 0.30, radius * 0.52, radius * 0.78]
+        : [radius * 0.52, radius * 0.78];
+    for (final r in rings) {
       canvas.drawCircle(center, r, stroke);
     }
 
@@ -176,5 +195,7 @@ class _MandalaPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MandalaPainter old) =>
-      old.color != color || old.petals != petals;
+      old.color != color ||
+      old.petals != petals ||
+      old.showInnerCircle != showInnerCircle;
 }

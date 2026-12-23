@@ -51,8 +51,13 @@ service cloud.firestore {
     //
     // A mandali is a kirtan group. The document id IS the join code the QR
     // encodes, so there is no lookup table and no way to list groups — you
-    // can only reach one whose code you were given. Codes are 8 characters
-    // from a 32-letter alphabet, so guessing one is not practical.
+    // can only reach one whose code you were given. That only holds because
+    // the rule below grants `get` and not `list`: it used to grant `read`,
+    // which is both, so any signed-in device — anonymous included — could
+    // download every mandali there is and walk into each one's member names.
+    //
+    // New codes are 4 characters (older ones 8), so guessing is a matter of
+    // patience rather than impossible; see MandaliService.codeLength.
     //
     // Anyone signed in reaches these rules, INCLUDING anonymous users: a
     // person who scans the QR is signed in anonymously so that each device
@@ -78,7 +83,10 @@ service cloud.firestore {
     }
 
     match /mandalis/{id} {
-      allow read: if request.auth != null;
+      // `get`, not `read`: see the note above. No version of the app has ever
+      // listed this collection.
+      allow get: if request.auth != null;
+      allow list: if false;
 
       // The creator must make themselves the sole admin. Without this a
       // client could create a group already listing someone else as admin.
@@ -292,8 +300,28 @@ service cloud.firestore {
     // the general prompt sends neither, and so does every build already on
     // a phone — requiring them would reject feedback from app versions in
     // the wild. Capped only so neither can be used to store bulk data.
+    //
+    // The same goes for every other field. This is the one collection that
+    // can be written with no sign-in at all, so an unlisted or uncapped
+    // field is a megabyte of free storage per request for anybody who has
+    // read the project id out of the APK.
+    function shortText(field, max) {
+      return !(field in request.resource.data)
+          || (request.resource.data[field] is string
+              && request.resource.data[field].size() <= max);
+    }
     match /feedback/{doc} {
-      allow create: if request.resource.data.message is string
+      allow create: if request.resource.data.keys().hasOnly([
+               'message', 'created_at', 'submitted_at', 'uid',
+               'topic', 'subject', 'app_version', 'platform'])
+          && shortText('uid', 128)
+          && shortText('app_version', 40)
+          && shortText('platform', 20)
+          && (!('created_at' in request.resource.data)
+              || request.resource.data.created_at is timestamp)
+          && (!('submitted_at' in request.resource.data)
+              || request.resource.data.submitted_at is timestamp)
+          && request.resource.data.message is string
           && request.resource.data.message.size() > 0
           && request.resource.data.message.size() <= 500
           && (!('topic' in request.resource.data)

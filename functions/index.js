@@ -195,6 +195,16 @@ exports.claimIdentityTransfer = onCall(async (request) => {
             // Keep the one they can now edit and correct the counter, which
             // was incremented once per row.
             tx.delete(fromRef);
+            // `admins` moves across below, and the row has to agree with it:
+            // otherwise this account holds a representative's powers while
+            // its own row still says plain member.
+            const keep = {};
+            if (wasAdmin && toSnap.data().role !== 'admin') keep.role = 'admin';
+            // Likewise the turn in the line, which only the old row had.
+            if (toSnap.data().position == null && fromSnap.data().position != null) {
+              keep.position = fromSnap.data().position;
+            }
+            if (Object.keys(keep).length > 0) tx.update(toRef, keep);
             if (typeof mandali.memberCount === 'number') {
               tx.update(mandaliRef, { memberCount: Math.max(0, mandali.memberCount - 1) });
             }

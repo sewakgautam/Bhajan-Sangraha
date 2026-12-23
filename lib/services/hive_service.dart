@@ -154,6 +154,24 @@ class HiveService {
     _invalidateBhajanCache();
   }
 
+  /// As [upsertBhajans], for a list known to be complete: anything on the
+  /// phone that is not in it has been unpublished, and goes.
+  Future<void> replaceBhajans(List<Bhajan> all) async {
+    if (all.isEmpty) return;
+    await upsertBhajans(all);
+    final keep = {for (final b in all) b.id};
+    final gone = _bhajansBox.keys.where((k) => !keep.contains(k)).toList();
+    if (gone.isNotEmpty) await _bhajansBox.deleteAll(gone);
+    _invalidateBhajanCache();
+  }
+
+  int get bhajanCount => _bhajansBox.length;
+
+  /// When the newest bhajan on this phone was last edited, by the server's
+  /// clock. See SyncService.incrementalSync for why not the phone's.
+  int get newestBhajanAt =>
+      _bhajansBox.values.fold(0, (n, b) => b.updatedAt > n ? b.updatedAt : n);
+
   // ------------------------------------------------------------------ shloks
   //
   // Cached the same way as the bhajans above, and for the same reason: the
@@ -196,6 +214,21 @@ class HiveService {
     await _shloksBox.putAll({for (final s in shloks) s.id: s});
     _invalidateShlokCache();
   }
+
+  /// As [replaceBhajans].
+  Future<void> replaceShloks(List<Shlok> all) async {
+    if (all.isEmpty) return;
+    await upsertShloks(all);
+    final keep = {for (final s in all) s.id};
+    final gone = _shloksBox.keys.where((k) => !keep.contains(k)).toList();
+    if (gone.isNotEmpty) await _shloksBox.deleteAll(gone);
+    _invalidateShlokCache();
+  }
+
+  int get shlokCount => _shloksBox.length;
+
+  int get newestShlokAt =>
+      _shloksBox.values.fold(0, (n, s) => s.updatedAt > n ? s.updatedAt : n);
 
   List<Category> getCategories() {
     final raw = _metaBox.get('categories') as List?;

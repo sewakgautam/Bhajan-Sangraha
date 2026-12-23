@@ -1,0 +1,23 @@
+<!-- A lotus, in white on nothing. Android draws only the alpha of a status-bar
+     icon, so the full-colour launcher icon came out as a plain grey square. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,3.5C14.4,6 15.4,8.6 15.4,11.2C15.4,14 14.2,16.4 12,18.4C9.8,16.4 8.6,14 8.6,11.2C8.6,8.6 9.6,6 12,3.5Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6.6,7.2C7,7.4 7.4,7.7 7.8,8C7.4,9 7.2,10.1 7.2,11.2C7.2,14 8.2,16.5 10.1,18.6C6.4,17.9 4.4,14.2 6.6,7.2Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M17.4,7.2C17,7.4 16.6,7.7 16.2,8C16.6,9 16.8,10.1 16.8,11.2C16.8,14 15.8,16.5 13.9,18.6C17.6,17.9 19.6,14.2 17.4,7.2Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2.2,11.6C3,11.5 3.8,11.6 4.6,11.8C4.7,15.4 6.4,18 9.4,19.6C5.6,20.2 2.6,17 2.2,11.6Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M21.8,11.6C21,11.5 20.2,11.6 19.4,11.8C19.3,15.4 17.6,18 14.6,19.6C18.4,20.2 21.4,17 21.8,11.6Z" />
+</vector>

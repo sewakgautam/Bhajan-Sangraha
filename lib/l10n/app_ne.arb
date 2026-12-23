@@ -132,6 +132,11 @@
     }
   },
   "syncFailedMessage": "भजनहरू लोड गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच्नुहोस्।",
+  "refreshFailed": "ताजा गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच्नुहोस्।",
+  "signedInSyncLater": "साइन इन भयो। इन्टरनेट राम्रो भएपछि बुकमार्क र मण्डली आउनेछन्।",
+  "sessionLost": "साइन इन हराएको छ। \"थप\" मा गएर फेरि साइन इन गर्नुहोस्।",
+  "savedWillSend": "यो फोनमा सुरक्षित भयो। इन्टरनेट जोडिएपछि सबैले देख्नेछन्।",
+  "mandaliNeedMandaliName": "कृपया मण्डलीको नाम लेख्नुहोस्",
   "retry": "फेरि प्रयास गर्नुहोस्",
   "syncProgress": "{done} / {total} भजन",
   "@syncProgress": {
@@ -141,6 +146,15 @@
         "type": "String"
       },
       "total": {
+        "type": "String"
+      }
+    }
+  },
+  "festivalObservance": "आज {festivalName}",
+  "@festivalObservance": {
+    "description": "A fast or rite for the dead, where a greeting would be wrong",
+    "placeholders": {
+      "festivalName": {
         "type": "String"
       }
     }
@@ -183,6 +197,10 @@
   "mandaliMine": "मेरो मण्डली",
   "mandaliNone": "तपाईं अहिले कुनै मण्डलीमा हुनुहुन्न",
   "mandaliCreate": "मण्डली बनाउनुहोस्",
+  "mandaliSignInTitle": "मण्डली बनाउन साइन इन गर्नुहोस्",
+  "mandaliSignInWhy": "तपाईंले बनाउनुभएको मण्डली तपाईंकै खातामा जोडिन्छ। साइन इन गरेपछि नयाँ फोनबाट पनि त्यही मण्डली खोल्न सकिन्छ — यो फोन हरायो वा फेरियो भने पनि मण्डली र तपाईंको प्रतिनिधि अधिकार हराउँदैन।",
+  "mandaliSignInAction": "Google बाट साइन इन गर्नुहोस्",
+  "mandaliSignInJoinNote": "मण्डलीमा जोडिन खाता चाहिँदैन। बनाउन मात्र चाहिन्छ।",
   "mandaliJoin": "QR स्क्यान गरी जोडिनुहोस्",
   "mandaliJoinCode": "कोड लेख्नुहोस्",
   "mandaliName": "मण्डलीको नाम",
@@ -339,6 +357,18 @@
   },
   "@mandaliCreate": {
     "description": "Mandali feature"
+  },
+  "@mandaliSignInTitle": {
+    "description": "Mandali: shown in place of the create form when there is no account"
+  },
+  "@mandaliSignInWhy": {
+    "description": "Mandali: why creating a group needs a Google account"
+  },
+  "@mandaliSignInAction": {
+    "description": "Mandali: the sign-in button on the create screen"
+  },
+  "@mandaliSignInJoinNote": {
+    "description": "Mandali: reassurance that joining stays open to everyone"
   },
   "@mandaliJoin": {
     "description": "Mandali feature"
@@ -664,6 +694,18 @@
   },
   "settingsFontHelp": "भजनको बोल कति ठूलो देखिने",
   "@settingsFontHelp": {
+    "description": "Settings"
+  },
+  "adPrivacy": "विज्ञापन गोपनीयता",
+  "@adPrivacy": {
+    "description": "Settings"
+  },
+  "adPrivacyHelp": "विज्ञापनबारे दिएको अनुमति बदल्नुहोस्",
+  "@adPrivacyHelp": {
+    "description": "Settings"
+  },
+  "adPrivacyFailed": "खोल्न सकिएन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।",
+  "@adPrivacyFailed": {
     "description": "Settings"
   },
   "settingsSources": "स्रोत र श्रेय",

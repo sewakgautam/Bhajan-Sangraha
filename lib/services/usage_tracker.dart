@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'hive_service.dart';
+import 'identity_guard.dart';
 
 /// How many installs there are, how many are still opening the app, and
 /// which parts of it get used.
@@ -134,11 +135,13 @@ class UsageTracker with WidgetsBindingObserver {
   /// one there is no way to count installs at all, and no way for the rules
   /// to confine a write to the device that made it.
   Future<String?> ensureIdentity() async {
-    final existing = FirebaseAuth.instance.currentUser;
-    if (existing != null) return existing.uid;
     try {
-      final cred = await FirebaseAuth.instance.signInAnonymously();
-      return cred.user?.uid;
+      // Through IdentityGuard, never signInAnonymously() directly: a null
+      // currentUser here can also mean a session still being restored or
+      // one that was lost, and minting an anonymous uid in either case
+      // overwrites the real account for good. Counting installs is not
+      // worth somebody's account.
+      return await IdentityGuard.instance.ensureIdentity();
     } catch (e) {
       // Offline on first launch. The next start() picks it up.
       debugPrint('[Usage] anonymous sign-in failed: $e');

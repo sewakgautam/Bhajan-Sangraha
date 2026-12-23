@@ -7,10 +7,12 @@ import '../l10n/app_localizations.dart';
 import '../services/bhajan_features.dart';
 import '../services/usage_tracker.dart';
 import '../services/auth_service.dart';
-import '../services/bookmark_service.dart';
+import '../services/consent_service.dart';
 import '../services/prefs_service.dart';
+import '../services/sign_in_flow.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_dates.dart';
+import '../widgets/auth_builder.dart';
 import '../widgets/branded_app_bar_title.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/font_controls.dart';
@@ -56,47 +58,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  bool _busy = false;
+
   Future<void> _signIn() async {
-    try {
-      final result = await AuthService.instance.signInWithGoogleDetailed();
-
-      if (result.outcome == SignInOutcome.offline) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)!.signInOffline)),
-        );
-        return;
-      }
-
-      final user = result.user;
-      if (user == null) return; // cancelled by user
-      await BookmarkService.instance.reconcile(user.uid);
-      await PrefsService.instance.syncFontSizeOnSignIn(user.uid);
-      if (!mounted) return;
-      setState(() => _fontSize = PrefsService.instance.getFontSize());
-      final l10n = AppLocalizations.of(context)!;
-      // Which of these it is matters: linking kept the uid the mandali is
-      // keyed to, switching did not.
-      final message = switch (result.outcome) {
-        SignInOutcome.linked => l10n.settingsLinked,
-        SignInOutcome.transferred => l10n.settingsTransferred,
-        SignInOutcome.transferPending => l10n.settingsTransferPending,
-        _ => l10n.signedInAndSynced(user.displayName ?? ''),
-      };
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          duration: result.outcome == SignInOutcome.transferPending
-              ? const Duration(seconds: 8)
-              : const Duration(seconds: 4),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.signInFailed)),
-      );
-    }
+    if (_busy) return;
+    setState(() => _busy = true);
+    // The same path as every other sign-in button, so they cannot drift
+    // apart in what they sync or in what they say when it goes wrong.
+    await signInAndReport(context);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _fontSize = PrefsService.instance.getFontSize();
+    });
   }
 
   Future<void> _signOut() async {
@@ -118,8 +92,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (confirmed != true) return;
-    await AuthService.instance.signOut();
+    try {
+      await AuthService.instance.signOut();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.mandaliActionFailed)));
+    }
     if (mounted) setState(() {});
+  }
+
+  Future<void> _adPrivacy() async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await ConsentService.instance.showPrivacyOptions()) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.adPrivacyFailed)));
+    }
   }
 
   void _setFontSize(double size) {
@@ -150,7 +139,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
         children: [
-          _AccountPanel(onSignIn: _signIn, onSignOut: _signOut),
+          // Wrapped so the panel follows the account rather than showing
+          // whatever was true when the page was first built.
+          AuthBuilder(
+            builder: (context, _) => _AccountPanel(
+              busy: _busy,
+              onSignIn: _signIn,
+              onSignOut: _signOut,
+            ),
+          ),
 
           // Gita Gyan used to have its own bottom-nav slot. It was the
           // least-opened of the five and it cost a place that भजन needed,
@@ -165,9 +162,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () {
                   UsageTracker.track(BhajanFeatures.gitaOpen);
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const GitaQuotesScreen(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const GitaQuotesScreen()),
                   );
                 },
               ),
@@ -262,39 +257,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
 
           _SectionLabel(l10n.settingsMore),
-          _SettingsCard(
-            children: [
-              _SettingsRow(
-                icon: Icons.rate_review_outlined,
-                title: l10n.giveFeedback,
-                onTap: () => showDialog<void>(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (_) => const FeedbackDialog(),
+          ValueListenableBuilder<bool>(
+            valueListenable: ConsentService.instance.hasPrivacyOptions,
+            builder: (context, hasPrivacyOptions, _) => _SettingsCard(
+              children: [
+                // Only for people who were asked about ads in the first place;
+                // they must be able to change their answer.
+                if (hasPrivacyOptions)
+                  _SettingsRow(
+                    icon: Icons.privacy_tip_outlined,
+                    title: l10n.adPrivacy,
+                    subtitle: l10n.adPrivacyHelp,
+                    onTap: _adPrivacy,
+                  ),
+                _SettingsRow(
+                  icon: Icons.rate_review_outlined,
+                  title: l10n.giveFeedback,
+                  onTap: () => showDialog<void>(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (_) => const FeedbackDialog(),
+                  ),
                 ),
-              ),
-              // CC BY-SA asks for attribution, and until now the app only
-              // carried it per bhajan. This says it once in a findable place.
-              _SettingsRow(
-                icon: Icons.menu_book_outlined,
-                title: l10n.settingsSources,
-                subtitle: l10n.settingsSourcesBody,
-              ),
-              _SettingsRow(
-                icon: Icons.info_outline,
-                title: l10n.about,
-                subtitle: _version == null
-                    ? 'Bhajan Sangraha'
-                    : 'Bhajan Sangraha · ${l10n.settingsVersion(_version!)}',
-                // Debug-only: confirms the Crashlytics pipeline (Gradle
-                // plugin, Firebase wiring, upload) works end-to-end without
-                // waiting on a real user to hit a real bug. Never reachable
-                // in a release build.
-                onLongPress: kDebugMode
-                    ? () => FirebaseCrashlytics.instance.crash()
-                    : null,
-              ),
-            ],
+                // CC BY-SA asks for attribution, and until now the app only
+                // carried it per bhajan. This says it once in a findable place.
+                _SettingsRow(
+                  icon: Icons.menu_book_outlined,
+                  title: l10n.settingsSources,
+                  subtitle: l10n.settingsSourcesBody,
+                ),
+                _SettingsRow(
+                  icon: Icons.info_outline,
+                  title: l10n.about,
+                  subtitle: _version == null
+                      ? 'Bhajan Sangraha'
+                      : 'Bhajan Sangraha · ${l10n.settingsVersion(_version!)}',
+                  // Debug-only: confirms the Crashlytics pipeline (Gradle
+                  // plugin, Firebase wiring, upload) works end-to-end without
+                  // waiting on a real user to hit a real bug. Never reachable
+                  // in a release build.
+                  onLongPress: kDebugMode
+                      ? () => FirebaseCrashlytics.instance.crash()
+                      : null,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -308,7 +315,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
 /// the account with a way out. Either way it anchors the page, which a bare
 /// ListTile did not.
 class _AccountPanel extends StatelessWidget {
-  const _AccountPanel({required this.onSignIn, required this.onSignOut});
+  const _AccountPanel({
+    required this.busy,
+    required this.onSignIn,
+    required this.onSignOut,
+  });
+
+  /// Signing in. The account sync that follows can take several seconds, and
+  /// a button that still looks pressable gets pressed again.
+  final bool busy;
 
   final Future<void> Function() onSignIn;
   final Future<void> Function() onSignOut;
@@ -370,6 +385,11 @@ class _AccountPanel extends StatelessWidget {
             foregroundImage: (photo != null && photo.isNotEmpty)
                 ? NetworkImage(photo)
                 : null,
+            // Offline this fails every time, and unhandled it is reported
+            // as a crash. The initial underneath is the fallback already.
+            onForegroundImageError: (photo != null && photo.isNotEmpty)
+                ? (_, _) {}
+                : null,
             child: Text(
               // First letter of the name, or a neutral glyph with no
               // account. Not an icon: an initial reads as "you".
@@ -409,15 +429,21 @@ class _AccountPanel extends StatelessWidget {
                 // an account to sign out of.
                 if (user == null)
                   FilledButton.icon(
-                    onPressed: onSignIn,
-                    icon: Icon(anonymous ? Icons.link : Icons.login, size: 18),
+                    onPressed: busy ? null : onSignIn,
+                    icon: busy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(anonymous ? Icons.link : Icons.login, size: 18),
                     label: Text(
                       anonymous ? l10n.settingsLinkAccount : l10n.signIn,
                     ),
                   )
                 else
                   OutlinedButton.icon(
-                    onPressed: onSignOut,
+                    onPressed: busy ? null : onSignOut,
                     icon: const Icon(Icons.logout, size: 18),
                     label: Text(l10n.signOut),
                   ),

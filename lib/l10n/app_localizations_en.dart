@@ -288,11 +288,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not load bhajans. Check your connection.';
 
   @override
+  String get refreshFailed => 'Could not refresh. Check your connection.';
+
+  @override
+  String get signedInSyncLater =>
+      'Signed in. Your bookmarks and mandalis will follow when the connection is better.';
+
+  @override
+  String get sessionLost =>
+      'You are no longer signed in. Open More and sign in again.';
+
+  @override
+  String get savedWillSend =>
+      'Saved on this phone. Everyone will see it once you are online.';
+
+  @override
+  String get mandaliNeedMandaliName => 'Please write a name for the mandali';
+
+  @override
   String get retry => 'Retry';
 
   @override
   String syncProgress(String done, String total) {
     return '$done / $total bhajans';
+  }
+
+  @override
+  String festivalObservance(String festivalName) {
+    return 'Today: $festivalName';
   }
 
   @override
@@ -372,6 +395,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mandaliCreate => 'Create a mandali';
+
+  @override
+  String get mandaliSignInTitle => 'Sign in to create a mandali';
+
+  @override
+  String get mandaliSignInWhy =>
+      'A mandali you create belongs to your account. Signing in means you can open it again on a new phone — if this one is lost or replaced, the group and your representative rights are not lost with it.';
+
+  @override
+  String get mandaliSignInAction => 'Sign in with Google';
+
+  @override
+  String get mandaliSignInJoinNote =>
+      'Joining a mandali does not need an account. Only creating one does.';
 
   @override
   String get mandaliJoin => 'Join with QR';
@@ -708,6 +745,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsFontHelp => 'How large the bhajan lyrics appear';
+
+  @override
+  String get adPrivacy => 'Ad privacy choices';
+
+  @override
+  String get adPrivacyHelp => 'Change what you agreed to about ads';
+
+  @override
+  String get adPrivacyFailed =>
+      'Could not open this. Check your internet and try again.';
 
   @override
   String get settingsSources => 'Sources and credits';

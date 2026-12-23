@@ -14,6 +14,7 @@ import 'package:flutter/widgets.dart' show Locale;
 import '../l10n/app_localizations.dart';
 import '../models/mandali.dart';
 import 'hive_service.dart';
+import 'identity_guard.dart';
 import 'mandali_changes.dart';
 import 'mandali_service.dart';
 import 'my_mandalis.dart';
@@ -89,7 +90,7 @@ class MandaliReminderService {
       tz.setLocalLocation(tz.getLocation('Asia/Kathmandu'));
     }
 
-    const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidInit = AndroidInitializationSettings('ic_notification');
     await _plugin.initialize(
       settings: const InitializationSettings(android: androidInit),
     );
@@ -136,19 +137,58 @@ class MandaliReminderService {
   /// Cancels this feature's existing reminders first: a session the
   /// representative deleted or moved must not keep its old alarm, and
   /// cancelling by range is simpler to reason about than diffing.
-  Future<int> sync() async {
+  Future<int> sync() {
+    // One at a time. Opening the app, joining and editing the programme can
+    // all ask for this at once, and each run clears the alarms before
+    // setting them again.
+    final run = _lastSync.then((_) => _sync());
+    _lastSync = run.then<void>((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<void> _lastSync = Future<void>.value();
+
+  Future<int> _sync() async {
     await _ensureReady();
 
     // Sign in BEFORE reading the list. The joined-mandali list is scoped by
     // uid, and in the background isolate there is no signed-in user yet, so
     // reading it first returned nothing and quietly cancelled every
     // reminder on the device.
-    await MandaliService.instance.ensureSignedIn();
+    //
+    // A lost session reads as no mandalis for exactly that reason, so it
+    // must return here rather than carry on: below, an empty list means the
+    // person left every group and the alarms should go. Leaving the existing
+    // reminders in place is right either way — they are already on the
+    // device and still correct until somebody changes the programme.
+    try {
+      await MandaliService.instance.ensureSignedIn();
+    } on SessionLostException catch (e) {
+      debugPrint('[Reminders] sync skipped: $e');
+      return 0;
+    }
 
     final ids = MyMandalis.instance.ids;
     if (ids.isEmpty) {
       await _cancelAll();
       return 0;
+    }
+
+    // Everything that touches the network happens BEFORE the old alarms are
+    // cleared. Clearing first meant an app closed, or a connection lost,
+    // part way through left the phone with no reminders at all.
+    final programmes = <(Mandali, List<MandaliSession>, bool)>[];
+    for (final id in ids) {
+      final mandali = await MandaliService.instance.fetch(id);
+      if (mandali == null) continue;
+      // A paused mandali is not meeting, so it gets no reminders at all.
+      // Its sessions are left untouched in Firestore and start reminding
+      // again by themselves once the pause expires.
+      if (mandali.isSuspended) continue;
+      // Straight from the server: watchSessions is cache-first, and `.first`
+      // on it would reschedule reminders against the copy already on disk.
+      final fetched = await MandaliService.instance.fetchSessions(id);
+      programmes.add((mandali, fetched.sessions, fetched.fromCache));
     }
 
     await _cancelAll();
@@ -158,25 +198,14 @@ class MandaliReminderService {
     final cutoff = now.add(_horizon);
     var scheduled = 0;
 
-    for (final id in ids) {
-      final mandali = await MandaliService.instance.fetch(id);
-      if (mandali == null) continue;
-
-      // A paused mandali is not meeting, so it gets no reminders at all.
-      // Its sessions are left untouched in Firestore and start reminding
-      // again by themselves once the pause expires.
-      if (mandali.isSuspended) continue;
-
-      // Straight from the server: watchSessions is cache-first, and `.first`
-      // on it would reschedule reminders against the copy already on disk.
-      final sessions = await MandaliService.instance.fetchSessions(
-        id,
-        limit: 30,
-      );
-
+    for (final (mandali, sessions, fromCache) in programmes) {
       // Anything the representative altered since this device last looked is
       // worth telling the user about now, not only when the kirtan nears.
-      final changes = MandaliChanges.instance.diffAndStore(id, sessions);
+      // Only against the server's own answer, though: a partial local copy
+      // is missing kirtans that nobody cancelled.
+      final changes = fromCache
+          ? const <MandaliChange>[]
+          : MandaliChanges.instance.diffAndStore(mandali.id, sessions);
       if (changes.isNotEmpty) {
         await _announce(mandali, changes, l10n);
       }

@@ -212,8 +212,26 @@ class MandaliSession {
     final t = now ?? DateTime.now();
     if (endsAt != null && !t.isBefore(endsAt!)) return SessionStatus.done;
     if (!t.isBefore(start)) return SessionStatus.ongoing;
+    // Begun early, by hand. Ignoring this made "mark ongoing" do nothing at
+    // all until the appointed time came round — by which point the clock had
+    // already marked it.
+    if (status == SessionStatus.ongoing && _isNear(start, t)) {
+      return SessionStatus.ongoing;
+    }
     return SessionStatus.upcoming;
   }
+
+  /// Whether "mark ongoing" makes sense yet. Next month's kirtan cannot be
+  /// under way, and offering the button for it only invites a mistake.
+  bool canStart([DateTime? now]) {
+    final start = scheduledAt;
+    if (start == null) return true;
+    final t = now ?? DateTime.now();
+    return effectiveStatus(t) == SessionStatus.upcoming && _isNear(start, t);
+  }
+
+  static bool _isNear(DateTime start, DateTime now) =>
+      start.difference(now) <= const Duration(hours: 12);
 
   factory MandaliSession.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const {};

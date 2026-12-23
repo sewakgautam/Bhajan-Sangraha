@@ -36,7 +36,12 @@ class IdentityTransfer {
   Future<Map<String, dynamic>> Function(String name, Map<String, dynamic> args)
   callFunction = (name, args) async {
     final result = await FirebaseFunctions.instance
-        .httpsCallable(name)
+        .httpsCallable(
+          name,
+          // The default is a minute, spent behind a sign-in button that
+          // looks dead. An unfinished move is picked up on the next launch.
+          options: HttpsCallableOptions(timeout: const Duration(seconds: 20)),
+        )
         .call<Map<String, dynamic>>(args);
     return result.data;
   };

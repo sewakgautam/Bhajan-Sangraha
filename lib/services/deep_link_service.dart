@@ -22,8 +22,13 @@ class DeepLinkService {
 
   Future<void> start() async {
     // A link that launched the app from cold.
-    final initial = await _appLinks.getInitialLink();
-    if (initial != null) _handle(initial);
+    try {
+      final initial = await _appLinks.getInitialLink();
+      if (initial != null) _handle(initial);
+    } catch (e) {
+      // Still listen for the next one.
+      debugPrint('Initial link not read: $e');
+    }
 
     _sub ??= _appLinks.uriLinkStream.listen(_handle, onError: (_) {});
   }

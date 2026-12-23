@@ -40,26 +40,38 @@ class FestivalService {
     _festivals = festivals;
   }
 
-  /// The festival to highlight today, if any. If more than one falls in its
-  /// active window at once, the closest to today wins.
-  Festival? activeFestival({DateTime? now}) {
+  /// The festival to highlight today, if any: the first of [activeFestivals].
+  Festival? activeFestival({DateTime? now}) =>
+      activeFestivals(now: now).firstOrNull;
+
+  /// What to highlight today. Of everything in its window only the closest
+  /// day counts, but all that falls on it: नयाँ वर्ष and चैते दशैं shared a day in
+  /// 2084, and showing whichever came first in the file hid the other.
+  List<Festival> activeFestivals({DateTime? now}) {
     final today = _dateOnly(now ?? DateTime.now());
 
-    Festival? closest;
+    var closest = <Festival>[];
     int? closestDistance;
     for (final festival in _festivals) {
-      final date = _dateOnly(festival.date);
-      final distance = date.difference(today).inDays.abs();
-      if (distance > windowDays) continue;
+      final distance = _dateOnly(festival.date).difference(today).inDays.abs();
+      if (distance > (festival.isObservance ? 0 : windowDays)) continue;
 
       if (closestDistance == null || distance < closestDistance) {
-        closest = festival;
+        closest = [];
         closestDistance = distance;
       }
+      if (distance == closestDistance) closest.add(festival);
     }
-    return closest;
+    // "Happy" suits the celebrations only, so the two are not mixed.
+    final celebrations = [
+      for (final f in closest)
+        if (!f.isObservance) f,
+    ];
+    return celebrations.isEmpty ? closest : celebrations;
   }
 
+  // UTC, so that two calendar days are always 24 hours apart. Local time is
+  // an hour short of that over a clock change, which rounded to a day less.
   DateTime _dateOnly(DateTime date) =>
-      DateTime(date.year, date.month, date.day);
+      DateTime.utc(date.year, date.month, date.day);
 }
