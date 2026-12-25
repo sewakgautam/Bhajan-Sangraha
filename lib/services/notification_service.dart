@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'hive_service.dart';
+import 'mandali_reminder_service.dart';
 import 'notification_taps.dart';
 
 /// All installs subscribe to this topic; the daily Cloud Function publishes
@@ -87,8 +88,16 @@ Future<void> showDailyVerse({
 /// beyond what it sets up for itself here.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  await _showQuoteNotification(message);
+  if (_isAboutMandali(message)) {
+    await MandaliReminderService.instance.showPush(message.data);
+  } else {
+    await _showQuoteNotification(message);
+  }
 }
+
+/// Somebody asking to join, or having been added: see functions/index.js.
+bool _isAboutMandali(RemoteMessage message) =>
+    '${message.data['type']}'.startsWith('mandali_');
 
 class NotificationService {
   NotificationService._();
@@ -104,6 +113,16 @@ class NotificationService {
       debugPrint('Local notifications not ready: $e');
     }
     FirebaseMessaging.onMessage.listen((message) {
+      if (_isAboutMandali(message)) {
+        // Being added is something this phone has to act on, and doing so
+        // shows the notice. Anything else is only shown.
+        unawaited(
+          message.data['type'] == 'mandali_added'
+              ? MandaliReminderService.instance.sync()
+              : MandaliReminderService.instance.showPush(message.data),
+        );
+        return;
+      }
       if (dailyVerseOn) unawaited(_showQuoteNotification(message));
     });
 

@@ -160,6 +160,20 @@ class MandaliMember {
   };
 }
 
+/// Somebody who has asked to join and is waiting for a representative.
+class MandaliRequest {
+  const MandaliRequest({required this.uid, required this.name});
+
+  final String uid;
+  final String name;
+
+  factory MandaliRequest.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      MandaliRequest(
+        uid: doc.id,
+        name: (doc.data()?['name'] as String?) ?? '',
+      );
+}
+
 enum SessionStatus {
   upcoming,
   ongoing,

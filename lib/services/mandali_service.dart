@@ -56,10 +56,9 @@ class MandaliService {
   /// never share one.
   ///
   /// Be aware of what this trades away: 923,521 is small enough to
-  /// enumerate, so a code is now a convenience, not a secret. Anyone willing
-  /// to script it could walk the whole space and read every mandali's name,
-  /// member names and kirtan schedule. That is an accepted trade for village
-  /// kirtan groups; it would not be if this ever held anything private.
+  /// enumerate, so a code is a convenience, not a secret. That is why it
+  /// only lets somebody ASK to join, and why the rules keep member names and
+  /// the programme to the members. A guessed code shows the mandali's name.
   static const codeLength = 4;
 
   /// Codes issued before [codeLength] was shortened. Still valid forever —
@@ -462,74 +461,145 @@ class MandaliService {
     return id;
   }
 
-  /// Join by code. Idempotent: re-scanning the QR updates the name rather
-  /// than failing, and never disturbs a position the admin has set.
-  Future<Mandali> join({required String id, required String name}) async {
+  // ------------------------------------------------------ asking to join
+  //
+  // Nobody adds themselves. Scanning the QR leaves a request, and a
+  // representative answers it. The code is short enough to guess, so having
+  // one cannot be what lets somebody in.
+
+  /// Asks to join. True when the server has the request, false when it is
+  /// waiting on this phone for a connection.
+  ///
+  /// Safe to repeat: asking again corrects the name.
+  Future<bool> requestToJoin({required String id, required String name}) async {
     final me = await ensureSignedIn();
-    final mandali = await fetch(id);
-    if (mandali == null) {
-      throw StateError('No mandali with that code');
-    }
-
-    final ref = _col.doc(id).collection('members').doc(me);
-    final existing = await ref.get().timeout(_readTimeout);
-
-    // The writes below are deliberately NOT awaited, and their failures are
-    // not fatal.
-    //
-    // Two separate things used to break a join, and both left exactly the
-    // same mess: the member row was written, so the representative watched
-    // the new person arrive, while the joiner's own phone recorded nothing
-    // at all — not even after restarting the app, because the local write
-    // that follows this call never ran.
-    //
-    // 1. The memberCount increment is REJECTED by the security rules for
-    //    anyone who is not an admin, and a joiner never is. Awaiting it
-    //    meant the PERMISSION_DENIED propagated out of join() and aborted
-    //    everything after it. Scanning a second time appeared to fix it
-    //    only because the member row existed by then, so the code took the
-    //    update branch and never attempted the forbidden write.
-    // 2. A Firestore write future only completes once the SERVER acks it.
-    //    The write is durably queued the moment it is made, but awaiting it
-    //    on a weak connection blocks for as long as that connection is down.
-    //
-    // So: queue them, sequence them, and let the local state be written
-    // regardless. The rules change that permits the increment is in
-    // firestore.rules; until it is deployed this simply logs and the count
-    // drifts low, which is a wrong number rather than a broken join.
-    final alreadyMember = existing.exists;
-    // Only act on "not a member yet" when that came from the server.
-    // Offline it is a cache miss rather than a fact, and incrementing on it
-    // double-counts somebody who was already in the group.
-    final readFromServer = !existing.metadata.isFromCache;
-    unawaited(() async {
-      try {
-        if (alreadyMember) {
-          await ref.update({
-            'name': cleanName(name),
-            'updatedAt': FieldValue.serverTimestamp(),
-          });
-        } else {
-          // No 'position' key: the rules reject a joiner who sets their own.
-          await ref.set({
-            'name': cleanName(name),
-            'role': 'member',
-            'joinedAt': FieldValue.serverTimestamp(),
-          });
-          // After the row exists, not alongside it: the rule that allows
-          // this checks the caller is a member.
-          if (readFromServer) {
-            await _col.doc(id).update({'memberCount': FieldValue.increment(1)});
-          }
-        }
-      } catch (e) {
-        debugPrint('[Mandali] join write failed: $e');
-      }
-    }());
-
-    await MandaliCache.instance.saveMandali(mandali);
-    return mandali;
+    return _sent(
+      _col.doc(id).collection('requests').doc(me).set({
+        'name': cleanName(name),
+        'createdAt': FieldValue.serverTimestamp(),
+      }),
+    );
   }
+
+  /// Takes this person's own request back.
+  Future<bool> cancelRequest(String id) async {
+    final me = await ensureSignedIn();
+    return _sent(_col.doc(id).collection('requests').doc(me).delete());
+  }
+
+  /// Whether this person is in [id], waiting, or neither, from the server.
+  /// Throws when the server cannot be reached.
+  Future<MandaliStanding> standing(String id) async {
+    final me = await ensureSignedIn();
+    const server = GetOptions(source: Source.server);
+    final mandali = _col.doc(id);
+    // The request before the row. Being added swaps one for the other in a
+    // single step, so in this order one of the two is always seen.
+    final request = await mandali
+        .collection('requests')
+        .doc(me)
+        .get(server)
+        .timeout(_readTimeout);
+    if (request.exists) return MandaliStanding.waiting;
+    final row = await mandali
+        .collection('members')
+        .doc(me)
+        .get(server)
+        .timeout(_readTimeout);
+    if (row.exists) return MandaliStanding.member;
+    // A representative without a row still runs the group.
+    final doc = await mandali.get(server).timeout(_readTimeout);
+    return doc.exists && Mandali.fromDoc(doc).isAdmin(me)
+        ? MandaliStanding.member
+        : MandaliStanding.none;
+  }
+
+  /// Completes when this person's request to join [id] has been answered.
+  Stream<void> watchAnswer(String id) {
+    final me = uid;
+    if (me == null) return const Stream.empty();
+    return _col
+        .doc(id)
+        .collection('requests')
+        .doc(me)
+        .snapshots(includeMetadataChanges: true)
+        // Missing from this phone's own cache says nothing.
+        .where((d) => !d.exists && !d.metadata.isFromCache)
+        .take(1)
+        .map((_) {});
+  }
+
+  Query<Map<String, dynamic>> _requests(String id) =>
+      _col.doc(id).collection('requests').orderBy('createdAt').limit(50);
+
+  /// Who is waiting, longest first. For representatives only.
+  Stream<List<MandaliRequest>> watchRequests(String id) => _requests(id)
+      .snapshots()
+      .map((s) => s.docs.map(MandaliRequest.fromDoc).toList());
+
+  /// As [watchRequests], once, from the server. Throws when it cannot be
+  /// reached.
+  Future<List<MandaliRequest>> fetchRequests(String id) async {
+    final snap = await _requests(
+      id,
+    ).get(const GetOptions(source: Source.server)).timeout(_readTimeout);
+    return snap.docs.map(MandaliRequest.fromDoc).toList();
+  }
+
+  /// Adds somebody who asked. Returns their number in the line, or null in a
+  /// mandali that has none.
+  ///
+  /// A transaction, so this needs a connection, on purpose. Two
+  /// representatives can answer the same person, or two people, at the same
+  /// moment, and nobody may be counted twice or given a number already
+  /// taken. Every answer also writes the mandali itself, so of two at once
+  /// the second starts over and finds the line as the first one left it.
+  ///
+  /// Throws [RequestGoneException] if it was withdrawn or answered already.
+  Future<int?> approveRequest(String id, String memberUid) async {
+    await ensureSignedIn();
+    final ref = _col.doc(id);
+    final request = ref.collection('requests').doc(memberUid);
+    final row = ref.collection('members').doc(memberUid);
+    return _db.runTransaction<int?>((tx) async {
+      final mandali = await tx.get(ref);
+      final asked = await tx.get(request);
+      final existing = await tx.get(row);
+      if (!mandali.exists || !asked.exists) throw const RequestGoneException();
+      if (existing.exists) {
+        tx.delete(request);
+        return (existing.data()?['position'] as num?)?.toInt();
+      }
+
+      int? position;
+      if (Mandali.fromDoc(mandali).mode == MandaliMode.line) {
+        final members = await ref
+            .collection('members')
+            .get(const GetOptions(source: Source.server));
+        position =
+            members.docs
+                .map((d) => (d.data()['position'] as num?)?.toInt() ?? 0)
+                .fold(0, max) +
+            1;
+      }
+      tx.set(row, {
+        'name': cleanName((asked.data()?['name'] as String?) ?? ''),
+        'role': 'member',
+        'position': ?position,
+        'joinedAt': FieldValue.serverTimestamp(),
+      });
+      tx.update(ref, {
+        'memberCount': FieldValue.increment(1),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      tx.delete(request);
+      return position;
+    }, timeout: const Duration(seconds: 15));
+  }
+
+  /// Says no. Leaves nothing behind but the request being gone.
+  Future<bool> declineRequest(String id, String memberUid) =>
+      _sent(_col.doc(id).collection('requests').doc(memberUid).delete());
 
   /// Makes [memberUid] an admin as well.
   ///
@@ -685,6 +755,7 @@ class MandaliService {
         );
       }
       removed += await _deleteAll(_col.doc(id).collection('sessions'));
+      removed += await _deleteAll(_col.doc(id).collection('requests'));
       removed += await _deleteAll(_col.doc(id).collection('members'));
       if (removed == 0) break;
     }
@@ -948,7 +1019,15 @@ class MandaliService {
   }
 }
 
+/// Where somebody is with one mandali.
+enum MandaliStanding { member, waiting, none }
+
 class _CodeTaken implements Exception {}
+
+/// The request was taken back, or another representative answered it first.
+class RequestGoneException implements Exception {
+  const RequestGoneException();
+}
 
 /// Refused because it would leave the mandali with nobody to run it.
 class LastAdminException implements Exception {

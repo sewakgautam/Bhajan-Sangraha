@@ -21,6 +21,7 @@ import 'screens/mandali_scan_screen.dart';
 import 'screens/mandali_screen.dart';
 import 'services/deep_link_service.dart';
 import 'services/my_mandalis.dart';
+import 'services/join_requests.dart';
 import 'services/mandali_background.dart';
 import 'services/mandali_reminder_service.dart';
 import 'screens/settings_screen.dart';
@@ -429,14 +430,26 @@ class _RootShellState extends State<RootShell>
       Navigator.of(
         context,
       ).push(MaterialPageRoute<void>(builder: (_) => gitaScreenAt(verse)));
-    } else if (mandali != null && MyMandalis.instance.has(mandali)) {
-      // Left since, and it would ask to join again.
-      unawaited(openMandali(mandali));
+    } else if (mandali != null) {
+      unawaited(_openTappedMandali(mandali));
     }
   }
 
+  Future<void> _openTappedMandali(String id) async {
+    // "You were added" can be tapped before this phone has found that out.
+    if (JoinRequests.instance.isWaiting(id)) {
+      await JoinRequests.instance.reconcile();
+      unawaited(_syncMandaliReminders());
+    }
+    // Left since, and it would ask to join again.
+    if (!mounted || !MyMandalis.instance.has(id)) return;
+    await openMandali(id);
+  }
+
   Future<void> _syncMandaliReminders() async {
-    if (MyMandalis.instance.ids.isEmpty) return;
+    if (MyMandalis.instance.ids.isEmpty && JoinRequests.instance.all.isEmpty) {
+      return;
+    }
     // Registered first: it is what tries again if the sync below fails.
     await MandaliBackground.instance.start();
     try {
@@ -462,9 +475,9 @@ class _RootShellState extends State<RootShell>
       }
       if (!mounted) return;
       final joined = await joinFlow(context, code);
-      if (joined == null || !mounted) return;
+      if (joined == null || !joined.member || !mounted) return;
       await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => MandaliScreen(mandaliId: joined)),
+        MaterialPageRoute(builder: (_) => MandaliScreen(mandaliId: joined.id)),
       );
     } finally {
       _handlingLink = false;

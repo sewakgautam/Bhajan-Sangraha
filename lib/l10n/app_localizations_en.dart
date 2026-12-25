@@ -468,7 +468,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mandaliShowQr => 'Show QR to join';
 
   @override
-  String get mandaliQrHelp => 'Scan this with any camera to join';
+  String get mandaliQrHelp =>
+      'Scan this with any camera to ask to join. The representative adds each person.';
 
   @override
   String get mandaliCode => 'Code';
@@ -628,10 +629,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mandaliChecking => 'Finding the mandali…';
 
   @override
-  String get mandaliJoining => 'Joining…';
+  String get mandaliJoining => 'Sending…';
 
   @override
-  String get mandaliJoinFailed => 'Could not join. Please try again.';
+  String get mandaliJoinFailed =>
+      'The request could not be sent. Please try again.';
 
   @override
   String get mandaliOffline => 'No connection — showing what was saved earlier';
@@ -1148,4 +1150,100 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get deleteAccountFailed =>
       'Your account could not be deleted. Check your connection and try again, or write to the address at bhajansangraha.org/privacy.';
+
+  @override
+  String get mandaliAskJoin => 'Ask to join';
+
+  @override
+  String get mandaliAskSentTitle => 'Request sent';
+
+  @override
+  String mandaliAskSentBody(String name) {
+    return 'The representative of $name has to add you. The app will tell you when they do.';
+  }
+
+  @override
+  String get mandaliAskSavedTitle => 'Not sent yet';
+
+  @override
+  String get mandaliAskQueued =>
+      'Your request is saved on this phone. It will be sent once you are online.';
+
+  @override
+  String get mandaliOk => 'OK';
+
+  @override
+  String get mandaliWaiting => 'Waiting for the representative to add you';
+
+  @override
+  String get mandaliNotAdded =>
+      'You were not added. Please speak to the representative.';
+
+  @override
+  String get mandaliHide => 'Remove from this list';
+
+  @override
+  String get mandaliCancelRequest => 'Cancel request';
+
+  @override
+  String mandaliCancelRequestBody(String name) {
+    return 'You will no longer be asking to join $name.';
+  }
+
+  @override
+  String get mandaliKeepWaiting => 'Keep waiting';
+
+  @override
+  String get mandaliRequests => 'Asking to join';
+
+  @override
+  String get mandaliRequestLineHelp =>
+      'Whoever you add goes to the end of the line. You can move them after.';
+
+  @override
+  String get mandaliApprove => 'Add';
+
+  @override
+  String get mandaliDecline => 'Do not add';
+
+  @override
+  String mandaliDeclineQuestion(String name) {
+    return 'Do not add $name to the mandali?';
+  }
+
+  @override
+  String mandaliAdded(String name) {
+    return '$name was added';
+  }
+
+  @override
+  String mandaliAddedAt(String name, String number) {
+    return '$name was added, number $number in the line';
+  }
+
+  @override
+  String mandaliDeclined(String name) {
+    return '$name was not added';
+  }
+
+  @override
+  String get mandaliAddFailed =>
+      'Could not add them. Check the internet and try again.';
+
+  @override
+  String get mandaliRequestGone =>
+      'This request was already answered or cancelled';
+
+  @override
+  String mandaliRequestNotice(String name) {
+    return '$name is asking to join';
+  }
+
+  @override
+  String mandaliRequestNoticeMany(String count) {
+    return '$count people are asking to join';
+  }
+
+  @override
+  String get mandaliAddedNotice => 'You were added to the mandali';
 }

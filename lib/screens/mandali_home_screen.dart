@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/mandali.dart';
 import '../services/bhajan_features.dart';
+import '../services/join_requests.dart';
+import '../services/mandali_reminder_service.dart';
 import '../services/usage_tracker.dart';
 import '../services/mandali_cache.dart';
 import '../services/mandali_service.dart';
 import '../services/my_mandalis.dart';
+import '../widgets/action_feedback.dart';
 import '../widgets/banner_ad_widget.dart';
+import '../widgets/mandali_requests.dart';
 import 'mandali_create_screen.dart';
 import 'mandali_scan_screen.dart';
 import 'mandali_screen.dart';
@@ -28,6 +34,9 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
   bool _refreshing = false;
   bool _stale = false;
 
+  /// How many are asking to join, for the mandalis this person runs.
+  Map<String, int> _asking = const {};
+
   @override
   void initState() {
     super.initState();
@@ -44,17 +53,36 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
 
   Future<void> _refresh() async {
     if (!mounted) return;
-    final ids = MyMandalis.instance.ids;
     // Keep showing the cached copy underneath; a refresh is not a reason to
     // blank the screen.
     setState(() {
       _refreshing = true;
       if (_mandalis.isEmpty) {
-        _mandalis = MandaliCache.instance.many(ids);
+        _mandalis = MandaliCache.instance.many(MyMandalis.instance.ids);
       }
     });
     try {
-      final result = await MandaliService.instance.fetchMany(ids);
+      final added = await JoinRequests.instance.reconcile();
+      if (added.isNotEmpty) {
+        unawaited(
+          MandaliReminderService.instance.sync().catchError((Object e) {
+            debugPrint('Reminders not set after being added: $e');
+            return 0;
+          }),
+        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                AppLocalizations.of(context)!.mandaliJoined(added.last.name),
+              ),
+            ),
+          );
+        }
+      }
+      final result = await MandaliService.instance.fetchMany(
+        MyMandalis.instance.ids,
+      );
       // A mandali the representative deleted should leave this device too,
       // not sit in the list forever as a group that cannot be opened.
       for (final gone in result.missing) {
@@ -70,6 +98,7 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
         // perfectly good Mandali and cannot be spotted from the list alone.
         _stale = result.anyFromCache;
       });
+      await _countAsking(result.mandalis);
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -79,11 +108,65 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
     }
   }
 
+  Future<void> _countAsking(List<Mandali> mandalis) async {
+    final svc = MandaliService.instance;
+    final counts = <String, int>{};
+    await Future.wait([
+      for (final m in mandalis)
+        if (m.isAdmin(svc.uid))
+          svc
+              .fetchRequests(m.id)
+              .then((r) => counts[m.id] = r.length)
+              .catchError((Object e) {
+                debugPrint('Requests to join not counted: $e');
+                return 0;
+              }),
+    ]);
+    if (mounted) setState(() => _asking = counts);
+  }
+
+  Future<void> _cancelRequest(PendingJoin p) async {
+    final l10n = AppLocalizations.of(context)!;
+    if (!p.declined) {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.mandaliCancelRequest),
+          content: Text(l10n.mandaliCancelRequestBody(p.name)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.mandaliKeepWaiting),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l10n.mandaliCancelRequest),
+            ),
+          ],
+        ),
+      );
+      if (sure != true || !mounted) return;
+      final done = await runWrite(
+        context,
+        () => MandaliService.instance.cancelRequest(p.id),
+      );
+      if (!done) return;
+    }
+    await JoinRequests.instance.remove(p.id);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _join() async {
     final id = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => const MandaliScanScreen()),
     );
-    if (id != null && mounted) _open(id);
+    if (!mounted) return;
+    if (id != null) {
+      _open(id);
+    } else {
+      // Waiting to be added, perhaps, which belongs on the list.
+      setState(() {});
+    }
   }
 
   Future<void> _create() async {
@@ -147,6 +230,7 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
         child: Builder(
           builder: (context) {
             final mandalis = _mandalis;
+            final pending = JoinRequests.instance.all;
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               // Clears the two stacked buttons.
@@ -174,7 +258,17 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
                       ],
                     ),
                   ),
-                if (mandalis.isEmpty && _refreshing)
+                for (final p in pending)
+                  PendingJoinCard(
+                    key: ValueKey('pending-${p.id}-${p.declined}'),
+                    pending: p,
+                    onAnswered: _refresh,
+                    onDismiss: () => _cancelRequest(p),
+                  ),
+                if (pending.isNotEmpty) const SizedBox(height: 12),
+                if (mandalis.isEmpty && pending.isNotEmpty)
+                  const SizedBox.shrink()
+                else if (mandalis.isEmpty && _refreshing)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 40),
                     child: Center(child: CircularProgressIndicator()),
@@ -211,7 +305,15 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
                               ? l10n.mandaliModeLine
                               : l10n.mandaliModeRandom,
                         ),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: (_asking[m.id] ?? 0) == 0
+                            ? const Icon(Icons.chevron_right)
+                            : Badge(
+                                label: Text('${_asking[m.id]}'),
+                                child: Icon(
+                                  Icons.person_add_alt,
+                                  semanticLabel: l10n.mandaliRequests,
+                                ),
+                              ),
                         onTap: () => _open(m.id),
                       ),
                     ),

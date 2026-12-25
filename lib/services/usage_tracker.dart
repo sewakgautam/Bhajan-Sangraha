@@ -344,6 +344,9 @@ class UsageTracker with WidgetsBindingObserver {
         'app_version': _appVersion,
         'os_version': Platform.operatingSystemVersion,
         'locale': PlatformDispatcher.instance.locale.languageCode,
+        // The language chosen in the app, for the few pushes meant for one
+        // person rather than for everybody.
+        'app_locale': box.get('app_locale', defaultValue: 'ne'),
         if (firstSeen) 'first_seen_at': serverNow,
         if (newSession) 'session_count': FieldValue.increment(1),
         if (featureIncs.isNotEmpty) 'feature_counts': featureIncs,

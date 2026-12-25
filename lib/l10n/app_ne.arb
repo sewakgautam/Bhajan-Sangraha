@@ -220,7 +220,7 @@
   "mandaliLineHelp": "क्रम बदल्न तानेर सार्नुहोस्",
   "mandaliMembers": "सदस्यहरू",
   "mandaliShowQr": "जोडिनको लागि QR देखाउनुहोस्",
-  "mandaliQrHelp": "जोडिन यो QR क्यामेराले स्क्यान गर्नुहोस्",
+  "mandaliQrHelp": "जोडिन अनुरोध गर्न यो QR क्यामेराले स्क्यान गर्नुहोस्। प्रतिनिधिले थप्नुहुनेछ।",
   "mandaliCode": "कोड",
   "mandaliCopyLink": "लिंक कपी गर्नुहोस्",
   "mandaliLinkCopied": "लिंक कपी भयो",
@@ -377,11 +377,11 @@
   "@mandaliChecking": {
     "description": "Mandali feature"
   },
-  "mandaliJoining": "जोडिँदै…",
+  "mandaliJoining": "पठाउँदै…",
   "@mandaliJoining": {
     "description": "Mandali feature"
   },
-  "mandaliJoinFailed": "जोडिन सकिएन, फेरि प्रयास गर्नुहोस्",
+  "mandaliJoinFailed": "अनुरोध पठाउन सकिएन, फेरि प्रयास गर्नुहोस्",
   "@mandaliJoinFailed": {
     "description": "Mandali feature"
   },
@@ -1008,5 +1008,89 @@
   "deleteAccountBody": "तपाईंको खाता, बुकमार्क, मण्डलीको सदस्यता र हाजिरी जवाफ, पठाउनुभएका सुझाव र एप प्रयोगको विवरण मेटिनेछन्।\n\nतपाईं मात्र प्रतिनिधि भएको मण्डलीमा पालोको अर्को सदस्य प्रतिनिधि बन्नेछ। अरू सदस्य नभएको मण्डली मेटिनेछ।\n\nयो फिर्ता हुँदैन।",
   "deleteAccountWorking": "खाता मेटाउँदै…",
   "deleteAccountDone": "तपाईंको खाता मेटाइयो।",
-  "deleteAccountFailed": "खाता मेटाउन सकिएन। इन्टरनेट हेरेर फेरि प्रयास गर्नुहोस्, वा bhajansangraha.org/privacy मा दिइएको ठेगानामा लेख्नुहोस्।"
+  "deleteAccountFailed": "खाता मेटाउन सकिएन। इन्टरनेट हेरेर फेरि प्रयास गर्नुहोस्, वा bhajansangraha.org/privacy मा दिइएको ठेगानामा लेख्नुहोस्।",
+  "mandaliAskJoin": "जोडिन अनुरोध गर्नुहोस्",
+  "mandaliAskSentTitle": "अनुरोध पठाइयो",
+  "mandaliAskSentBody": "{name} को प्रतिनिधिले तपाईंलाई थप्नुपर्छ। थपिएपछि एपले खबर गर्नेछ।",
+  "@mandaliAskSentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliAskSavedTitle": "अझै पठाइएको छैन",
+  "mandaliAskQueued": "तपाईंको अनुरोध यो फोनमा सेभ छ। इन्टरनेट आएपछि पठाइनेछ।",
+  "mandaliOk": "हुन्छ",
+  "mandaliWaiting": "प्रतिनिधिले थप्न बाँकी छ",
+  "mandaliNotAdded": "तपाईंलाई थपिएन। प्रतिनिधिसँग कुरा गर्नुहोस्।",
+  "mandaliHide": "यो सूचीबाट हटाउनुहोस्",
+  "mandaliCancelRequest": "अनुरोध रद्द गर्नुहोस्",
+  "mandaliCancelRequestBody": "{name} मा जोडिने तपाईंको अनुरोध हट्नेछ।",
+  "@mandaliCancelRequestBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliKeepWaiting": "पर्खनुहोस्",
+  "mandaliRequests": "जोडिन अनुरोध",
+  "mandaliRequestLineHelp": "थपिएको मानिस लाइनको अन्त्यमा जान्छ। पछि सार्न सकिन्छ।",
+  "mandaliApprove": "थप्नुहोस्",
+  "mandaliDecline": "नथप्नुहोस्",
+  "mandaliDeclineQuestion": "{name} लाई मण्डलीमा नथप्ने?",
+  "@mandaliDeclineQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliAdded": "{name} लाई थपियो",
+  "@mandaliAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliAddedAt": "{name} लाई थपियो, लाइनमा {number} नम्बर",
+  "@mandaliAddedAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliDeclined": "{name} लाई थपिएन",
+  "@mandaliDeclined": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliAddFailed": "थप्न सकिएन। इन्टरनेट हेरेर फेरि प्रयास गर्नुहोस्।",
+  "mandaliRequestGone": "यो अनुरोधको जवाफ दिइसकिएको वा रद्द भइसकेको छ",
+  "mandaliRequestNotice": "{name} ले जोडिन अनुरोध गर्नुभयो",
+  "@mandaliRequestNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliRequestNoticeMany": "{count} जनाले जोडिन अनुरोध गर्नुभएको छ",
+  "@mandaliRequestNoticeMany": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliAddedNotice": "तपाईंलाई मण्डलीमा थपियो"
 }

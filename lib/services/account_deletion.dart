@@ -5,6 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'auth_service.dart';
 import 'bookmark_service.dart';
 import 'identity_transfer.dart';
+import 'join_requests.dart';
 import 'mandali_cache.dart';
 import 'mandali_changes.dart';
 import 'my_mandalis.dart';
@@ -38,7 +39,10 @@ class AccountDeletion {
     // Membership still waiting to be moved onto this account would otherwise
     // be left behind under the old identity.
     await IdentityTransfer.instance.claimPendingIfAny();
-    final mandaliIds = MyMandalis.instance.ids;
+    final mandaliIds = {
+      ...MyMandalis.instance.ids,
+      for (final p in JoinRequests.instance.all) p.id,
+    }.toList();
 
     // A usage report sent meanwhile would write the deleted rows back.
     UsageTracker.instance.held = true;
@@ -54,6 +58,7 @@ class AccountDeletion {
   Future<void> forgetOnThisPhone(String uid, List<String> mandaliIds) async {
     await BookmarkService.instance.forgetAccount(uid);
     await MyMandalis.instance.forgetAccount(uid);
+    await JoinRequests.instance.forgetAccount(uid);
     for (final id in mandaliIds) {
       await MandaliCache.instance.forget(id);
       await MandaliChanges.instance.forget(id);

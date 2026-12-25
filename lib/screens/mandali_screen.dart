@@ -13,6 +13,7 @@ import 'package:nepali_utils/nepali_utils.dart' show Language, NepaliDateTime;
 import '../l10n/app_localizations.dart';
 import '../models/mandali.dart';
 import '../services/bhajan_features.dart';
+import '../services/join_requests.dart';
 import '../services/review_prompt.dart';
 import '../services/usage_tracker.dart';
 import '../services/mandali_links.dart';
@@ -24,6 +25,7 @@ import '../services/my_mandalis.dart';
 import '../utils/app_dates.dart';
 import '../widgets/action_feedback.dart';
 import '../widgets/mandali_edit_dialogs.dart';
+import '../widgets/mandali_requests.dart';
 
 /// The mandali itself.
 ///
@@ -82,11 +84,35 @@ class _MandaliScreenState extends State<MandaliScreen> {
       source.asBroadcastStream(onListen: _sources.add);
 
   final _sources = <StreamSubscription<Object?>>{};
+
+  /// Who is asking to join. Only a representative may read this, so it is
+  /// listened to from the moment this person is seen to be one.
+  List<MandaliRequest> _requests = const [];
+  StreamSubscription<List<MandaliRequest>>? _requestsSub;
+
+  void _followRequests({required bool isAdmin}) {
+    if (isAdmin == (_requestsSub != null)) return;
+    if (!isAdmin) {
+      unawaited(_requestsSub?.cancel());
+      _requestsSub = null;
+      _requests = const [];
+      return;
+    }
+    _requestsSub = MandaliService.instance.watchRequests(mandaliId).listen((
+      list,
+    ) {
+      unawaited(
+        JoinRequests.instance.markSeen(mandaliId, [for (final r in list) r.uid]),
+      );
+      if (mounted) setState(() => _requests = list);
+    }, onError: (Object e) => debugPrint('Requests to join not read: $e'));
+  }
   late final Timer _clock;
 
   @override
   void dispose() {
     _clock.cancel();
+    unawaited(_requestsSub?.cancel());
     for (final source in _sources) {
       unawaited(source.cancel());
     }
@@ -118,6 +144,7 @@ class _MandaliScreenState extends State<MandaliScreen> {
           );
         }
         final isAdmin = mandali.isAdmin(svc.uid);
+        _followRequests(isAdmin: isAdmin);
 
         return Scaffold(
           appBar: AppBar(
@@ -226,6 +253,15 @@ class _MandaliScreenState extends State<MandaliScreen> {
                     // Clears two stacked extended FABs, not one.
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 168),
                     children: [
+                      // Above everything: somebody is waiting for an answer,
+                      // often standing next to the person holding this phone.
+                      if (isAdmin && _requests.isNotEmpty) ...[
+                        JoinRequestsCard(
+                          mandali: mandali,
+                          requests: _requests,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       if (mandali.isSuspended)
                         _PausedBanner(
                           mandali: mandali,

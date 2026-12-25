@@ -8,13 +8,16 @@ import '../l10n/app_localizations.dart';
 import '../models/mandali.dart';
 import '../services/bhajan_features.dart';
 import '../services/identity_guard.dart';
+import '../services/join_requests.dart';
 import '../services/usage_tracker.dart';
+import '../services/mandali_background.dart';
 import '../services/mandali_links.dart';
 import '../services/mandali_reminder_service.dart';
 import '../services/mandali_service.dart';
 import '../services/my_mandalis.dart';
 
-/// Scan a mandali QR, or type the code. Returns the mandali id.
+/// Scan a mandali QR, or type the code. Returns the mandali id if this person
+/// is in it, and nothing if they are now waiting to be added.
 ///
 /// The camera takes roughly the top half rather than the whole screen, and
 /// the code field is always visible under it. Two reasons, both from use:
@@ -57,7 +60,7 @@ class _MandaliScanScreenState extends State<MandaliScanScreen> {
     final navigator = Navigator.of(context);
     final joined = await joinFlow(context, code);
     if (joined != null) {
-      navigator.pop(joined);
+      navigator.pop(joined.member ? joined.id : null);
       return;
     }
     // Not joined: wrong code, no connection, or a change of mind. Stay here
@@ -323,8 +326,12 @@ VoidCallback _showBlocking(BuildContext context, String label) {
   };
 }
 
-/// Asks for a name and joins. Returns the mandali id, or null if it did not
-/// happen — in which case the person has already been told why.
+/// Asks for a name and sends a request to join.
+///
+/// `member` is true when this person turned out to be in the mandali already
+/// and it can simply be opened. Otherwise they are waiting for a
+/// representative, and have been told so. Null if nothing was sent, in which
+/// case they have been told why.
 ///
 /// It leaves the navigator alone. It used to pop the screen that called it,
 /// which is right for the scanner and fatal for a link: a link is handled by
@@ -335,13 +342,12 @@ VoidCallback _showBlocking(BuildContext context, String label) {
 /// routes behave identically.
 ///
 /// Every step that touches the network now sits behind a visible spinner,
-/// and the two slow jobs that used to run before the screen closed — the
-/// notification permission prompt and the reminder resync — happen after it
-/// instead. Joining a mandali took several seconds of frozen UI because
-/// `sync()` re-reads every mandali and its sessions, cancels all pending
-/// alarms and reschedules four per session. None of that has to finish
-/// before the person sees the group they just joined.
-Future<String?> joinFlow(BuildContext context, String code) async {
+/// and the notification permission is asked for after it, because only now is
+/// there something to be told: that they have been added.
+Future<({String id, bool member})?> joinFlow(
+  BuildContext context,
+  String code,
+) async {
   final l10n = AppLocalizations.of(context)!;
   final messenger = ScaffoldMessenger.of(context);
   void say(String message) =>
@@ -357,13 +363,32 @@ Future<String?> joinFlow(BuildContext context, String code) async {
       const Duration(seconds: 25),
     );
     final found = await MandaliService.instance.fetchTracked(code);
-    dismiss();
     if (found.mandali == null) {
+      dismiss();
       // "No such code" only when the server said so.
       say(found.fromCache ? l10n.signInOffline : l10n.mandaliNotFound);
       return null;
     }
     mandali = found.mandali;
+    // In it already, from another phone or before this app was reinstalled,
+    // or has asked already: neither should have to ask again.
+    final standing = await MandaliService.instance.standing(code);
+    if (standing == MandaliStanding.member) {
+      await MyMandalis.instance.add(code);
+      await JoinRequests.instance.remove(code);
+      dismiss();
+      unawaited(_afterwards());
+      return (id: code, member: true);
+    }
+    dismiss();
+    if (standing == MandaliStanding.waiting) {
+      await JoinRequests.instance.put(
+        PendingJoin(id: code, name: mandali!.name),
+      );
+      if (!context.mounted) return null;
+      await _showWaiting(context, l10n.mandaliAskSentBody(mandali.name));
+      return (id: code, member: false);
+    }
   } on SessionLostException {
     dismiss();
     say(l10n.sessionLost);
@@ -410,7 +435,7 @@ Future<String?> joinFlow(BuildContext context, String code) async {
         ),
         FilledButton(
           onPressed: () => Navigator.of(ctx).pop(controller.text),
-          child: Text(l10n.mandaliJoinAction),
+          child: Text(l10n.mandaliAskJoin),
         ),
       ],
     ),
@@ -424,31 +449,63 @@ Future<String?> joinFlow(BuildContext context, String code) async {
   if (!context.mounted) return null;
 
   dismiss = _showBlocking(context, l10n.mandaliJoining);
+  final bool sent;
   try {
-    await MandaliService.instance.join(id: code, name: name);
-    await MyMandalis.instance.add(code);
+    sent = await MandaliService.instance.requestToJoin(id: code, name: name);
+    await JoinRequests.instance.put(PendingJoin(id: code, name: mandali.name));
     UsageTracker.track(BhajanFeatures.mandaliJoin);
   } catch (e) {
     dismiss();
+    debugPrint('Mandali request failed: $e');
     say(
       e is SessionLostException ? l10n.sessionLost : l10n.mandaliJoinFailed,
     );
     return null;
   }
   dismiss();
+  if (!context.mounted) return null;
+  await _showWaiting(
+    context,
+    sent ? l10n.mandaliAskSentBody(mandali.name) : l10n.mandaliAskQueued,
+    sent: sent,
+  );
+  unawaited(_afterwards());
+  return (id: code, member: false);
+}
 
-  // Deliberately not awaited, and guarded: this device is already a member
-  // and the cache is already written, so a failure here costs a reminder,
-  // not the join. The permission prompt is asked now rather than at app
-  // start because only now is there a kirtan to be reminded about.
-  unawaited(() async {
-    try {
-      await MandaliReminderService.instance.requestPermission();
-      await MandaliReminderService.instance.sync();
-    } catch (_) {
-      // Reminders will be rebuilt by the periodic background refresh.
-    }
-  }());
+/// Guarded, and never waited for: a failure here costs a notice, not the
+/// request.
+Future<void> _afterwards() async {
+  try {
+    await MandaliReminderService.instance.requestPermission();
+    // The periodic check is how they hear of it if no push arrives.
+    await MandaliBackground.instance.start();
+    await MandaliReminderService.instance.sync();
+  } catch (e) {
+    debugPrint('After asking to join: $e');
+  }
+}
 
-  return code;
+/// A dialog rather than a snackbar: somebody expecting to be let straight in
+/// has to understand that they are not, and what happens next.
+Future<void> _showWaiting(
+  BuildContext context,
+  String message, {
+  bool sent = true,
+}) {
+  final l10n = AppLocalizations.of(context)!;
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      icon: Icon(sent ? Icons.how_to_reg : Icons.cloud_off, size: 36),
+      title: Text(sent ? l10n.mandaliAskSentTitle : l10n.mandaliAskSavedTitle),
+      content: Text(message),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: Text(l10n.mandaliOk),
+        ),
+      ],
+    ),
+  );
 }

@@ -2,6 +2,7 @@
 // rules in firestore.rules. Never production: every client is pointed at
 // 127.0.0.1 before it is first used, main() — ads, push, usage tracking — is
 // not run, and the device is in airplane mode. Start it with tool/run_flow_tests.sh.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:bhajan_sangraha/firebase_options.dart';
@@ -10,6 +11,7 @@ import 'package:bhajan_sangraha/models/bhajan.dart';
 import 'package:bhajan_sangraha/models/mandali.dart';
 import 'package:bhajan_sangraha/screens/bookmarks_screen.dart';
 import 'package:bhajan_sangraha/screens/gita_verse_screen.dart';
+import 'package:bhajan_sangraha/screens/mandali_home_screen.dart';
 import 'package:bhajan_sangraha/screens/mandali_screen.dart';
 import 'package:bhajan_sangraha/screens/mantra_detail_screen.dart';
 import 'package:bhajan_sangraha/screens/puja_detail_screen.dart';
@@ -55,6 +57,29 @@ Future<void> _until(
     await tester.pump(const Duration(milliseconds: 50));
   }
   await _run(tester, 400);
+}
+
+/// Something done from another phone.
+Future<void> _elsewhere(
+  String method,
+  String path, [
+  Map<String, Object> fields = const {},
+]) async {
+  final client = HttpClient();
+  final request = await client.openUrl(
+    method,
+    Uri.parse(
+      'http://$_host:8080/v1/projects/bhajan-sangraha-pahadilabs'
+      '/databases/(default)/documents/$path',
+    ),
+  );
+  request.headers.set('Authorization', 'Bearer owner');
+  if (method == 'PATCH') {
+    request.headers.contentType = ContentType.json;
+    request.add(utf8.encode(jsonEncode({'fields': fields})));
+  }
+  expect((await request.close()).statusCode, 200);
+  client.close();
 }
 
 /// The host watches for this and takes a picture of the whole screen.
@@ -147,7 +172,47 @@ void main() {
     link('TEST');
     await _until(tester, find.byType(AlertDialog));
     await tester.enterText(find.byType(TextField), 'Maya');
-    await tester.tap(find.text('Join').last);
+    await _shot(tester, 'ask_name');
+    await tester.tap(find.text('Ask to join'));
+    await _until(tester, find.text('Request sent'));
+    await _shot(tester, 'ask_sent');
+    await tester.tap(find.text('OK'));
+    await _run(tester, 600);
+    expect(find.byType(MandaliScreen), findsNothing);
+    expect(MyMandalis.instance.ids, isEmpty);
+
+    // Asking twice is the same as asking once.
+    link('TEST');
+    await _until(tester, find.text('Request sent'));
+    await tester.tap(find.text('OK'));
+    await _run(tester, 600);
+
+    // On her list as waiting, until Gopal adds her from his phone.
+    appNavigatorKey.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => const MandaliHomeScreen()),
+    );
+    await _until(
+      tester,
+      find.text('Waiting for the representative to add you'),
+    );
+    await _shot(tester, 'waiting');
+    final maya = svc.uid!;
+    await _elsewhere('PATCH', 'mandalis/TEST/members/$maya', {
+      'name': {'stringValue': 'Maya'},
+      'role': {'stringValue': 'member'},
+      'position': {'integerValue': '3'},
+    });
+    await _elsewhere('DELETE', 'mandalis/TEST/requests/$maya');
+    await _until(tester, find.text('You joined Test Mandali'));
+    await _until(tester, find.text('My mandali'));
+    expect(
+      find.text('Waiting for the representative to add you'),
+      findsNothing,
+    );
+    await _shot(tester, 'let_in');
+    appNavigatorKey.currentState!.pop();
+    await _run(tester, 600);
+    link('TEST');
     await _until(tester, find.byType(MandaliScreen));
     // Twenty-five kirtans have been held. The next one still shows.
     // At her house by the name she goes by, not as it was copied down.
@@ -262,12 +327,28 @@ void main() {
     expect(renamed.mode, MandaliMode.random);
     await _shot(tester, 'edited_mandali');
 
-    // Someone else joins, is made a representative, then is removed — and
-    // is no longer one.
+    // Someone else asks and is let in, is made a representative, then is
+    // removed — and is no longer one.
     await FirebaseAuth.instance.signOut();
     await FirebaseAuth.instance.signInAnonymously();
     final other = svc.uid!;
-    await svc.join(id: id, name: 'Other');
+    expect(await svc.standing(id), MandaliStanding.none);
+    expect(await svc.requestToJoin(id: id, name: 'Other'), isTrue);
+    expect(await svc.standing(id), MandaliStanding.waiting);
+    await expectLater(svc.approveRequest(id, other), throwsA(anything));
+    // And three more, from phones of their own.
+    for (final (uid, name) in [
+      ('hari', 'Hari'),
+      ('rita', 'Rita'),
+      ('kabi', 'Kabi'),
+    ]) {
+      await _elsewhere('PATCH', 'mandalis/$id/requests/$uid', {
+        'name': {'stringValue': name},
+        'createdAt': {
+          'timestampValue': DateTime.now().toUtc().toIso8601String(),
+        },
+      });
+    }
     await _run(tester, 1500);
     await FirebaseAuth.instance.signInWithCredential(
       GoogleAuthProvider.credential(
@@ -276,6 +357,51 @@ void main() {
       ),
     );
     expect(svc.uid, me);
+
+    // In a mandali with no order nobody gets a number.
+    appNavigatorKey.currentState!.popUntil((r) => r.isFirst);
+    await _run(tester, 600);
+    appNavigatorKey.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => MandaliScreen(mandaliId: id)),
+    );
+    await _until(tester, find.text('Asking to join (4)'));
+    await _shot(tester, 'asking');
+    await tester.tap(find.text('Add').first);
+    await _until(tester, find.text('Other was added'));
+    await _until(tester, find.text('Asking to join (3)'));
+    expect(
+      (await svc.fetchMembers(id)).singleWhere((m) => m.uid == other).position,
+      isNull,
+    );
+
+    // In a line, two at the same moment get a number each, and answering
+    // twice counts once.
+    await svc.updateMandali(id, name: 'Shiva Mandali', mode: MandaliMode.line);
+    await _until(tester, find.textContaining('goes to the end of the line'));
+    await _shot(tester, 'asking_line');
+    final numbers = await Future.wait([
+      svc.approveRequest(id, 'hari'),
+      svc.approveRequest(id, 'rita'),
+    ]);
+    expect(numbers, unorderedEquals([2, 3]));
+    await expectLater(
+      svc.approveRequest(id, 'hari'),
+      throwsA(isA<RequestGoneException>()),
+    );
+    expect((await svc.fetch(id))!.memberCount, 4);
+
+    // And a no.
+    await _until(tester, find.text('Asking to join (1)'));
+    await tester.tap(find.text('Do not add'));
+    await _until(tester, find.byType(AlertDialog));
+    await _shot(tester, 'decline');
+    await tester.tap(find.text('Do not add').last);
+    await _until(tester, find.text('Kabi was not added'));
+    await _run(tester, 600);
+    expect(find.textContaining('Asking to join'), findsNothing);
+    await svc.removeMember(id, 'hari');
+    await svc.removeMember(id, 'rita');
+
     await svc.promoteToAdmin(id, other);
     expect((await svc.fetch(id))!.admins, unorderedEquals([me, other]));
     await svc.updateMember(id, other, name: 'Otto', houseLabel: 'Chautari');
@@ -320,23 +446,10 @@ void main() {
         .collection('users')
         .doc(uid)
         .collection('bookmarks');
-    Future<void> elsewhere(String method, String id) async {
-      final client = HttpClient();
-      final request = await client.openUrl(
-        method,
-        Uri.parse(
-          'http://$_host:8080/v1/projects/bhajan-sangraha-pahadilabs'
-          '/databases/(default)/documents/users/$uid/bookmarks/$id',
-        ),
-      );
-      request.headers.set('Authorization', 'Bearer owner');
-      if (method == 'PATCH') {
-        request.headers.contentType = ContentType.json;
-        request.write('{"fields":{"bhajan_id":{"stringValue":"$id"}}}');
-      }
-      expect((await request.close()).statusCode, 200);
-      client.close();
-    }
+    Future<void> elsewhere(String method, String id) =>
+        _elsewhere(method, 'users/$uid/bookmarks/$id', {
+          'bhajan_id': {'stringValue': id},
+        });
 
     await elsewhere('DELETE', 'b1');
     await elsewhere('PATCH', 'b2');

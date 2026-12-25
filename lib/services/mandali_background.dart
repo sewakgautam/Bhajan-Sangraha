@@ -39,7 +39,9 @@ void mandaliCallbackDispatcher() {
       // Which mandalis this device belongs to is Hive-local, so the box has
       // to be open before the sync can read it.
       await HiveService.instance.init();
-      final n = await MandaliReminderService.instance.sync();
+      final n = await MandaliReminderService.instance.sync(
+        inBackground: true,
+      );
       debugPrint('mandali background refresh: $n reminders scheduled');
       return true;
     } catch (e) {
@@ -101,7 +103,7 @@ class MandaliBackground {
       message.send('here');
       try {
         await _ready.future;
-        await MandaliReminderService.instance.sync();
+        await MandaliReminderService.instance.sync(inBackground: true);
       } catch (e) {
         debugPrint('mandali refresh in the app failed: $e');
       }

@@ -15,6 +15,7 @@ import '../l10n/app_localizations.dart';
 import '../models/mandali.dart';
 import 'hive_service.dart';
 import 'identity_guard.dart';
+import 'join_requests.dart';
 import 'mandali_changes.dart';
 import 'mandali_service.dart';
 import 'mandali_cache.dart';
@@ -50,6 +51,10 @@ const int _idSpan = 10000;
 /// session: 20000..60000. 40000 overlapped it once the start and next-week
 /// notifications took the slot count from two to four.
 const int _changeIdBase = 70000;
+
+/// Asking to join and being added, one slot per mandali. The server's push
+/// and the app's own check use the same one, so they never show twice.
+const int _requestIdBase = 80000;
 
 /// Receipts for an action the user just took. Clear of both the reminder
 /// range (20000..60000) and the change range above.
@@ -140,18 +145,21 @@ class MandaliReminderService {
   /// Cancels this feature's existing reminders first: a session the
   /// representative deleted or moved must not keep its old alarm, and
   /// cancelling by range is simpler to reason about than diffing.
-  Future<int> sync() {
+  ///
+  /// [inBackground] also tells a representative who is waiting to be added.
+  /// With the app open they can see that for themselves.
+  Future<int> sync({bool inBackground = false}) {
     // One at a time. Opening the app, joining and editing the programme can
     // all ask for this at once, and each run clears the alarms before
     // setting them again.
-    final run = _lastSync.then((_) => _sync());
+    final run = _lastSync.then((_) => _sync(inBackground));
     _lastSync = run.then<void>((_) {}, onError: (_) {});
     return run;
   }
 
   Future<void> _lastSync = Future<void>.value();
 
-  Future<int> _sync() async {
+  Future<int> _sync(bool inBackground) async {
     await _ensureReady();
 
     // Sign in BEFORE reading the list. The joined-mandali list is scoped by
@@ -171,6 +179,12 @@ class MandaliReminderService {
       return 0;
     }
 
+    // First, because it settles which mandalis there are.
+    for (final p in await JoinRequests.instance.reconcile()) {
+      final l10n = await _strings();
+      await _showAboutRequest(p.id, p.name, l10n.mandaliAddedNotice);
+    }
+
     final ids = MyMandalis.instance.ids;
     if (ids.isEmpty) {
       await _cancelAll();
@@ -184,6 +198,9 @@ class MandaliReminderService {
     for (final id in ids) {
       final mandali = await MandaliService.instance.fetch(id);
       if (mandali == null) continue;
+      if (inBackground && mandali.isAdmin(MandaliService.instance.uid)) {
+        await _tellWhoIsWaiting(mandali);
+      }
       // A paused mandali is not meeting, so it gets no reminders at all.
       // Its sessions are left untouched in Firestore and start reminding
       // again by themselves once the pause expires.
@@ -281,6 +298,79 @@ class MandaliReminderService {
       }
     }
     return scheduled;
+  }
+
+  Future<void> _tellWhoIsWaiting(Mandali mandali) async {
+    try {
+      final waiting = await MandaliService.instance.fetchRequests(mandali.id);
+      final fresh = await JoinRequests.instance.markSeen(mandali.id, [
+        for (final r in waiting) r.uid,
+      ]);
+      if (fresh == 0) return;
+      final l10n = await _strings();
+      await _showAboutRequest(
+        mandali.id,
+        mandali.name,
+        _askingText(l10n, waiting.last.name, waiting.length),
+      );
+    } catch (e) {
+      debugPrint('Requests to join not checked: $e');
+    }
+  }
+
+  static String _askingText(AppLocalizations l10n, String name, int count) =>
+      count > 1
+      ? l10n.mandaliRequestNoticeMany('$count')
+      : l10n.mandaliRequestNotice(name);
+
+  /// Shows what the server pushed about a request to join.
+  ///
+  /// Runs in Firebase's background isolate too, so it must not touch Hive:
+  /// the app may have it open. The language therefore comes in the message.
+  Future<void> showPush(Map<String, dynamic> data) async {
+    final id = data['mandali_id'], title = data['mandali'];
+    if (id is! String || title is! String) return;
+    final l10n = await AppLocalizations.delegate.load(
+      Locale(data['lang'] == 'en' ? 'en' : 'ne'),
+    );
+    final body = switch (data['type']) {
+      'mandali_request' => _askingText(
+        l10n,
+        '${data['name'] ?? ''}',
+        int.tryParse('${data['count']}') ?? 1,
+      ),
+      'mandali_added' => l10n.mandaliAddedNotice,
+      _ => null,
+    };
+    if (body == null) return;
+    await _ensureReady();
+    await _showAboutRequest(id, title, body);
+  }
+
+  Future<void> _showAboutRequest(String id, String title, String body) async {
+    try {
+      await _plugin.show(
+        id: _requestIdBase + (id.hashCode.abs() % _idSpan),
+        title: title,
+        body: body,
+        payload: NotificationTaps.mandali(id),
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            mandaliChannel.id,
+            mandaliChannel.name,
+            channelDescription: mandaliChannel.description,
+            importance: Importance.high,
+            priority: Priority.high,
+            styleInformation: BigTextStyleInformation(
+              body,
+              contentTitle: title,
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Request notice not shown: $e');
+    }
   }
 
   /// Shows one notification summarising what the representative changed.

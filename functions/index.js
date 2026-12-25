@@ -175,14 +175,23 @@ exports.claimIdentityTransfer = onCall(async (request) => {
         const fromRef = membersRef.doc(fromUid);
         const toRef = membersRef.doc(toUid);
 
-        const [mandaliSnap, fromSnap, toSnap] = await Promise.all([
+        const [mandaliSnap, fromSnap, toSnap, askedSnap] = await Promise.all([
           tx.get(mandaliRef),
           tx.get(fromRef),
           tx.get(toRef),
+          tx.get(mandaliRef.collection('requests').doc(fromUid)),
         ]);
 
         if (!mandaliSnap.exists) return false;
         const mandali = mandaliSnap.data();
+
+        // Still waiting to be let in: the question moves with the person.
+        if (askedSnap.exists) {
+          if (!toSnap.exists && !fromSnap.exists) {
+            tx.set(mandaliRef.collection('requests').doc(toUid), askedSnap.data());
+          }
+          tx.delete(askedSnap.ref);
+        }
         const wasAdmin = Array.isArray(mandali.admins) && mandali.admins.includes(fromUid);
 
         if (!fromSnap.exists && !wasAdmin && mandali.createdBy !== fromUid) {
@@ -270,6 +279,95 @@ exports.claimIdentityTransfer = onCall(async (request) => {
   return { moved, mandaliIds };
 });
 
+// ----------------------------------------------------- Asking to join
+//
+// Two pushes: "Maya is asking to join" to the representatives, and "you were
+// added" to the person who asked. Only a convenience. The app finds both out
+// by itself when it is opened and every six hours, so nothing here is retried.
+//
+// Data-only, like the daily verse, and written out by the app in its own
+// language: see MandaliReminderService.showPush.
+
+const { onDocumentCreated, onDocumentDeleted } = require('firebase-functions/v2/firestore');
+
+// Beside the database. One instance: it is plenty, it caps what a flood of
+// requests can cost, and it makes the memory below the whole picture.
+const NOTICE = {
+  document: 'mandalis/{id}/requests/{uid}',
+  region: 'asia-south1',
+  maxInstances: 1,
+  retry: false,
+};
+const REQUEST_NOTICE_EVERY_MS = 60 * 1000;
+const lastRequestNotice = new Map();
+
+/** Sends `data` to the phones these people last used. */
+async function pushTo(uids, data) {
+  if (uids.length === 0) return;
+  const rows = await db.getAll(
+    ...uids.slice(0, 20).map((uid) => db.collection('user_activity').doc(uid)),
+  );
+  const messages = [];
+  for (const row of rows) {
+    const token = row.data()?.fcm_token;
+    if (typeof token !== 'string' || token === '') continue;
+    // A phone two accounts have used is on both rows. It belongs to whoever
+    // had it last, and must not show the other one's mandali.
+    const holders = (await db.collection('user_activity').where('fcm_token', '==', token).get()).docs;
+    const since = (d) => d.data().fcm_token_updated_at?.toMillis?.() ?? 0;
+    const holder = holders.reduce((a, b) => (since(b) > since(a) ? b : a), row);
+    if (holder.id !== row.id) continue;
+    messages.push({
+      token,
+      data: { ...data, lang: row.data().app_locale === 'en' ? 'en' : 'ne' },
+      android: { priority: 'high', ttl: 24 * 60 * 60 * 1000 },
+    });
+  }
+  if (messages.length === 0) return;
+  const { responses } = await getMessaging().sendEach(messages);
+  for (const r of responses) if (r.error) console.log(`mandali notice not sent: ${r.error.code}`);
+}
+
+exports.mandaliRequestMade = onDocumentCreated(NOTICE, async (event) => {
+  const { id } = event.params;
+  // Somebody asking and taking it back all day must not ring all day.
+  const now = Date.now();
+  if (now - (lastRequestNotice.get(id) ?? 0) < REQUEST_NOTICE_EVERY_MS) return;
+  if (lastRequestNotice.size > 5000) lastRequestNotice.clear();
+  lastRequestNotice.set(id, now);
+
+  const ref = db.collection('mandalis').doc(id);
+  const [mandali, waiting] = await Promise.all([
+    ref.get(),
+    ref.collection('requests').count().get(),
+  ]);
+  if (!mandali.exists) return;
+  await pushTo(mandali.data().admins ?? [], {
+    type: 'mandali_request',
+    mandali_id: id,
+    mandali: String(mandali.data().name ?? ''),
+    name: String(event.data?.data()?.name ?? ''),
+    count: String(Math.max(1, waiting.data().count)),
+  });
+});
+
+// A request goes away when it is answered or taken back. Only a yes leaves a
+// member behind. A no is not pushed: the app says it, quietly, on the list.
+exports.mandaliRequestAnswered = onDocumentDeleted(NOTICE, async (event) => {
+  const { id, uid } = event.params;
+  const ref = db.collection('mandalis').doc(id);
+  const [mandali, member] = await Promise.all([
+    ref.get(),
+    ref.collection('members').doc(uid).get(),
+  ]);
+  if (!mandali.exists || !member.exists) return;
+  await pushTo([uid], {
+    type: 'mandali_added',
+    mandali_id: id,
+    mandali: String(mandali.data().name ?? ''),
+  });
+});
+
 // ------------------------------------------------------ Account deletion
 //
 // Settings > Delete account, which Google Play requires of any app people can
@@ -287,6 +385,7 @@ const HOST_WAS = 'पुरानो सदस्यको घरमा'; // "at
 /** Takes one person out of one mandali: their row, their rights, their name. */
 async function leaveMandali(id, uid) {
   const ref = db.collection('mandalis').doc(id);
+  await ref.collection('requests').doc(uid).delete();
   const abandoned = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) return false;
