@@ -107,6 +107,14 @@ class Bhajan extends HiveObject implements DevotionalText {
   @override
   String get bodyRoman => lyricsRoman;
 
+  /// Whether the video is another bhajan on the same theme. Words we wrote
+  /// ourselves carry this author, and nobody has recorded them yet. Read
+  /// from the author rather than a new field so copies already on the phone
+  /// answer correctly without being downloaded again.
+  bool get isVideoRelated =>
+      youtubeUrl != null &&
+      (sourceAuthor?.startsWith('Bhajan Sangraha') ?? false);
+
   factory Bhajan.fromFirestore(String id, Map<String, dynamic> data) {
     final updatedAtRaw = data['updated_at'];
     return Bhajan(

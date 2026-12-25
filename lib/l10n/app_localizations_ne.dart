@@ -393,6 +393,10 @@ class AppLocalizationsNe extends AppLocalizations {
   String get watchAgain => 'भिडियो फेरि हेर्नुहोस्';
 
   @override
+  String get relatedVideo =>
+      'यो मिल्दोजुल्दो अर्को भजन हो। शब्द फरक हुन सक्छन्।';
+
+  @override
   String get playerPlay => 'बजाउनुहोस्';
 
   @override
