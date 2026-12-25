@@ -1,0 +1,264 @@
+[
+ {
+  "id": "Arati",
+  "name_devanagari": "आरती गर्ने सरल विधि",
+  "subtitle_devanagari": "घरमा आरती गर्ने सरल विधि",
+  "order": 13,
+  "category": "aarti_kirtan",
+  "keywords": [
+   "aarti",
+   "arati",
+   "arti",
+   "kapur",
+   "camphor",
+   "lamp",
+   "ghanti"
+  ]
+ },
+ {
+  "id": "Bhajan-start",
+  "name_devanagari": "कीर्तन प्रारम्भ ",
+  "subtitle_devanagari": "भजन तथा कीर्तन प्रारम्भ गर्ने विधि",
+  "order": 11,
+  "category": "aarti_kirtan",
+  "keywords": [
+   "kirtan",
+   "bhajan",
+   "start",
+   "begin",
+   "suru",
+   "prarambha",
+   "group"
+  ]
+ },
+ {
+  "id": "Kirtan",
+  "name_devanagari": "कीर्तन समापन ",
+  "subtitle_devanagari": "भजन तथा कीर्तन समापन गर्ने विधि",
+  "order": 12,
+  "category": "aarti_kirtan",
+  "keywords": [
+   "kirtan",
+   "bhajan",
+   "end",
+   "finish",
+   "close",
+   "samapan",
+   "prasad",
+   "group"
+  ]
+ },
+ {
+  "id": "Krishna-puja",
+  "name_devanagari": "भगवान् श्रीकृष्णको पूजा",
+  "subtitle_devanagari": "भगवान् श्रीकृष्णको पूजा विधि",
+  "order": 14,
+  "category": "deity",
+  "keywords": [
+   "krishna",
+   "krsna",
+   "kanha",
+   "gopal",
+   "govinda",
+   "janmashtami",
+   "कान्हा",
+   "गोपाल",
+   "जन्माष्टमी"
+  ]
+ },
+ {
+  "id": "Sajha-puja",
+  "name_devanagari": "साँझको दीप पूजा ",
+  "subtitle_devanagari": "साँझको दीप पूजा विधि",
+  "order": 8,
+  "category": "daily",
+  "keywords": [
+   "sanjh",
+   "sajha",
+   "saanjh",
+   "sandhya",
+   "evening",
+   "diyo",
+   "deep",
+   "diya",
+   "lamp",
+   "batti",
+   "सन्ध्या",
+   "दियो",
+   "बत्ती"
+  ]
+ },
+ {
+  "id": "Surya",
+  "name_devanagari": "सूर्यदेवको पूजा",
+  "subtitle_devanagari": "सूर्यदेवको बिहानको पूजा विधि",
+  "order": 10,
+  "category": "daily",
+  "keywords": [
+   "surya",
+   "sun",
+   "arghya",
+   "jal",
+   "morning",
+   "sunrise",
+   "aaitabar",
+   "sunday",
+   "आइतबार",
+   "अर्घ्य"
+  ]
+ },
+ {
+  "id": "Tulashi",
+  "name_devanagari": "तुलसीको पूजा",
+  "subtitle_devanagari": "तुलसीको बिहानको पूजा विधि",
+  "order": 9,
+  "category": "daily",
+  "keywords": [
+   "tulsi",
+   "tulasi",
+   "tulashi",
+   "basil",
+   "plant",
+   "moth",
+   "बिहान",
+   "morning"
+  ]
+ },
+ {
+  "id": "ganesh",
+  "name_devanagari": "श्री गणेश पूजा",
+  "subtitle_devanagari": "विघ्न निवारण तथा शुभारम्भ",
+  "order": 4,
+  "category": "deity",
+  "keywords": [
+   "ganesh",
+   "ganesha",
+   "ganapati",
+   "vinayak",
+   "tuesday",
+   "mangalbar",
+   "गणपति",
+   "विनायक",
+   "मंगलबार"
+  ]
+ },
+ {
+  "id": "lakshmi",
+  "name_devanagari": "माता लक्ष्मी पूजा",
+  "subtitle_devanagari": "धन तथा समृद्धि",
+  "order": 6,
+  "category": "deity",
+  "keywords": [
+   "lakshmi",
+   "laxmi",
+   "mahalaxmi",
+   "tihar",
+   "diwali",
+   "deepawali",
+   "wealth",
+   "money",
+   "dhan",
+   "तिहार",
+   "महालक्ष्मी"
+  ]
+ },
+ {
+  "id": "nitya",
+  "name_devanagari": "नित्य पूजा",
+  "subtitle_devanagari": "दैनिक घर पूजाको छोटो विधि",
+  "order": 1,
+  "category": "daily",
+  "keywords": [
+   "nitya puja",
+   "nitya pooja",
+   "daily puja",
+   "everyday worship",
+   "ghar puja"
+  ]
+ },
+ {
+  "id": "panchayatan",
+  "name_devanagari": "पञ्चायतन पूजा",
+  "subtitle_devanagari": "गणेश, शिव, विष्णु, देवी र सूर्यको एकैसाथ पूजा",
+  "order": 3,
+  "category": "daily",
+  "keywords": [
+   "panchayatan",
+   "panchadev",
+   "five gods",
+   "pancha devata"
+  ]
+ },
+ {
+  "id": "pratah",
+  "name_devanagari": "प्रातःकालीन नित्यकर्म",
+  "subtitle_devanagari": "बिहान उठेदेखि पूजासम्मको विधि",
+  "order": 2,
+  "category": "daily",
+  "keywords": [
+   "pratah",
+   "nityakarma",
+   "morning routine",
+   "bihan",
+   "snan",
+   "daily"
+  ]
+ },
+ {
+  "id": "satyanarayan",
+  "name_devanagari": "श्री सत्यनारायण भगवान पूजा",
+  "subtitle_devanagari": "व्रत, कथा तथा आराधना",
+  "order": 5,
+  "category": "vrat",
+  "keywords": [
+   "satyanarayan",
+   "satya narayan",
+   "katha",
+   "vrat",
+   "brata",
+   "story",
+   "fasting",
+   "purnima",
+   "पूर्णिमा"
+  ]
+ },
+ {
+  "id": "shiva",
+  "name_devanagari": "भगवान शिव पूजा",
+  "subtitle_devanagari": "शान्ति तथा कल्याण",
+  "order": 7,
+  "category": "deity",
+  "keywords": [
+   "shiva",
+   "shiv",
+   "mahadev",
+   "shivaratri",
+   "shivling",
+   "monday",
+   "sombar",
+   "सोमबार",
+   "महादेव",
+   "शिवरात्रि"
+  ]
+ },
+ {
+  "id": "shiva-nitya",
+  "name_devanagari": "भगवान शिवको बिहानको नित्य पूजा विधि",
+  "subtitle_devanagari": "दैनिक घर पूजाको छोटो विधि",
+  "order": 2,
+  "category": "daily",
+  "keywords": [
+   "shiva",
+   "shiv",
+   "mahadev",
+   "shivaling",
+   "morning",
+   "bihan",
+   "daily",
+   "monday",
+   "sombar",
+   "सोमबार",
+   "महादेव"
+  ]
+ }
+]

@@ -316,6 +316,9 @@ class AppLocalizationsNe extends AppLocalizations {
   }
 
   @override
+  String get festivalHide => 'हटाउनुहोस्';
+
+  @override
   String festivalObservance(String festivalName) {
     return 'आज $festivalName';
   }
@@ -949,6 +952,27 @@ class AppLocalizationsNe extends AppLocalizations {
   @override
   String get pujaTraditionNote =>
       'पूजा विधि परिवारको परम्परा, क्षेत्र र सम्प्रदायअनुसार फरक हुन सक्छ। यहाँ दिइएको सामान्य गृहस्थ पूजा पद्धति हो — सबै वैदिक वा पुराणोक्त विधिको विकल्प होइन।';
+
+  @override
+  String get pujaCategoryDaily => 'दैनिक पूजा';
+
+  @override
+  String get pujaCategoryDeity => 'देवी-देवताको पूजा';
+
+  @override
+  String get pujaCategoryVrat => 'व्रत तथा कथा';
+
+  @override
+  String get pujaCategoryAartiKirtan => 'आरती तथा कीर्तन';
+
+  @override
+  String get pujaCategoryOther => 'अन्य पूजा';
+
+  @override
+  String get pujaSearchHint => 'खोज्नुहोस्: शिव, tulsi, evening…';
+
+  @override
+  String get pujaSearchClear => 'खोज हटाउनुहोस्';
 
   @override
   String pujaStepCount(String count) {

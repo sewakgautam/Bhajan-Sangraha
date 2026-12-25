@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../models/festival.dart';
+import 'hive_service.dart';
 
 class FestivalService {
   FestivalService._();
@@ -69,6 +70,26 @@ class FestivalService {
     ];
     return celebrations.isEmpty ? closest : celebrations;
   }
+
+  static const _hiddenKey = 'festival.hidden';
+
+  /// One festival in one year, so hiding दशैं now does not hide next year's.
+  static String _occurrence(Festival f) =>
+      '${f.id}@${f.date.toIso8601String().split('T').first}';
+
+  /// [festivals] without the ones the reader has closed the card for.
+  List<Festival> notHidden(List<Festival> festivals) {
+    final hidden = (HiveService.instance.metaBox.get(_hiddenKey) as List?) ?? [];
+    return [
+      for (final f in festivals)
+        if (!hidden.contains(_occurrence(f))) f,
+    ];
+  }
+
+  /// Remembers that the card for [festivals] was closed. Only the latest is
+  /// kept: the card shows one day's festivals, and an older day never returns.
+  Future<void> hide(List<Festival> festivals) => HiveService.instance.metaBox
+      .put(_hiddenKey, [for (final f in festivals) _occurrence(f)]);
 
   // UTC, so that two calendar days are always 24 hours apart. Local time is
   // an hour short of that over a clock change, which rounded to a day less.

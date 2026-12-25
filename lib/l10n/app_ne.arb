@@ -150,6 +150,7 @@
       }
     }
   },
+  "festivalHide": "हटाउनुहोस्",
   "festivalObservance": "आज {festivalName}",
   "@festivalObservance": {
     "description": "A fast or rite for the dead, where a greeting would be wrong",
@@ -901,6 +902,13 @@
   "pujaScreenTitle": "गृह पूजा",
   "pujaListSubtitle": "घरमै गर्न सकिने पूजा तथा धार्मिक विधिहरू",
   "pujaTraditionNote": "पूजा विधि परिवारको परम्परा, क्षेत्र र सम्प्रदायअनुसार फरक हुन सक्छ। यहाँ दिइएको सामान्य गृहस्थ पूजा पद्धति हो — सबै वैदिक वा पुराणोक्त विधिको विकल्प होइन।",
+  "pujaCategoryDaily": "दैनिक पूजा",
+  "pujaCategoryDeity": "देवी-देवताको पूजा",
+  "pujaCategoryVrat": "व्रत तथा कथा",
+  "pujaCategoryAartiKirtan": "आरती तथा कीर्तन",
+  "pujaCategoryOther": "अन्य पूजा",
+  "pujaSearchHint": "खोज्नुहोस्: शिव, tulsi, evening…",
+  "pujaSearchClear": "खोज हटाउनुहोस्",
   "pujaStepCount": "{count} चरण",
   "pujaSectionPurpose": "पूजाको उद्देश्य",
   "pujaSectionBestTime": "उपयुक्त समय",

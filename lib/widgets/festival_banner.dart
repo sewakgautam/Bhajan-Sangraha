@@ -10,12 +10,16 @@ class FestivalBanner extends StatelessWidget {
     required this.festivalName,
     required this.categoryLabel,
     required this.onTap,
+    required this.onDismiss,
   });
 
   final Festival festival;
   final String festivalName;
   final String categoryLabel;
   final VoidCallback onTap;
+
+  /// Takes the card off the home screen for this festival.
+  final VoidCallback onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +41,7 @@ class FestivalBanner extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
           child: Row(
             children: [
               Container(
@@ -69,7 +73,7 @@ class FestivalBanner extends StatelessWidget {
                           ),
                     ),
                     Text(
-                      l10n.festivalCta(categoryLabel),
+                      l10n.festivalCta(categoryLabel).trim(),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: colorScheme.onTertiaryContainer,
                           ),
@@ -77,7 +81,12 @@ class FestivalBanner extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, color: colorScheme.onTertiaryContainer),
+              IconButton(
+                onPressed: onDismiss,
+                tooltip: l10n.festivalHide,
+                icon: const Icon(Icons.close_rounded, size: 20),
+                color: colorScheme.onTertiaryContainer,
+              ),
             ],
           ),
         ),

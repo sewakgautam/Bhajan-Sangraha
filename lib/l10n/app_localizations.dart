@@ -662,6 +662,12 @@ abstract class AppLocalizations {
   /// **'{done} / {total} भजन'**
   String syncProgress(String done, String total);
 
+  /// No description provided for @festivalHide.
+  ///
+  /// In ne, this message translates to:
+  /// **'हटाउनुहोस्'**
+  String get festivalHide;
+
   /// A fast or rite for the dead, where a greeting would be wrong
   ///
   /// In ne, this message translates to:
@@ -1783,6 +1789,48 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'पूजा विधि परिवारको परम्परा, क्षेत्र र सम्प्रदायअनुसार फरक हुन सक्छ। यहाँ दिइएको सामान्य गृहस्थ पूजा पद्धति हो — सबै वैदिक वा पुराणोक्त विधिको विकल्प होइन।'**
   String get pujaTraditionNote;
+
+  /// No description provided for @pujaCategoryDaily.
+  ///
+  /// In ne, this message translates to:
+  /// **'दैनिक पूजा'**
+  String get pujaCategoryDaily;
+
+  /// No description provided for @pujaCategoryDeity.
+  ///
+  /// In ne, this message translates to:
+  /// **'देवी-देवताको पूजा'**
+  String get pujaCategoryDeity;
+
+  /// No description provided for @pujaCategoryVrat.
+  ///
+  /// In ne, this message translates to:
+  /// **'व्रत तथा कथा'**
+  String get pujaCategoryVrat;
+
+  /// No description provided for @pujaCategoryAartiKirtan.
+  ///
+  /// In ne, this message translates to:
+  /// **'आरती तथा कीर्तन'**
+  String get pujaCategoryAartiKirtan;
+
+  /// No description provided for @pujaCategoryOther.
+  ///
+  /// In ne, this message translates to:
+  /// **'अन्य पूजा'**
+  String get pujaCategoryOther;
+
+  /// No description provided for @pujaSearchHint.
+  ///
+  /// In ne, this message translates to:
+  /// **'खोज्नुहोस्: शिव, tulsi, evening…'**
+  String get pujaSearchHint;
+
+  /// No description provided for @pujaSearchClear.
+  ///
+  /// In ne, this message translates to:
+  /// **'खोज हटाउनुहोस्'**
+  String get pujaSearchClear;
 
   /// No description provided for @pujaStepCount.
   ///

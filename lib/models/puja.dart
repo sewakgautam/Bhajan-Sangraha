@@ -7,6 +7,12 @@ import 'puja_audio.dart';
 
 part 'puja.g.dart';
 
+/// The headings of the puja list, in the order they are shown.
+///
+/// `other` is last and is where anything uncategorised goes, so a puja added
+/// without a category is still on the list.
+const pujaCategories = ['daily', 'deity', 'vrat', 'aarti_kirtan', 'other'];
+
 /// One household puja, with its full vidhi.
 ///
 /// ## Why the body is a JSON string
@@ -68,6 +74,20 @@ class Puja extends HiveObject {
   @HiveField(7)
   final String? audioJson;
 
+  /// Which heading of the list this puja sits under: one of
+  /// [pujaCategories]. Set in OneLabs, so moving a puja is a data change.
+  ///
+  /// Nullable for the same reason as [audioJson]: a puja cached by an older
+  /// build has no such field. Read it through [categoryKey].
+  @HiveField(8)
+  final String? category;
+
+  /// Other words this puja is searched by: Roman and English names, and
+  /// common spellings. Set in OneLabs; empty for a puja cached by an older
+  /// build.
+  @HiveField(9)
+  final List<String> keywords;
+
   Puja({
     required this.id,
     required this.order,
@@ -77,7 +97,13 @@ class Puja extends HiveObject {
     required this.contentJson,
     required this.updatedAt,
     this.audioJson,
-  });
+    this.category,
+    List<String>? keywords,
+  }) : keywords = keywords ?? const [];
+
+  /// [category], or `other` when it is missing or not one this build knows.
+  String get categoryKey =>
+      pujaCategories.contains(category) ? category! : 'other';
 
   /// The vidhi as stored, whichever shape it was stored in.
   ///
@@ -114,6 +140,8 @@ class Puja extends HiveObject {
       contentJson: _contentJsonOf(data['content_json']),
       updatedAt: updated is Timestamp ? updated.millisecondsSinceEpoch : 0,
       audioJson: audioJsonOf(data['audio_json']),
+      category: data['category'] as String?,
+      keywords: PujaContent._strings(data['keywords']),
     );
   }
 
