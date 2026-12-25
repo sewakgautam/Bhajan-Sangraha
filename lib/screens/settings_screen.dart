@@ -17,21 +17,18 @@ import '../services/sign_in_flow.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_dates.dart';
 import '../widgets/auth_builder.dart';
+import '../widgets/big_choice.dart';
 import '../widgets/branded_app_bar_title.dart';
 import '../widgets/feedback_dialog.dart';
-import '../widgets/font_controls.dart';
 
 import 'gita_quotes_screen.dart';
 
-/// Settings, as grouped cards under an account panel.
+/// The More page: who you are, the Gita, then the settings.
 ///
-/// It used to be one flat ListView of Dividers, with three near-identical
-/// `Padding(16,16,16,8)` + titleMedium + SegmentedButton blocks written out
-/// by hand. Everything sat at the same visual level, so nothing was easy to
-/// find, and every new setting added another twenty lines of boilerplate.
-///
-/// Now there are three pieces — [_SectionLabel], [_SettingsCard] and
-/// [_ChoiceRow] — and each setting is a few lines that say what it is.
+/// Every setting shows its choices as large pictures with a word under each,
+/// so it can be used by somebody who reads slowly or not at all. The ones
+/// people change come first; signing out and deleting the account come last,
+/// where they are not pressed by accident.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -220,119 +217,113 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // Wrapped so the panel follows the account rather than showing
           // whatever was true when the page was first built.
           AuthBuilder(
-            builder: (context, _) => _AccountPanel(
-              busy: _busy,
-              onSignIn: _signIn,
-              onSignOut: _signOut,
-              onDelete: _deleteAccount,
-            ),
+            builder: (context, _) =>
+                _AccountPanel(busy: _busy, onSignIn: _signIn),
           ),
+          const SizedBox(height: 8),
 
           // Gita Gyan used to have its own bottom-nav slot. It was the
           // least-opened of the five and it cost a place that भजन needed,
           // so it lives here — one tap further away, and still findable.
-          _SectionLabel(l10n.navQuotes),
-          _SettingsCard(
-            children: [
-              _SettingsRow(
-                icon: Icons.auto_stories_outlined,
-                title: l10n.homeTileGita,
-                subtitle: l10n.moreGitaSubtitle,
-                onTap: () {
-                  UsageTracker.track(BhajanFeatures.gitaOpen);
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const GitaQuotesScreen()),
-                  );
-                },
-              ),
-            ],
+          BigActionCard(
+            icon: Icons.auto_stories_rounded,
+            title: l10n.homeTileGita,
+            help: l10n.moreGitaSubtitle,
+            onTap: () {
+              UsageTracker.track(BhajanFeatures.gitaOpen);
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const GitaQuotesScreen()),
+              );
+            },
           ),
 
-          _SectionLabel(l10n.settingsReading),
-          _SettingsCard(
-            children: [
-              // A real line of Devanagari at the chosen size, because the
-              // number alone says nothing about whether it is readable.
-              _FontRow(
-                fontSize: _fontSize,
-                onChanged: _setFontSize,
-                devanagari: devanagari,
-              ),
-            ],
+          _SectionLabel(l10n.language),
+          AnimatedBuilder(
+            animation: LocaleController.instance,
+            builder: (context, _) => ChoiceButtons<String>(
+              // Each in its own script, whichever the app is in.
+              choices: const [
+                Choice('ne', 'नेपाली', mark: 'अ'),
+                Choice('en', 'English', mark: 'A'),
+              ],
+              selected: LocaleController.instance.locale.languageCode,
+              onChanged: (v) => LocaleController.instance.setLocale(Locale(v)),
+            ),
           ),
 
-          _SectionLabel(l10n.settingsAppearance),
-          _SettingsCard(
-            children: [
-              AnimatedBuilder(
-                animation: ThemeController.instance,
-                builder: (context, _) => _ChoiceRow<ThemeMode>(
-                  icon: Icons.brightness_6_outlined,
-                  title: l10n.theme,
-                  subtitle: l10n.settingsThemeHelp,
-                  segments: [
-                    ButtonSegment(
-                      value: ThemeMode.light,
-                      label: Text(l10n.themeLight),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.dark,
-                      label: Text(l10n.themeDark),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.system,
-                      label: Text(l10n.themeSystem),
-                    ),
-                  ],
-                  selected: ThemeController.instance.mode,
-                  onChanged: ThemeController.instance.setThemeMode,
+          _SectionLabel(l10n.fontSize),
+          _FontCard(
+            fontSize: _fontSize,
+            onChanged: _setFontSize,
+            devanagari: devanagari,
+          ),
+
+          _SectionLabel(l10n.theme),
+          AnimatedBuilder(
+            animation: ThemeController.instance,
+            builder: (context, _) => ChoiceButtons<ThemeMode>(
+              choices: [
+                Choice(
+                  ThemeMode.light,
+                  l10n.themeLight,
+                  icon: Icons.wb_sunny_rounded,
                 ),
-              ),
-              AnimatedBuilder(
-                animation: LocaleController.instance,
-                builder: (context, _) => _ChoiceRow<String>(
-                  icon: Icons.translate,
-                  title: l10n.language,
-                  subtitle: l10n.settingsLanguageHelp,
-                  segments: const [
-                    ButtonSegment(value: 'ne', label: Text('नेपाली')),
-                    ButtonSegment(value: 'en', label: Text('English')),
-                  ],
-                  selected: LocaleController.instance.locale.languageCode,
-                  onChanged: (v) =>
-                      LocaleController.instance.setLocale(Locale(v)),
+                Choice(
+                  ThemeMode.dark,
+                  l10n.themeDark,
+                  icon: Icons.nightlight_round,
                 ),
-              ),
-              AnimatedBuilder(
-                // The locale matters here too: the example line below is
-                // written in whichever script the app is currently in.
-                animation: Listenable.merge([
-                  CalendarController.instance,
-                  LocaleController.instance,
-                ]),
-                builder: (context, _) => _ChoiceRow<CalendarSystem>(
-                  icon: Icons.event_outlined,
-                  title: l10n.calendar,
-                  // Today's date in the chosen calendar, so the effect of
-                  // the switch is visible without leaving Settings.
-                  subtitle: l10n.calendarExample(
-                    AppDates.dateWithWeekday(DateTime.now(), locale),
-                  ),
-                  segments: [
-                    ButtonSegment(
-                      value: CalendarSystem.bikramSambat,
-                      label: Text(l10n.calendarBs),
+                Choice(
+                  ThemeMode.system,
+                  l10n.themeSystem,
+                  icon: Icons.smartphone_rounded,
+                ),
+              ],
+              selected: ThemeController.instance.mode,
+              onChanged: ThemeController.instance.setThemeMode,
+            ),
+          ),
+
+          _SectionLabel(l10n.calendar),
+          AnimatedBuilder(
+            // The locale matters here too: the example line below is
+            // written in whichever script the app is currently in.
+            animation: Listenable.merge([
+              CalendarController.instance,
+              LocaleController.instance,
+            ]),
+            builder: (context, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ChoiceButtons<CalendarSystem>(
+                  choices: [
+                    Choice(
+                      CalendarSystem.bikramSambat,
+                      l10n.calendarBs,
+                      icon: Icons.temple_hindu_rounded,
                     ),
-                    ButtonSegment(
-                      value: CalendarSystem.gregorian,
-                      label: Text(l10n.calendarAd),
+                    Choice(
+                      CalendarSystem.gregorian,
+                      l10n.calendarAd,
+                      icon: Icons.public_rounded,
                     ),
                   ],
                   selected: CalendarController.instance.system,
                   onChanged: CalendarController.instance.setSystem,
                 ),
-              ),
-            ],
+                // Today in the chosen calendar, so the effect of the switch
+                // is visible without leaving the page.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                  child: Text(
+                    AppDates.dateWithWeekday(DateTime.now(), locale),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
 
           _SectionLabel(l10n.settingsNotifications),
@@ -383,6 +374,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _SettingsRow(
                   icon: Icons.rate_review_outlined,
                   title: l10n.giveFeedback,
+                  subtitle: l10n.moreFeedbackHelp,
                   onTap: () => showDialog<void>(
                     context: context,
                     barrierDismissible: false,
@@ -413,6 +405,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
+
+          // Only for somebody with an account. Joining a mandali signs the
+          // device in anonymously, and offering "Sign out" then would discard
+          // the only identity the membership is attached to.
+          AuthBuilder(
+            builder: (context, _) => !AuthService.instance.hasAccount
+                ? const SizedBox.shrink()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _SectionLabel(l10n.settingsAccount),
+                      _SettingsCard(
+                        children: [
+                          _SettingsRow(
+                            icon: Icons.logout_rounded,
+                            title: l10n.signOut,
+                            onTap: _busy ? null : _signOut,
+                          ),
+                          _SettingsRow(
+                            icon: Icons.delete_outline_rounded,
+                            title: l10n.deleteAccount,
+                            danger: true,
+                            onTap: _busy ? null : _deleteAccount,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+          ),
         ],
       ),
     );
@@ -421,24 +442,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
 /// The panel at the top of the page.
 ///
-/// Signed out, it is an invitation with a reason attached; signed in, it is
-/// the account with a way out. Either way it anchors the page, which a bare
-/// ListTile did not.
+/// Signed out, it is an invitation with a reason attached; signed in, it says
+/// whose account this is.
 class _AccountPanel extends StatelessWidget {
-  const _AccountPanel({
-    required this.busy,
-    required this.onSignIn,
-    required this.onSignOut,
-    required this.onDelete,
-  });
+  const _AccountPanel({required this.busy, required this.onSignIn});
 
   /// Signing in. The account sync that follows can take several seconds, and
   /// a button that still looks pressable gets pressed again.
   final bool busy;
 
   final Future<void> Function() onSignIn;
-  final Future<void> Function() onSignOut;
-  final Future<void> Function() onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -488,99 +501,76 @@ class _AccountPanel extends StatelessWidget {
         ),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.5)),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
         children: [
-          CircleAvatar(
-            radius: 28,
-            backgroundColor: scheme.primary.withValues(alpha: 0.15),
-            foregroundImage: (photo != null && photo.isNotEmpty)
-                ? NetworkImage(photo)
-                : null,
-            // Offline this fails every time, and unhandled it is reported
-            // as a crash. The initial underneath is the fallback already.
-            onForegroundImageError: (photo != null && photo.isNotEmpty)
-                ? (_, _) {}
-                : null,
-            child: Text(
-              // First letter of the name, or a neutral glyph with no
-              // account. Not an icon: an initial reads as "you".
-              (name != null && name.isNotEmpty)
-                  ? name.characters.first.toUpperCase()
-                  : '॥',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: scheme.onPrimaryContainer,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: scheme.primary.withValues(alpha: 0.15),
+                foregroundImage: (photo != null && photo.isNotEmpty)
+                    ? NetworkImage(photo)
+                    : null,
+                // Offline this fails every time, and unhandled it is reported
+                // as a crash. The initial underneath is the fallback already.
+                onForegroundImageError: (photo != null && photo.isNotEmpty)
+                    ? (_, _) {}
+                    : null,
+                child: Text(
+                  // First letter of the name, or a neutral glyph with no
+                  // account. Not an icon: an initial reads as "you".
+                  (name != null && name.isNotEmpty)
+                      ? name.characters.first.toUpperCase()
+                      : '॥',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    color: scheme.onPrimaryContainer,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                if (body.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    body,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                // Signing out is offered only to someone who actually has
-                // an account to sign out of.
-                if (user == null)
-                  FilledButton.icon(
-                    onPressed: busy ? null : onSignIn,
-                    icon: busy
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Icon(anonymous ? Icons.link : Icons.login, size: 18),
-                    label: Text(
-                      anonymous ? l10n.settingsLinkAccount : l10n.signIn,
-                    ),
-                  )
-                else
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: busy ? null : onSignOut,
-                        icon: const Icon(Icons.logout, size: 18),
-                        label: Text(l10n.signOut),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
-                      TextButton(
-                        onPressed: busy ? null : onDelete,
-                        style: TextButton.styleFrom(
-                          foregroundColor: scheme.error,
+                    ),
+                    if (body.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        body,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          height: 1.4,
                         ),
-                        child: Text(l10n.deleteAccount),
                       ),
                     ],
-                  ),
-              ],
-            ),
+                  ],
+                ),
+              ),
+            ],
           ),
+          if (user == null) ...[
+            const SizedBox(height: 16),
+            BigButton(
+              onPressed: onSignIn,
+              busy: busy,
+              icon: anonymous ? Icons.link_rounded : Icons.login_rounded,
+              label: anonymous ? l10n.settingsLinkAccount : l10n.signIn,
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-/// A small uppercase label over a group, matching the eyebrows on the site.
+/// The heading over a group.
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text);
 
@@ -590,13 +580,14 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
-      child: Text(
-        text.toUpperCase(),
-        style: theme.textTheme.labelSmall?.copyWith(
-          color: theme.colorScheme.tertiary,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.4,
+      padding: const EdgeInsets.fromLTRB(4, 28, 4, 10),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );
@@ -648,7 +639,11 @@ class _SettingsRow extends StatelessWidget {
     this.subtitle,
     this.onTap,
     this.onLongPress,
+    this.danger = false,
   });
+
+  /// Something that cannot be taken back.
+  final bool danger;
 
   final IconData icon;
   final String title;
@@ -661,11 +656,16 @@ class _SettingsRow extends StatelessWidget {
     final theme = Theme.of(context);
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      leading: Icon(icon, color: theme.colorScheme.primary),
+      leading: Icon(
+        icon,
+        size: 28,
+        color: danger ? theme.colorScheme.error : theme.colorScheme.primary,
+      ),
       title: Text(
         title,
-        style: theme.textTheme.titleSmall?.copyWith(
+        style: theme.textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.w600,
+          color: danger ? theme.colorScheme.error : null,
         ),
       ),
       subtitle: subtitle == null
@@ -692,88 +692,10 @@ class _SettingsRow extends StatelessWidget {
   }
 }
 
-/// A row whose control is a segmented button underneath the label.
-///
-/// Underneath rather than beside it: three Nepali or Devanagari segments do
-/// not fit next to a title at phone width, and squeezing them there is what
-/// made the old page feel cramped.
-class _ChoiceRow<T> extends StatelessWidget {
-  const _ChoiceRow({
-    required this.icon,
-    required this.title,
-    required this.segments,
-    required this.selected,
-    required this.onChanged,
-    this.subtitle,
-  });
-
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final List<ButtonSegment<T>> segments;
-  final T selected;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 22, color: theme.colorScheme.primary),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<T>(
-              style: SegmentedButton.styleFrom(
-                minimumSize: const Size(0, 44),
-                visualDensity: VisualDensity.compact,
-              ),
-              showSelectedIcon: false,
-              segments: segments,
-              selected: {selected},
-              onSelectionChanged: (s) => onChanged(s.first),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Font size, with a line of real Devanagari at the chosen size.
-class _FontRow extends StatelessWidget {
-  const _FontRow({
+/// Font size, with a line of real Devanagari at the chosen size: the number
+/// alone says nothing about whether it is readable.
+class _FontCard extends StatelessWidget {
+  const _FontCard({
     required this.fontSize,
     required this.onChanged,
     required this.devanagari,
@@ -788,79 +710,52 @@ class _FontRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    const min = PrefsService.minFontSize;
+    const max = PrefsService.maxFontSize;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    Widget step(IconData icon, String label, double to) => IconButton.filled(
+      tooltip: label,
+      onPressed: to == fontSize ? null : () => onChanged(to),
+      iconSize: 30,
+      style: IconButton.styleFrom(minimumSize: const Size(60, 60)),
+      icon: Icon(icon),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Icon(Icons.format_size, size: 22, color: scheme.primary),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.fontSize,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.settingsFontHelp,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              FontControls(fontSize: fontSize, onChanged: onChanged),
-            ],
+          step(
+            Icons.text_decrease_rounded,
+            l10n.fontSmaller,
+            (fontSize - 2).clamp(min, max),
           ),
-          const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n.settingsPreview.toUpperCase(),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                // A line everyone knows by heart, so the size is judged
-                // against text they will actually be reading.
-                Text(
+          Expanded(
+            // The height of the largest size, so the buttons stay put while
+            // the line between them grows.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: max * 3.4),
+              child: Center(
+                child: Text(
+                  // Known by heart, so the size is judged on its own.
                   'ॐ जय जगदीश हरे',
+                  textAlign: TextAlign.center,
                   style: devanagari.bodyLarge?.copyWith(
                     fontSize: fontSize,
-                    height: 1.8,
-                    color: scheme.onSurface,
-                  ),
-                ),
-                Text(
-                  'Om jaya jagadisha hare',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontSize: fontSize * 0.8,
                     height: 1.6,
-                    color: scheme.onSurfaceVariant,
                   ),
                 ),
-              ],
+              ),
             ),
+          ),
+          step(
+            Icons.text_increase_rounded,
+            l10n.fontLarger,
+            (fontSize + 2).clamp(min, max),
           ),
         ],
       ),

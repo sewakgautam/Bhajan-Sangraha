@@ -13,9 +13,11 @@ import '../services/my_mandalis.dart';
 import '../services/sign_in_flow.dart';
 import '../widgets/action_feedback.dart';
 import '../widgets/auth_builder.dart';
+import '../widgets/big_choice.dart';
 
-/// Make a new mandali. Two text fields and one choice — nothing else, because
-/// the representative is often setting this up standing in someone's front room.
+/// Make a new mandali: its name, your name, and how the turns go. One question
+/// to a screen with one button under it, because the representative is often
+/// setting this up standing in someone's front room.
 ///
 /// The one thing asked for first is a Google account, and only here. A
 /// mandali belongs to the uid that created it: that uid is what `admins`
@@ -48,6 +50,9 @@ class _MandaliCreateScreenState extends State<MandaliCreateScreen> {
   bool _busy = false;
   bool _signingIn = false;
 
+  static const _steps = 3;
+  int _step = 0;
+
   @override
   void dispose() {
     _name.dispose();
@@ -69,6 +74,31 @@ class _MandaliCreateScreenState extends State<MandaliCreateScreen> {
     if (_myName.text.trim().isEmpty && suggested != null) {
       _myName.text = suggested;
     }
+  }
+
+  void _back() => setState(() => _step--);
+
+  /// On to the next question, or say what is missing from this one.
+  void _next() {
+    final l10n = AppLocalizations.of(context)!;
+    final missing = switch (_step) {
+      0 when _name.text.trim().isEmpty => l10n.mandaliNeedMandaliName,
+      1 when _myName.text.trim().isEmpty => l10n.mandaliNeedName,
+      _ => null,
+    };
+    if (missing != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(missing)));
+      return;
+    }
+    if (_step == _steps - 1) {
+      _submit();
+      return;
+    }
+    // The last question has nothing to type.
+    if (_step == _steps - 2) FocusScope.of(context).unfocus();
+    setState(() => _step++);
   }
 
   Future<void> _submit() async {
@@ -124,15 +154,24 @@ class _MandaliCreateScreenState extends State<MandaliCreateScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.mandaliCreate)),
-      // AuthBuilder, not a plain read: signing in happens on this screen, and
-      // a session Firebase restores a moment after the first frame would
-      // otherwise leave a signed-in representative staring at the gate.
-      body: AuthBuilder(
-        builder: (context, _) => AuthService.instance.hasAccount
-            ? _form(context)
-            : _signInGate(context),
+    // Back goes to the question before, and leaves only from the first.
+    return PopScope(
+      canPop: _step == 0 && !_busy,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_busy) _back();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text(l10n.mandaliCreateTitle)),
+        // AuthBuilder, not a plain read: signing in happens on this screen,
+        // and a session Firebase restores a moment after the first frame would
+        // otherwise leave a signed-in representative staring at the gate.
+        body: SafeArea(
+          child: AuthBuilder(
+            builder: (context, _) => AuthService.instance.hasAccount
+                ? _form(context)
+                : _signInGate(context),
+          ),
+        ),
       ),
     );
   }
@@ -164,22 +203,11 @@ class _MandaliCreateScreenState extends State<MandaliCreateScreen> {
           ),
         ),
         const SizedBox(height: 32),
-        FilledButton.icon(
-          onPressed: _signingIn ? null : _signIn,
-          icon: _signingIn
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.login),
-          label: Text(
-            l10n.mandaliSignInAction,
-            style: theme.textTheme.titleMedium,
-          ),
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 18),
-          ),
+        BigButton(
+          onPressed: _signIn,
+          busy: _signingIn,
+          icon: Icons.login_rounded,
+          label: l10n.mandaliSignInAction,
         ),
         const SizedBox(height: 24),
         Text(
@@ -197,71 +225,151 @@ class _MandaliCreateScreenState extends State<MandaliCreateScreen> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+    final last = _step == _steps - 1;
+
+    return Column(
       children: [
-        TextField(
-          controller: _name,
-          maxLength: MandaliService.maxNameLength,
-          textCapitalization: TextCapitalization.words,
-          style: theme.textTheme.titleMedium,
-          decoration: InputDecoration(
-            counterText: '',
-            labelText: l10n.mandaliName,
-            border: const OutlineInputBorder(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          child: Semantics(
+            label: l10n.mandaliStep('${_step + 1}', '$_steps'),
+            child: Row(
+              children: [
+                for (var i = 0; i < _steps; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: Container(
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: i <= _step
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _myName,
-          maxLength: MandaliService.maxNameLength,
-          textCapitalization: TextCapitalization.words,
-          style: theme.textTheme.titleMedium,
-          decoration: InputDecoration(
-            counterText: '',
-            labelText: l10n.mandaliYourName,
-            helperText: l10n.mandaliNameHint,
-            helperMaxLines: 2,
-            border: const OutlineInputBorder(),
+        Expanded(
+          child: ListView(
+            key: ValueKey(_step),
+            padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+            children: switch (_step) {
+              0 => _question(
+                context,
+                icon: Icons.groups_rounded,
+                question: l10n.mandaliNameQuestion,
+                controller: _name,
+                hint: l10n.mandaliNameExample,
+              ),
+              1 => _question(
+                context,
+                icon: Icons.person_rounded,
+                question: l10n.mandaliYourNameQuestion,
+                controller: _myName,
+                hint: l10n.mandaliNameHint,
+              ),
+              _ => [
+                ..._heading(
+                  context,
+                  Icons.calendar_month_rounded,
+                  l10n.mandaliModeQuestion,
+                ),
+                _ModeTile(
+                  icon: Icons.format_list_numbered_rounded,
+                  title: l10n.mandaliModeLine,
+                  help: l10n.mandaliModeLineHelp,
+                  selected: _mode == MandaliMode.line,
+                  onTap: () => setState(() => _mode = MandaliMode.line),
+                ),
+                const SizedBox(height: 14),
+                _ModeTile(
+                  icon: Icons.shuffle_rounded,
+                  title: l10n.mandaliModeRandom,
+                  help: l10n.mandaliModeRandomHelp,
+                  selected: _mode == MandaliMode.random,
+                  onTap: () => setState(() => _mode = MandaliMode.random),
+                ),
+              ],
+            },
           ),
         ),
-        const SizedBox(height: 28),
-
-        Text(l10n.mandaliModeQuestion, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 12),
-        _ModeTile(
-          icon: Icons.format_list_numbered,
-          title: l10n.mandaliModeLine,
-          help: l10n.mandaliModeLineHelp,
-          selected: _mode == MandaliMode.line,
-          onTap: () => setState(() => _mode = MandaliMode.line),
-        ),
-        const SizedBox(height: 10),
-        _ModeTile(
-          icon: Icons.shuffle,
-          title: l10n.mandaliModeRandom,
-          help: l10n.mandaliModeRandomHelp,
-          selected: _mode == MandaliMode.random,
-          onTap: () => setState(() => _mode = MandaliMode.random),
-        ),
-
-        const SizedBox(height: 32),
-        FilledButton(
-          onPressed: _busy ? null : _submit,
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 18),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          child: Column(
+            children: [
+              BigButton(
+                onPressed: _next,
+                busy: _busy,
+                icon: last ? Icons.check_rounded : Icons.arrow_forward_rounded,
+                label: last ? l10n.mandaliCreate : l10n.mandaliNext,
+              ),
+              if (_step > 0)
+                TextButton(
+                  onPressed: _busy ? null : _back,
+                  style: TextButton.styleFrom(minimumSize: const Size(120, 48)),
+                  child: Text(
+                    l10n.mandaliBack,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+            ],
           ),
-          child: _busy
-              ? const SizedBox(
-                  height: 22,
-                  width: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(l10n.mandaliCreate, style: theme.textTheme.titleMedium),
         ),
       ],
     );
   }
+
+  List<Widget> _heading(BuildContext context, IconData icon, String text) {
+    final theme = Theme.of(context);
+    return [
+      Icon(icon, size: 56, color: theme.colorScheme.primary),
+      const SizedBox(height: 14),
+      Text(
+        text,
+        textAlign: TextAlign.center,
+        style: theme.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+          height: 1.35,
+        ),
+      ),
+      const SizedBox(height: 24),
+    ];
+  }
+
+  List<Widget> _question(
+    BuildContext context, {
+    required IconData icon,
+    required String question,
+    required TextEditingController controller,
+    required String hint,
+  }) => [
+    ..._heading(context, icon, question),
+    TextField(
+      controller: controller,
+      autofocus: true,
+      maxLength: MandaliService.maxNameLength,
+      textCapitalization: TextCapitalization.words,
+      textInputAction: TextInputAction.next,
+      onEditingComplete: _next,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.titleLarge,
+      decoration: InputDecoration(
+        counterText: '',
+        helperText: hint,
+        helperMaxLines: 3,
+        helperStyle: Theme.of(context).textTheme.bodyMedium,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 20,
+        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    ),
+  ];
 }
 
 /// A choice shown as a card with an icon and a plain-language explanation,
@@ -286,20 +394,24 @@ class _ModeTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Material(
-      color: selected
-          ? scheme.primaryContainer
-          : scheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(14),
+      color: selected ? scheme.primaryContainer : scheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: selected ? scheme.primary : Colors.transparent,
+          width: 2,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
           child: Row(
             children: [
               Icon(
                 icon,
-                size: 30,
+                size: 38,
                 color: selected
                     ? scheme.onPrimaryContainer
                     : scheme.onSurfaceVariant,
@@ -320,7 +432,11 @@ class _ModeTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (selected) Icon(Icons.check_circle, color: scheme.primary),
+              Icon(
+                selected ? Icons.check_circle : Icons.circle_outlined,
+                size: 28,
+                color: selected ? scheme.primary : scheme.outline,
+              ),
             ],
           ),
         ),
