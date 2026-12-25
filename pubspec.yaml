@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.2+22
+version: 1.0.2+26
 
 environment:
   sdk: ^3.12.0
@@ -68,7 +68,7 @@ dependencies:
   # Mandali: show the join QR, and scan someone else's.
   qr_flutter: ^4.1.0
   mobile_scanner: ^7.5.0
-  # Opens the app when a bhajansangraha.pahadilabs.dev/m/<code> link is tapped
+  # Opens the app when a bhajansangraha.org/m/<code> link is tapped
   # or scanned by a plain camera app.
   app_links: ^6.3.2
   # Mandali reminders: schedule local notifications in the device's own
@@ -87,6 +87,9 @@ dependencies:
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  # Drives the real screens for the Play Store captures. See store_assets/.
+  integration_test:
     sdk: flutter
   flutter_lints: ^4.0.0
   hive_generator: ^2.0.1
@@ -175,6 +178,10 @@ flutter:
     - assets/festivals.json
     - assets/branding/logo.webp
     - assets/splash.webp
+    # Poppins, so google_fonts does not download it on first launch (offline,
+    # that meant the wrong font and an error reported as a crash). The theme
+    # only ever asks for these two weights. The file names matter.
+    - assets/google_fonts/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

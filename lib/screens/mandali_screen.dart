@@ -13,6 +13,7 @@ import 'package:nepali_utils/nepali_utils.dart' show Language, NepaliDateTime;
 import '../l10n/app_localizations.dart';
 import '../models/mandali.dart';
 import '../services/bhajan_features.dart';
+import '../services/join_requests.dart';
 import '../services/review_prompt.dart';
 import '../services/usage_tracker.dart';
 import '../services/mandali_links.dart';
@@ -22,6 +23,9 @@ import '../services/mandali_reminder_service.dart';
 import '../services/mandali_service.dart';
 import '../services/my_mandalis.dart';
 import '../utils/app_dates.dart';
+import '../widgets/action_feedback.dart';
+import '../widgets/mandali_edit_dialogs.dart';
+import '../widgets/mandali_requests.dart';
 
 /// The mandali itself.
 ///
@@ -54,15 +58,65 @@ class _MandaliScreenState extends State<MandaliScreen> {
   void initState() {
     super.initState();
     final svc = MandaliService.instance;
-    _mandali = svc.watch(mandaliId).asBroadcastStream();
-    _sessions = svc.watchSessions(mandaliId).asBroadcastStream();
-    _members = svc.watchMembers(mandaliId).asBroadcastStream();
+    _mandali = _shared(svc.watch(mandaliId));
+    _sessions = _shared(svc.watchSessions(mandaliId));
+    _members = _shared(svc.watchMembers(mandaliId));
+    // The top card is worked out from the clock, so it has to be looked at
+    // again as time passes: left open, it went on saying "next" about a
+    // kirtan that had started.
+    _clock = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
     // The cached copy is what the first frame draws, and it can be out of
     // date — someone else may have been made representative since. One
     // read corrects it without waiting for the listener's first snapshot.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) svc.fetch(mandaliId);
     });
+  }
+
+  /// A broadcast copy that ends with this screen.
+  ///
+  /// A broadcast stream keeps its source running after its last listener has
+  /// gone, so every visit to a mandali used to leave three live Firestore
+  /// listeners behind for as long as the app ran.
+  Stream<T> _shared<T>(Stream<T> source) =>
+      source.asBroadcastStream(onListen: _sources.add);
+
+  final _sources = <StreamSubscription<Object?>>{};
+
+  /// Who is asking to join. Only a representative may read this, so it is
+  /// listened to from the moment this person is seen to be one.
+  List<MandaliRequest> _requests = const [];
+  StreamSubscription<List<MandaliRequest>>? _requestsSub;
+
+  void _followRequests({required bool isAdmin}) {
+    if (isAdmin == (_requestsSub != null)) return;
+    if (!isAdmin) {
+      unawaited(_requestsSub?.cancel());
+      _requestsSub = null;
+      _requests = const [];
+      return;
+    }
+    _requestsSub = MandaliService.instance.watchRequests(mandaliId).listen((
+      list,
+    ) {
+      unawaited(
+        JoinRequests.instance.markSeen(mandaliId, [for (final r in list) r.uid]),
+      );
+      if (mounted) setState(() => _requests = list);
+    }, onError: (Object e) => debugPrint('Requests to join not read: $e'));
+  }
+  late final Timer _clock;
+
+  @override
+  void dispose() {
+    _clock.cancel();
+    unawaited(_requestsSub?.cancel());
+    for (final source in _sources) {
+      unawaited(source.cancel());
+    }
+    super.dispose();
   }
 
   @override
@@ -90,6 +144,7 @@ class _MandaliScreenState extends State<MandaliScreen> {
           );
         }
         final isAdmin = mandali.isAdmin(svc.uid);
+        _followRequests(isAdmin: isAdmin);
 
         return Scaffold(
           appBar: AppBar(
@@ -102,12 +157,16 @@ class _MandaliScreenState extends State<MandaliScreen> {
               ),
               PopupMenuButton<String>(
                 onSelected: (v) async {
+                  if (v == 'edit') {
+                    await _editMandali(context, mandali);
+                    return;
+                  }
                   if (v == 'pause') {
                     await _pause(context, mandali);
                     return;
                   }
                   if (v == 'resume') {
-                    await svc.resume(mandali.id);
+                    await runWrite(context, () => svc.resume(mandali.id));
                     return;
                   }
                   if (v == 'leave') {
@@ -115,6 +174,8 @@ class _MandaliScreenState extends State<MandaliScreen> {
                   }
                 },
                 itemBuilder: (_) => [
+                  if (isAdmin)
+                    PopupMenuItem(value: 'edit', child: Text(l10n.mandaliEdit)),
                   if (isAdmin && !mandali.isSuspended)
                     PopupMenuItem(
                       value: 'pause',
@@ -167,30 +228,48 @@ class _MandaliScreenState extends State<MandaliScreen> {
             initialData: MandaliCache.instance.sessions(mandali.id),
             stream: _sessions,
             builder: (context, ss) {
-              final sessions = ss.data ?? const <MandaliSession>[];
-              // Derived from the time the representative set, so the card is
-              // right even if nobody tapped anything.
-              final ongoing = sessions
-                  .where((s) => s.effectiveStatus() == SessionStatus.ongoing)
-                  .firstOrNull;
-              final upcoming = sessions
-                  .where((s) => s.effectiveStatus() == SessionStatus.upcoming)
-                  .toList();
-
               return StreamBuilder<List<MandaliMember>>(
                 initialData: MandaliCache.instance.members(mandali.id),
                 stream: _members,
                 builder: (context, mems) {
                   final members = mems.data ?? const <MandaliMember>[];
+                  final sessions = [
+                    for (final s in ss.data ?? const <MandaliSession>[])
+                      s.namedFrom(members),
+                  ];
+                  // Derived from the time the representative set, so the card
+                  // is right even if nobody tapped anything.
+                  final ongoing = sessions
+                      .where(
+                        (s) => s.effectiveStatus() == SessionStatus.ongoing,
+                      )
+                      .firstOrNull;
+                  final upcoming = sessions
+                      .where(
+                        (s) => s.effectiveStatus() == SessionStatus.upcoming,
+                      )
+                      .toList();
                   return ListView(
                     // Clears two stacked extended FABs, not one.
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 168),
                     children: [
+                      // Above everything: somebody is waiting for an answer,
+                      // often standing next to the person holding this phone.
+                      if (isAdmin && _requests.isNotEmpty) ...[
+                        JoinRequestsCard(
+                          mandali: mandali,
+                          requests: _requests,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
                       if (mandali.isSuspended)
                         _PausedBanner(
                           mandali: mandali,
                           isAdmin: isAdmin,
-                          onResume: () => svc.resume(mandali.id),
+                          onResume: () => runWrite(
+                            context,
+                            () => svc.resume(mandali.id),
+                          ),
                         )
                       else
                         _StatusCard(
@@ -203,9 +282,16 @@ class _MandaliScreenState extends State<MandaliScreen> {
                           ongoing: ongoing,
                           next: upcoming.firstOrNull,
                           isAdmin: isAdmin,
-                          onMark: (s, status) => status == SessionStatus.ongoing
-                              ? svc.setOngoing(mandali.id, s.id)
-                              : svc.setSessionStatus(mandali.id, s.id, status),
+                          onMark: (s, status) => runWrite(
+                            context,
+                            () => status == SessionStatus.ongoing
+                                ? svc.setOngoing(mandali.id, s.id)
+                                : svc.setSessionStatus(
+                                    mandali.id,
+                                    s.id,
+                                    status,
+                                  ),
+                          ),
                         ),
                       const SizedBox(height: 22),
 
@@ -215,8 +301,11 @@ class _MandaliScreenState extends State<MandaliScreen> {
                           _SessionRow(
                             session: s,
                             isAdmin: isAdmin,
-                            onDelete: () => svc.deleteSession(mandali.id, s.id),
-                            onStart: () => svc.setOngoing(mandali.id, s.id),
+                            onDelete: () => _deleteSession(context, mandali, s),
+                            onStart: () => runWrite(
+                              context,
+                              () => svc.setOngoing(mandali.id, s.id),
+                            ),
                           ),
                         const SizedBox(height: 22),
                       ],
@@ -243,6 +332,8 @@ class _MandaliScreenState extends State<MandaliScreen> {
                         mandali: mandali,
                         members: members,
                         isAdmin: isAdmin,
+                        myUid: svc.uid,
+                        onEditSelf: (m) => _editMember(context, mandali, m),
                         onManage: (m) =>
                             _manageMember(context, mandali, members, m),
                       ),
@@ -250,29 +341,9 @@ class _MandaliScreenState extends State<MandaliScreen> {
                       if (isAdmin && mandali.mode == MandaliMode.line) ...[
                         const SizedBox(height: 18),
                         OutlinedButton.icon(
-                          onPressed: members.isEmpty
+                          onPressed: members.isEmpty || _filling
                               ? null
-                              : () async {
-                                  final messenger = ScaffoldMessenger.of(
-                                    context,
-                                  );
-                                  final now = DateTime.now();
-                                  await svc.generateFromLine(
-                                    mandali.id,
-                                    ordered: members,
-                                    firstDate: DateTime(
-                                      now.year,
-                                      now.month,
-                                      now.day + 7,
-                                      18,
-                                    ),
-                                  );
-                                  messenger.showSnackBar(
-                                    SnackBar(
-                                      content: Text(l10n.mandaliFilledWeeks),
-                                    ),
-                                  );
-                                },
+                              : () => _fillWeeks(context, mandali, members),
                           icon: const Icon(Icons.event_repeat),
                           label: Text(l10n.mandaliFillWeeks),
                         ),
@@ -288,6 +359,73 @@ class _MandaliScreenState extends State<MandaliScreen> {
     );
   }
 
+  bool _filling = false;
+
+  /// Puts the next eight weeks on the programme.
+  ///
+  /// The button is off while this runs. It adds rather than replaces, so an
+  /// impatient second tap used to put every kirtan down twice.
+  Future<void> _fillWeeks(
+    BuildContext context,
+    Mandali mandali,
+    List<MandaliMember> members,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final now = DateTime.now();
+    setState(() => _filling = true);
+    await runWrite(
+      context,
+      () => MandaliService.instance.generateFromLine(
+        mandali.id,
+        ordered: members,
+        firstDate: DateTime(now.year, now.month, now.day + 7, 18),
+      ),
+      done: l10n.mandaliFilledWeeks,
+    );
+    if (mounted) setState(() => _filling = false);
+  }
+
+  /// Takes one kirtan off the programme, once it is certain that was meant:
+  /// it is one tap below "mark ongoing", everyone is told, and everyone's
+  /// answers go with it.
+  Future<void> _deleteSession(
+    BuildContext context,
+    Mandali mandali,
+    MandaliSession session,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.mandaliDelete),
+        content: Text(
+          [
+            session.venueLabel,
+            _StatusCard._when(ctx, session.scheduledAt),
+          ].where((s) => s.isNotEmpty).join('\n'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.mandaliCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              l10n.mandaliDelete,
+              style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !context.mounted) return;
+    await runWrite(context, () async {
+      await MandaliService.instance.deleteSession(mandali.id, session.id);
+      return true;
+    });
+  }
+
   // ------------------------------------------------------------- QR sheet
 
   /// What a representative can do to one member.
@@ -295,6 +433,41 @@ class _MandaliScreenState extends State<MandaliScreen> {
   /// Handing the mandali over lives here rather than in a settings screen
   /// because it is a thing you do TO a person, and the person is who you are
   /// looking at when you decide to.
+  Future<void> _editMandali(BuildContext context, Mandali mandali) async {
+    final l10n = AppLocalizations.of(context)!;
+    final edit = await askMandaliDetails(context, mandali);
+    if (edit == null || !context.mounted) return;
+    await runWrite(
+      context,
+      () => MandaliService.instance.updateMandali(
+        mandali.id,
+        name: edit.name,
+        mode: edit.mode,
+      ),
+      done: l10n.mandaliSaved,
+    );
+  }
+
+  Future<void> _editMember(
+    BuildContext context,
+    Mandali mandali,
+    MandaliMember member,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final edit = await askMemberDetails(context, member);
+    if (edit == null || !context.mounted) return;
+    await runWrite(
+      context,
+      () => MandaliService.instance.updateMember(
+        mandali.id,
+        member.uid,
+        name: edit.name,
+        houseLabel: edit.houseLabel,
+      ),
+      done: l10n.mandaliSaved,
+    );
+  }
+
   Future<void> _manageMember(
     BuildContext context,
     Mandali mandali,
@@ -322,6 +495,11 @@ class _MandaliScreenState extends State<MandaliScreen> {
               subtitle: Text(member.isAdmin ? l10n.mandaliAdmin : member.venue),
             ),
             const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(l10n.mandaliEditMember),
+              onTap: () => Navigator.of(ctx).pop('edit'),
+            ),
             if (!mandali.isAdmin(member.uid))
               ListTile(
                 leading: const Icon(Icons.shield_outlined),
@@ -360,6 +538,10 @@ class _MandaliScreenState extends State<MandaliScreen> {
       ),
     );
     if (action == null) return;
+    if (action == 'edit') {
+      if (context.mounted) await _editMember(context, mandali, member);
+      return;
+    }
 
     // Taking someone else out of the group is not undoable from in here
     // either — they would need the QR again — so it asks first.
@@ -388,35 +570,37 @@ class _MandaliScreenState extends State<MandaliScreen> {
       if (sure != true) return;
     }
 
+    if (!context.mounted) return;
     try {
-      switch (action) {
-        case 'promote':
-          await svc.promoteToAdmin(mandali.id, member.uid);
-          messenger.showSnackBar(
-            SnackBar(content: Text(l10n.mandaliMadeAdmin(member.name))),
-          );
-        case 'demote':
-          await svc.demoteAdmin(mandali.id, member.uid);
-          messenger.showSnackBar(
-            SnackBar(content: Text(l10n.mandaliRemovedAdmin(member.name))),
-          );
-        case 'handover':
-          await svc.transferAdmin(mandali.id, member.uid);
-          messenger.showSnackBar(
-            SnackBar(content: Text(l10n.mandaliHandedOver(member.name))),
-          );
-        case 'remove':
-          await svc.removeMember(mandali.id, member.uid);
-          messenger.showSnackBar(
-            SnackBar(content: Text(l10n.mandaliRemovedMember(member.name))),
-          );
-      }
-    } on StateError {
+      final sent = await switch (action) {
+        'promote' => svc.promoteToAdmin(mandali.id, member.uid),
+        'demote' => svc.demoteAdmin(mandali.id, member.uid),
+        'handover' => svc.transferAdmin(mandali.id, member.uid),
+        _ => svc.removeMember(mandali.id, member.uid),
+      };
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            !sent
+                ? l10n.savedWillSend
+                : switch (action) {
+                    'promote' => l10n.mandaliMadeAdmin(member.name),
+                    'demote' => l10n.mandaliRemovedAdmin(member.name),
+                    'handover' => l10n.mandaliHandedOver(member.name),
+                    _ => l10n.mandaliRemovedMember(member.name),
+                  },
+          ),
+        ),
+      );
+    } on LastAdminException {
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.mandaliNeedsOneAdmin)),
       );
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.mandaliActionFailed)));
+    } catch (e) {
+      debugPrint('Member action failed: $e');
+      messenger.showSnackBar(
+        SnackBar(content: Text(mandaliErrorMessage(e, l10n))),
+      );
     }
   }
 
@@ -525,10 +709,10 @@ class _MandaliScreenState extends State<MandaliScreen> {
       try {
         await svc.deleteMandali(mandali.id);
         await MyMandalis.instance.remove(mandali.id);
-      } catch (_) {
-        if (!context.mounted) return;
+      } catch (e) {
+        debugPrint('Mandali not deleted: $e');
         messenger.showSnackBar(
-          SnackBar(content: Text(l10n.mandaliActionFailed)),
+          SnackBar(content: Text(mandaliErrorMessage(e, l10n))),
         );
         return;
       }
@@ -574,7 +758,14 @@ class _MandaliScreenState extends State<MandaliScreen> {
     await MandaliCache.instance.forget(mandali.id);
     // The reminders are local alarms for a group this phone is no longer
     // in, so they would otherwise keep going off.
-    await MandaliReminderService.instance.sync();
+    // Not waited for: with several mandalis this reads every one of them,
+    // and the person has already left.
+    unawaited(
+      MandaliReminderService.instance.sync().then<void>(
+        (_) {},
+        onError: (Object e) => debugPrint('Reminder sync failed: $e'),
+      ),
+    );
     if (!context.mounted) return;
     messenger.showSnackBar(SnackBar(content: Text(l10n.mandaliLeft)));
     navigator.pop();
@@ -707,11 +898,14 @@ class _MandaliScreenState extends State<MandaliScreen> {
       ),
     );
 
-    if (days == null) return;
-    await MandaliService.instance.suspend(
-      mandali.id,
-      until: DateTime.now().add(Duration(days: days)),
-      reason: reason.text,
+    if (days == null || !context.mounted) return;
+    await runWrite(
+      context,
+      () => MandaliService.instance.suspend(
+        mandali.id,
+        until: DateTime.now().add(Duration(days: days)),
+        reason: reason.text,
+      ),
     );
   }
 
@@ -808,20 +1002,24 @@ class _MandaliScreenState extends State<MandaliScreen> {
     }
 
     UsageTracker.track(BhajanFeatures.mandaliSessionAdd);
-    await MandaliService.instance.addSession(
-      mandali.id,
-      scheduledAt: DateTime(
-        date.year,
-        date.month,
-        date.day,
-        time.hour,
-        time.minute,
+    final saved = await runWrite(
+      context,
+      () => MandaliService.instance.addSession(
+        mandali.id,
+        scheduledAt: DateTime(
+          date.year,
+          date.month,
+          date.day,
+          time.hour,
+          time.minute,
+        ),
+        venueLabel: venue,
+        hostUid: hostUid,
+        isMandir: isMandir,
+        note: note,
       ),
-      venueLabel: venue,
-      hostUid: hostUid,
-      isMandir: isMandir,
-      note: note,
     );
+    if (!saved) return;
     // After the write, so a failed save never asks for a rating.
     unawaited(ReviewPrompt.maybeAsk());
   }
@@ -1053,7 +1251,7 @@ class _StatusCard extends StatelessWidget {
             venue: next!.venueLabel,
             when: _when(context, next!.scheduledAt),
             note: next!.note,
-            action: isAdmin
+            action: isAdmin && next!.canStart()
                 ? _BannerAction(
                     label: l10n.mandaliMarkOngoing,
                     onTap: () => onMark(next!, SessionStatus.ongoing),
@@ -1111,7 +1309,7 @@ class _StatusCard extends StatelessWidget {
 /// thing anyone can mean. They get the headcount instead, which is the only
 /// reason this strip exists for them: knowing how much to cook and how many
 /// mats to put down.
-class _RsvpStrip extends StatelessWidget {
+class _RsvpStrip extends StatefulWidget {
   const _RsvpStrip({
     required this.mandaliId,
     required this.session,
@@ -1130,16 +1328,55 @@ class _RsvpStrip extends StatelessWidget {
   final bool isHost;
 
   @override
+  State<_RsvpStrip> createState() => _RsvpStripState();
+}
+
+class _RsvpStripState extends State<_RsvpStrip> {
+  String get mandaliId => widget.mandaliId;
+  MandaliSession get session => widget.session;
+  String? get myUid => widget.myUid;
+  String? get myName => widget.myName;
+  bool get isHost => widget.isHost;
+
+  /// Opened once per kirtan and not in build, for the same reason as the
+  /// streams in [_MandaliScreenState].
+  late Stream<List<MandaliRsvp>> _rsvps = _open();
+
+  Stream<List<MandaliRsvp>> _open() =>
+      MandaliService.instance.watchRsvps(mandaliId, session.id);
+
+  @override
+  void didUpdateWidget(_RsvpStrip old) {
+    super.didUpdateWidget(old);
+    if (old.session.id != session.id || old.mandaliId != mandaliId) {
+      _rsvps = _open();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
     return StreamBuilder<List<MandaliRsvp>>(
+      key: ValueKey(session.id),
       initialData: MandaliCache.instance.rsvps(mandaliId, session.id),
-      stream: MandaliService.instance.watchRsvps(mandaliId, session.id),
+      stream: _rsvps,
       builder: (context, snap) {
-        final all = snap.data ?? const <MandaliRsvp>[];
+        // By the name they go by now, if it was corrected after answering.
+        final names = {
+          for (final m in MandaliCache.instance.members(mandaliId) ?? const [])
+            m.uid: m.name,
+        };
+        final all = [
+          for (final r in snap.data ?? const <MandaliRsvp>[])
+            MandaliRsvp(
+              uid: r.uid,
+              name: names[r.uid] ?? r.name,
+              status: r.status,
+            ),
+        ];
         final coming = all.where((r) => r.status == RsvpStatus.yes).toList();
         final notComing = all.where((r) => r.status == RsvpStatus.no).toList();
         final mine = all.where((r) => r.uid == myUid).firstOrNull;
@@ -1237,6 +1474,14 @@ class _RsvpStrip extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (mine != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      onPressed: () => _withdraw(context),
+                      child: Text(l10n.mandaliRsvpClear),
+                    ),
+                  ),
               ],
               // Only the host, and only the names — a count is enough for
               // everyone else, and a public list of who declined would
@@ -1266,32 +1511,55 @@ class _RsvpStrip extends StatelessWidget {
     );
   }
 
+  Future<void> _withdraw(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final withdrawn = await runWrite(
+      context,
+      () => MandaliService.instance.clearRsvp(mandaliId, session.id),
+      done: l10n.mandaliRsvpCleared,
+    );
+    // The receipt for the answer no longer holds.
+    if (withdrawn) {
+      await MandaliReminderService.instance.dismiss(session.id.hashCode);
+    }
+  }
+
   Future<void> _answer(BuildContext context, RsvpStatus status) async {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     // The member row's name, so the host reads the name the village uses.
     final name = (myName ?? '').trim();
-    if (name.isEmpty) return;
+    if (name.isEmpty) {
+      // The member list has not arrived, or this phone is not in it.
+      messenger.showSnackBar(SnackBar(content: Text(l10n.mandaliActionFailed)));
+      return;
+    }
     try {
-      await MandaliService.instance.setRsvp(
+      final sent = await MandaliService.instance.setRsvp(
         mandaliId,
         session.id,
         status: status,
         name: name,
       );
+      if (!sent) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.savedWillSend)));
+      }
       UsageTracker.track(BhajanFeatures.mandaliRsvp);
       // A local notification as the receipt. It costs nothing, needs no
       // server, and is still in the shade later when someone wants to
       // check what they actually answered — which a snackbar is not.
       await MandaliReminderService.instance.showNow(
         id: session.id.hashCode,
+        mandaliId: mandaliId,
         title: session.venueLabel,
         body: status == RsvpStatus.yes
             ? l10n.mandaliRsvpSavedYes(session.venueLabel)
             : l10n.mandaliRsvpSavedNo(session.venueLabel),
       );
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.mandaliActionFailed)));
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(mandaliErrorMessage(e, l10n))),
+      );
     }
   }
 }
@@ -1533,10 +1801,11 @@ class _SessionRow extends StatelessWidget {
             ? PopupMenuButton<String>(
                 onSelected: (v) => v == 'start' ? onStart() : onDelete(),
                 itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'start',
-                    child: Text(l10n.mandaliMarkOngoing),
-                  ),
+                  if (session.canStart())
+                    PopupMenuItem(
+                      value: 'start',
+                      child: Text(l10n.mandaliMarkOngoing),
+                    ),
                   PopupMenuItem(
                     value: 'delete',
                     child: Text(l10n.mandaliDelete),
@@ -1555,12 +1824,19 @@ class _MemberList extends StatelessWidget {
     required this.mandali,
     required this.members,
     required this.isAdmin,
+    required this.myUid,
+    required this.onEditSelf,
     required this.onManage,
   });
 
   final Mandali mandali;
   final List<MandaliMember> members;
   final bool isAdmin;
+
+  final String? myUid;
+
+  /// Opens this person's own name for correcting.
+  final void Function(MandaliMember) onEditSelf;
 
   /// Opens the sheet of things a representative can do to one member.
   final void Function(MandaliMember) onManage;
@@ -1584,7 +1860,10 @@ class _MemberList extends StatelessWidget {
       onReorderItem: (oldIndex, newIndex) {
         final next = [...members];
         next.insert(newIndex, next.removeAt(oldIndex));
-        MandaliService.instance.reorder(mandali.id, next);
+        runWrite(
+          context,
+          () => MandaliService.instance.reorder(mandali.id, next),
+        );
       },
       children: [
         for (var i = 0; i < members.length; i++) _tile(context, members[i], i),
@@ -1596,6 +1875,7 @@ class _MemberList extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final showNumber = mandali.mode == MandaliMode.line;
+    final isMe = m.uid == myUid;
 
     return Card(
       key: ValueKey(m.uid),
@@ -1621,11 +1901,19 @@ class _MemberList extends StatelessWidget {
         subtitle: mandali.isAdmin(m.uid)
             ? Text(l10n.mandaliAdmin)
             : Text(m.venue),
-        // Only a representative gets the sheet; for everyone else the row is
-        // just information.
-        onTap: isAdmin ? () => onManage(m) : null,
+        // Only a representative gets the sheet. Everyone else can correct
+        // their own name, and the other rows are just information.
+        onTap: isAdmin
+            ? () => onManage(m)
+            : isMe
+            ? () => onEditSelf(m)
+            : null,
         trailing: dragIndex == null
-            ? (isAdmin ? const Icon(Icons.more_vert, size: 20) : null)
+            ? (isAdmin
+                  ? const Icon(Icons.more_vert, size: 20)
+                  : isMe
+                  ? const Icon(Icons.edit_outlined, size: 20)
+                  : null)
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

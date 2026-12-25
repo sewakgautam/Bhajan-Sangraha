@@ -14,7 +14,14 @@
     <application
         android:label="Bhajan Sangraha"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false">
+        <!-- allowBackup off: the backup would carry the local database but
+             not the sign-in, which is locked to the phone that made it. The
+             new phone then believes it had an account whose session is lost,
+             and refuses to join a mandali until somebody signs in.
+             Bookmarks and mandalis come back with the account instead. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -39,12 +46,28 @@
 
             <!-- Mandali join links.
                  autoVerify makes this an Android App Link: Android checks
-                 https://bhajansangraha.pahadilabs.dev/.well-known/assetlinks.json
+                 https://bhajansangraha.org/.well-known/assetlinks.json
                  and, if this app's signing fingerprint is listed there, opens
                  the link here instead of the browser. Without that file
                  verification fails silently and the link just opens the web
                  page — which is the intended fallback, not a break. -->
             <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"
+                      android:host="bhajansangraha.org"
+                      android:pathPrefix="/m/"/>
+            </intent-filter>
+
+            <!-- QRs printed before the move to bhajansangraha.org. Not
+                 autoVerify: the old host 301s everything, assetlinks.json
+                 included, so it cannot verify, and on Android 11 and older
+                 one failed host would cancel verification for the new host
+                 above too. Unverified, Android offers the app in the
+                 "Open with" chooser; the browser path still works through
+                 the redirect. -->
+            <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>

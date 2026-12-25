@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/devotional_text.dart';
+import '../models/shlok.dart';
 import '../services/bhajan_features.dart';
 import '../services/review_prompt.dart';
 import '../services/usage_tracker.dart';
@@ -147,7 +148,11 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
           open: () => appNavigatorKey.currentState?.push(
             MaterialPageRoute<void>(
               builder: (_) =>
-                  BhajanDetailScreen(bhajans: widget.bhajans, initialIndex: i),
+                  BhajanDetailScreen(
+                    bhajans: widget.bhajans,
+                    initialIndex: i,
+                    kind: _kindOf(bhajan),
+                  ),
             ),
           ),
         ),
@@ -177,6 +182,13 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
     }
     return true;
   }
+
+  /// Which collection [text] is from. Asked of the page on screen rather than
+  /// taken from the widget: search results and bookmarks mix the two, and a
+  /// suggestion about a shlok was being filed as one about a bhajan after a
+  /// swipe.
+  static TextKind _kindOf(DevotionalText text) =>
+      text is Shlok ? TextKind.shlok : TextKind.bhajan;
 
   void _setFontSize(double size) {
     _fontSizeNotifier.value = size;
@@ -301,7 +313,10 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
               // Saving a bhajan is the clearest "I like this" the app ever
               // gets. Only on add — being asked to rate after REMOVING
               // something would be tone-deaf.
-              if (nowBookmarked) unawaited(ReviewPrompt.maybeAsk());
+              if (nowBookmarked) {
+                UsageTracker.track(BhajanFeatures.bookmarkAdd);
+                unawaited(ReviewPrompt.maybeAsk());
+              }
             },
           ),
           const SizedBox(width: 8),
@@ -323,7 +338,7 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
               UsageTracker.track(BhajanFeatures.bhajanSuggest);
               showSuggestionSheet(
                 context,
-                topic: widget.kind.feedbackTopic,
+                topic: _kindOf(bhajan).feedbackTopic,
                 subject: bhajan.id,
                 // The number and title as the reader sees them — a report
                 // filed against "bhajan-212" alone is hard to place when
@@ -389,7 +404,14 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
                 },
               ),
             ),
-            AttributionBlock(bhajan: bhajan),
+            // The source credit is NOT here any more. Pinned, it cost every
+            // bhajan about 70dp of permanent height — two lines and a rule
+            // held on screen for the whole read, directly above the banner,
+            // so the lyrics were squeezed into what was left between the
+            // header and a two-block footer. It now scrolls with the text
+            // and arrives after the last line, which is also where a credit
+            // belongs: you read who wrote it once you have read it.
+            //
             // Keeps the collapsed player above this screen's banner rather
             // than over the lyrics, and reserves its space.
             const NowPlayingDock(),
@@ -627,6 +649,11 @@ class _BhajanPageState extends State<_BhajanPage> {
                             ),
                           ),
                     ),
+                    // After the last line, not pinned under it. Draws
+                    // nothing at all when the bhajan has no source fields,
+                    // which the pinned version could not do without the
+                    // footer changing height from one bhajan to the next.
+                    AttributionBlock(bhajan: widget.bhajan),
                   ],
                 ),
               ),

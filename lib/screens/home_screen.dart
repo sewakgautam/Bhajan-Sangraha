@@ -11,9 +11,9 @@ import '../services/festival_service.dart';
 import '../services/hive_service.dart';
 import '../services/mandali_cache.dart';
 import '../services/my_mandalis.dart';
-import '../services/sync_service.dart';
 import '../services/usage_tracker.dart';
 import '../utils/app_dates.dart';
+import '../widgets/action_feedback.dart';
 import '../widgets/banner_ad_widget.dart';
 import '../widgets/beta_badge.dart';
 import '../widgets/festival_banner.dart';
@@ -23,7 +23,6 @@ import 'bhajan_list_screen.dart';
 import 'coming_soon_screen.dart';
 import 'gita_quotes_screen.dart';
 import 'shlok_list_screen.dart';
-import 'gita_verse_screen.dart';
 import 'mandali_home_screen.dart';
 import 'mantra_list_screen.dart';
 import 'mandali_screen.dart';
@@ -218,7 +217,10 @@ class _HomeScreenState extends State<HomeScreen> {
     for (final id in MyMandalis.instance.ids) {
       final mandali = MandaliCache.instance.mandali(id);
       if (mandali == null || mandali.isSuspended) continue;
-      for (final s in MandaliCache.instance.sessions(id) ?? const []) {
+      final members = MandaliCache.instance.members(id);
+      for (final MandaliSession stored
+          in MandaliCache.instance.sessions(id) ?? const []) {
+        final s = stored.namedFrom(members);
         final at = s.scheduledAt;
         if (at == null || at.isBefore(now)) continue;
         if (s.effectiveStatus() == SessionStatus.done) continue;
@@ -237,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// looked broken. Advancing the picks makes the gesture mean "give me
   /// something else", which is what people were reaching for.
   Future<void> _refresh() async {
-    await SyncService.instance.forceRefresh();
+    await refreshCorpus(context);
     if (!mounted) return;
     setState(() {
       _rotation++;
@@ -275,7 +277,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     if (m.feature != null) UsageTracker.track(m.feature!);
-    Navigator.of(context).push(MaterialPageRoute(builder: builder));
+    _pushAndReload(builder);
   }
 
   /// Opens today's verse in full.
@@ -283,35 +285,46 @@ class _HomeScreenState extends State<HomeScreen> {
   /// The whole chapter is handed over, not the single verse, so the reader
   /// can carry on through it by swiping — arriving at one verse of the Gita
   /// and being able to go no further is a dead end.
+  /// Opens a screen, and looks again at today's cards on the way back. The
+  /// next kirtan was only worked out when Home was first built, so adding or
+  /// cancelling one left the old answer up.
+  Future<void> _pushAndReload(WidgetBuilder builder) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
+    if (mounted) setState(_load);
+  }
+
   void _openTodayGyan() {
     final q = _quote;
     if (q == null) return;
     UsageTracker.track(BhajanFeatures.gitaVerseOpen);
 
-    final groups = groupGitaByChapter(HiveService.instance.getGitaQuotes());
-    final group = groups.firstWhere(
-      (g) => g.quotes.any((x) => x.id == q.id),
-      orElse: () => GitaChapterGroup(chapter: q.chapter, quotes: [q]),
-    );
-    final index = group.quotes.indexWhere((x) => x.id == q.id);
-
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => GitaVerseScreen(
-          quotes: group.quotes,
-          initialIndex: index < 0 ? 0 : index,
-        ),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => gitaScreenAt(q.id)));
   }
 
   void _openTodayBhajan() {
     final b = _bhajan;
     if (b == null) return;
     UsageTracker.track(BhajanFeatures.homeTileBhajans);
+    // The whole corpus, positioned on today's bhajan — not `[b]`.
+    //
+    // The player's queue is built from whatever list the detail screen was
+    // opened with (BhajanDetailScreen._playFrom), so a one-item list meant
+    // a one-item queue: `hasNext` was false, and the Next button on the
+    // player bar sat greyed out for good. This tile is the most-used way
+    // into a bhajan, so that was most of the app. It also means swiping
+    // from here now walks the corpus, the way it does from every other
+    // entry point.
+    final pool = HiveService.instance.bhajansByNumber();
+    final index = pool.indexWhere((x) => x.id == b.id);
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => BhajanDetailScreen(bhajans: [b], initialIndex: 0),
+        // indexWhere can still miss if the cache changed under us between
+        // the pick and the tap; one bhajan with no Next beats no bhajan.
+        builder: (_) => index < 0
+            ? BhajanDetailScreen(bhajans: [b], initialIndex: 0)
+            : BhajanDetailScreen(bhajans: pool, initialIndex: index),
       ),
     );
   }
@@ -320,7 +333,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context);
-    final festival = FestivalService.instance.activeFestival();
+    final festivals = FestivalService.instance.activeFestivals();
+    final festival = festivals.firstOrNull;
 
     // There is no AppBar here, so nothing sets the status bar icons. Without
     // this they keep whatever the previous screen left behind — white icons
@@ -386,7 +400,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     if (festival != null) ...[
                       FestivalBanner(
                         festival: festival,
-                        festivalName: _festivalName(context, festival),
+                        festivalName: {
+                          for (final f in festivals) _festivalName(context, f),
+                        }.join(', '),
                         categoryLabel: '',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
@@ -405,13 +421,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         label: l10n.homeNextKirtan,
                         mandali: _nextKirtan!.mandali,
                         session: _nextKirtan!.session,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => MandaliScreen(
-                              mandaliId: _nextKirtan!.mandali.id,
-                            ),
-                          ),
-                        ),
+                        onTap: () {
+                          final id = _nextKirtan!.mandali.id;
+                          _pushAndReload((_) => MandaliScreen(mandaliId: id));
+                        },
                       ),
                       const SizedBox(height: 18),
                     ],

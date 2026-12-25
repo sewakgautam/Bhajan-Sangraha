@@ -7,11 +7,13 @@ import '../l10n/app_localizations.dart';
 import '../models/puja.dart';
 import '../models/puja_audio.dart';
 import '../services/bhajan_features.dart';
+import '../services/bookmark_service.dart';
 import '../services/puja_audio_service.dart';
 import '../services/usage_tracker.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_dates.dart';
 import '../widgets/beta_badge.dart';
+import '../widgets/save_button.dart';
 import '../widgets/suggestion_sheet.dart';
 import 'puja_list_screen.dart' show PujaTraditionNote, pujaIcon;
 
@@ -71,15 +73,30 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
   @override
   void initState() {
     super.initState();
-    if (!_audio.isEmpty) unawaited(_refreshCached());
+    if (!_audio.isEmpty) {
+      unawaited(_refreshCached());
+      PujaAudioService.instance.addListener(_showAudioError);
+    }
   }
 
   @override
   void dispose() {
     // Narration belongs to this screen. Walking out of the vidhi stops it
     // rather than leaving a voice reading steps to an empty room.
+    PujaAudioService.instance.removeListener(_showAudioError);
     unawaited(PujaAudioService.instance.stop());
     super.dispose();
+  }
+
+  /// The service has always kept the reason a clip did not play; nothing
+  /// ever showed it, so tapping play offline did nothing visible at all.
+  void _showAudioError() {
+    final error = PujaAudioService.instance.lastError;
+    if (error == null || !mounted) return;
+    PujaAudioService.instance.takeError();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(error)));
   }
 
   Future<void> _refreshCached() async {
@@ -99,7 +116,9 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
         content: Text(
           failed == 0
               ? l10n.pujaAudioDownloaded
-              : l10n.pujaAudioDownloadFailed('$failed'),
+              : l10n.pujaAudioDownloadFailed(
+                  AppDates.number(failed, Localizations.localeOf(context)),
+                ),
         ),
       ),
     );
@@ -220,10 +239,7 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
               },
             ),
           ],
-          const Padding(
-            padding: EdgeInsets.only(right: 12),
-            child: Center(child: BetaBadge()),
-          ),
+          SaveButton(bookmarkKey: BookmarkService.pujaKey(puja.id)),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -242,6 +258,11 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
         // mantra is never parked underneath it.
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 92),
         children: [
+          const Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: BetaBadge(),
+          ),
+          const SizedBox(height: 8),
           const PujaTraditionNote(),
 
           // Said once, plainly. Somebody who notices the narration is

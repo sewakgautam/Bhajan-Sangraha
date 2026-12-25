@@ -175,14 +175,23 @@ exports.claimIdentityTransfer = onCall(async (request) => {
         const fromRef = membersRef.doc(fromUid);
         const toRef = membersRef.doc(toUid);
 
-        const [mandaliSnap, fromSnap, toSnap] = await Promise.all([
+        const [mandaliSnap, fromSnap, toSnap, askedSnap] = await Promise.all([
           tx.get(mandaliRef),
           tx.get(fromRef),
           tx.get(toRef),
+          tx.get(mandaliRef.collection('requests').doc(fromUid)),
         ]);
 
         if (!mandaliSnap.exists) return false;
         const mandali = mandaliSnap.data();
+
+        // Still waiting to be let in: the question moves with the person.
+        if (askedSnap.exists) {
+          if (!toSnap.exists && !fromSnap.exists) {
+            tx.set(mandaliRef.collection('requests').doc(toUid), askedSnap.data());
+          }
+          tx.delete(askedSnap.ref);
+        }
         const wasAdmin = Array.isArray(mandali.admins) && mandali.admins.includes(fromUid);
 
         if (!fromSnap.exists && !wasAdmin && mandali.createdBy !== fromUid) {
@@ -195,6 +204,16 @@ exports.claimIdentityTransfer = onCall(async (request) => {
             // Keep the one they can now edit and correct the counter, which
             // was incremented once per row.
             tx.delete(fromRef);
+            // `admins` moves across below, and the row has to agree with it:
+            // otherwise this account holds a representative's powers while
+            // its own row still says plain member.
+            const keep = {};
+            if (wasAdmin && toSnap.data().role !== 'admin') keep.role = 'admin';
+            // Likewise the turn in the line, which only the old row had.
+            if (toSnap.data().position == null && fromSnap.data().position != null) {
+              keep.position = fromSnap.data().position;
+            }
+            if (Object.keys(keep).length > 0) tx.update(toRef, keep);
             if (typeof mandali.memberCount === 'number') {
               tx.update(mandaliRef, { memberCount: Math.max(0, mandali.memberCount - 1) });
             }
@@ -258,4 +277,234 @@ exports.claimIdentityTransfer = onCall(async (request) => {
 
   console.log(`identity transfer ${fromUid} -> ${toUid} moved ${moved.length}/${mandaliIds.length}`);
   return { moved, mandaliIds };
+});
+
+// ----------------------------------------------------- Asking to join
+//
+// Two pushes: "Maya is asking to join" to the representatives, and "you were
+// added" to the person who asked. Only a convenience. The app finds both out
+// by itself when it is opened and every six hours, so nothing here is retried.
+//
+// Data-only, like the daily verse, and written out by the app in its own
+// language: see MandaliReminderService.showPush.
+
+const { onDocumentCreated, onDocumentDeleted } = require('firebase-functions/v2/firestore');
+
+// Beside the database. One instance: it is plenty, it caps what a flood of
+// requests can cost, and it makes the memory below the whole picture.
+const NOTICE = {
+  document: 'mandalis/{id}/requests/{uid}',
+  region: 'asia-south1',
+  maxInstances: 1,
+  retry: false,
+};
+const REQUEST_NOTICE_EVERY_MS = 60 * 1000;
+const lastRequestNotice = new Map();
+
+/** Sends `data` to the phones these people last used. */
+async function pushTo(uids, data) {
+  if (uids.length === 0) return;
+  const rows = await db.getAll(
+    ...uids.slice(0, 20).map((uid) => db.collection('user_activity').doc(uid)),
+  );
+  const messages = [];
+  for (const row of rows) {
+    const token = row.data()?.fcm_token;
+    if (typeof token !== 'string' || token === '') continue;
+    // A phone two accounts have used is on both rows. It belongs to whoever
+    // had it last, and must not show the other one's mandali.
+    const holders = (await db.collection('user_activity').where('fcm_token', '==', token).get()).docs;
+    const since = (d) => d.data().fcm_token_updated_at?.toMillis?.() ?? 0;
+    const holder = holders.reduce((a, b) => (since(b) > since(a) ? b : a), row);
+    if (holder.id !== row.id) continue;
+    messages.push({
+      token,
+      data: { ...data, lang: row.data().app_locale === 'en' ? 'en' : 'ne' },
+      android: { priority: 'high', ttl: 24 * 60 * 60 * 1000 },
+    });
+  }
+  if (messages.length === 0) return;
+  const { responses } = await getMessaging().sendEach(messages);
+  for (const r of responses) if (r.error) console.log(`mandali notice not sent: ${r.error.code}`);
+}
+
+exports.mandaliRequestMade = onDocumentCreated(NOTICE, async (event) => {
+  const { id } = event.params;
+  // Somebody asking and taking it back all day must not ring all day.
+  const now = Date.now();
+  if (now - (lastRequestNotice.get(id) ?? 0) < REQUEST_NOTICE_EVERY_MS) return;
+  if (lastRequestNotice.size > 5000) lastRequestNotice.clear();
+  lastRequestNotice.set(id, now);
+
+  const ref = db.collection('mandalis').doc(id);
+  const [mandali, waiting] = await Promise.all([
+    ref.get(),
+    ref.collection('requests').count().get(),
+  ]);
+  if (!mandali.exists) return;
+  await pushTo(mandali.data().admins ?? [], {
+    type: 'mandali_request',
+    mandali_id: id,
+    mandali: String(mandali.data().name ?? ''),
+    name: String(event.data?.data()?.name ?? ''),
+    count: String(Math.max(1, waiting.data().count)),
+  });
+});
+
+// A request goes away when it is answered or taken back. Only a yes leaves a
+// member behind. A no is not pushed: the app says it, quietly, on the list.
+exports.mandaliRequestAnswered = onDocumentDeleted(NOTICE, async (event) => {
+  const { id, uid } = event.params;
+  const ref = db.collection('mandalis').doc(id);
+  const [mandali, member] = await Promise.all([
+    ref.get(),
+    ref.collection('members').doc(uid).get(),
+  ]);
+  if (!mandali.exists || !member.exists) return;
+  await pushTo([uid], {
+    type: 'mandali_added',
+    mandali_id: id,
+    mandali: String(mandali.data().name ?? ''),
+  });
+});
+
+// ------------------------------------------------------ Account deletion
+//
+// Settings > Delete account, which Google Play requires of any app people can
+// sign in to. A function because the rules, rightly, do not let a phone read
+// or delete most of this: its own usage rows, or a mandali's `admins`.
+//
+// Everything is safe to repeat and the login goes last, so an attempt that
+// fails part way, or whose answer is lost, is finished by the next one.
+
+const { getAuth } = require('firebase-admin/auth');
+
+const HOST_LEFT = 'घर तय हुन बाँकी'; // "house still to be decided"
+const HOST_WAS = 'पुरानो सदस्यको घरमा'; // "at a former member's house"
+
+/** Takes one person out of one mandali: their row, their rights, their name. */
+async function leaveMandali(id, uid) {
+  const ref = db.collection('mandalis').doc(id);
+  await ref.collection('requests').doc(uid).delete();
+  const abandoned = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return false;
+    const mandali = snap.data();
+    const members = (await tx.get(ref.collection('members'))).docs;
+    const others = members.filter((m) => m.id !== uid);
+    const row = members.find((m) => m.id === uid);
+    const admins = Array.isArray(mandali.admins) ? mandali.admins : [];
+    const wasAdmin = admins.includes(uid);
+    if (!row && !wasAdmin && mandali.createdBy !== uid) return false;
+
+    const left = admins.filter((a) => a !== uid);
+    if (wasAdmin && left.length === 0) {
+      if (others.length === 0) return true;
+      // Nobody else can run it. The next in the line takes over, rather than
+      // the group being lost to everybody who is still in it.
+      const place = (m) => m.data().position ?? Number.MAX_SAFE_INTEGER;
+      const joined = (m) => m.data().joinedAt?.toMillis?.() ?? Number.MAX_SAFE_INTEGER;
+      const next = others.sort((a, b) => place(a) - place(b) || joined(a) - joined(b))[0];
+      left.push(next.id);
+      tx.update(next.ref, { role: 'admin' });
+    }
+
+    const patch = { updatedAt: FieldValue.serverTimestamp() };
+    if (wasAdmin) patch.admins = left;
+    if (mandali.createdBy === uid) patch.createdBy = left[0] ?? null;
+    if (row) {
+      patch.memberCount = others.length;
+      tx.delete(row.ref);
+    }
+    tx.update(ref, patch);
+    return false;
+  });
+
+  if (abandoned) {
+    await db.recursiveDelete(ref);
+    return;
+  }
+
+  // Their answers, and their name where a kirtan is or was at their house.
+  const sessions = (await ref.collection('sessions').get()).docs;
+  const writer = db.bulkWriter();
+  const writes = [];
+  for (const session of sessions) {
+    const data = session.data();
+    writes.push(writer.delete(session.ref.collection('rsvps').doc(uid)));
+    const patch = {};
+    if (data.hostUid === uid) {
+      patch.hostUid = null;
+      const at = data.scheduledAt?.toMillis?.() ?? 0;
+      patch.venueLabel = at > Date.now() ? HOST_LEFT : HOST_WAS;
+    }
+    if (data.createdBy === uid) patch.createdBy = null;
+    if (Object.keys(patch).length > 0) writes.push(writer.update(session.ref, patch));
+  }
+  await Promise.all([writer.close(), ...writes]);
+}
+
+async function deleteWhere(collection, field, uid) {
+  for (;;) {
+    const snap = await db.collection(collection).where(field, '==', uid).limit(400).get();
+    if (snap.empty) return;
+    const batch = db.batch();
+    snap.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+}
+
+async function deleteLogin(uid) {
+  try {
+    await getAuth().deleteUser(uid);
+  } catch (err) {
+    if (err.code !== 'auth/user-not-found') throw err;
+  }
+}
+
+exports.deleteAccount = onCall({ timeoutSeconds: 300 }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Sign-in required.');
+
+  try {
+    // Which mandalis: what the phone knows, what the account carries, and any
+    // it runs. A code that is not theirs costs nothing: only their own row,
+    // rights and answers are ever touched.
+    const account = await db.collection('users').doc(uid).get();
+    const runs = await db.collection('mandalis').where('admins', 'array-contains', uid).get();
+    const fromPhone = Array.isArray(request.data?.mandaliIds) ? request.data.mandaliIds : [];
+    const carried = Array.isArray(account.data()?.mandalis) ? account.data().mandalis : [];
+    const ids = [...new Set([...fromPhone.slice(0, 200), ...carried])]
+      .filter((id) => typeof id === 'string' && /^[A-Z0-9]{4,8}$/.test(id));
+    for (const id of new Set([...ids, ...runs.docs.map((d) => d.id)])) {
+      await leaveMandali(id, uid);
+    }
+
+    // The anonymous identities this account took over when it first signed in
+    // on a phone that was already in use, which have usage rows of their own.
+    const taken = await db.collection('identity_transfers').where('toUid', '==', uid).get();
+    const before = [];
+    for (const doc of taken.docs) {
+      const from = doc.data().fromUid;
+      if (typeof from !== 'string' || from === uid) continue;
+      const user = await getAuth().getUser(from).catch(() => null);
+      if (!user || user.providerData.length === 0) before.push(from);
+    }
+
+    for (const id of [...before, uid]) {
+      await db.recursiveDelete(db.collection('users').doc(id));
+      await db.collection('user_activity').doc(id).delete();
+      await deleteWhere('user_activity_daily', 'uid', id);
+      await deleteWhere('feedback', 'uid', id);
+      await deleteWhere('identity_transfers', 'fromUid', id);
+    }
+    // The logins last. `toUid` is how a repeat finds the old ones.
+    for (const id of before) await deleteLogin(id);
+    await deleteWhere('identity_transfers', 'toUid', uid);
+    await deleteLogin(uid);
+  } catch (err) {
+    console.error('account deletion failed', err);
+    throw new HttpsError('internal', 'Not finished. Try again.');
+  }
+  return { deleted: true };
 });

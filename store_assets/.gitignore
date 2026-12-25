@@ -1,0 +1,4 @@
+seed/
+raw/*.log
+node_modules/
+__pycache__/

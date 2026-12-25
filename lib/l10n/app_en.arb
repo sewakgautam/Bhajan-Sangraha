@@ -19,7 +19,7 @@
   "appTitle": "Bhajan Sangraha",
   "noBhajansYet": "No bhajans yet.",
   "allCategory": "All",
-  "searchHint": "Search bhajans...",
+  "searchHint": "Search bhajans, mantras, pujas, Gita",
   "noResults": "No results.",
   "viewModeDevanagari": "Devanagari",
   "viewModeRoman": "Roman",
@@ -51,7 +51,7 @@
     }
   },
   "signInFailed": "Sign in failed. Try again.",
-  "noBookmarksYet": "No bookmarks yet. Tap ⭐ on any bhajan to save it here.",
+  "noBookmarksYet": "No bookmarks yet. Tap the bookmark sign on a bhajan, shlok, mantra, puja or Gita verse to keep it here.",
   "navHome": "Home",
   "navBookmarks": "Bookmarks",
   "navQuotes": "Gita",
@@ -108,8 +108,14 @@
   "calendarAd": "Gregorian",
   "calendarExample": "For example: {date}",
   "syncFailedMessage": "Could not load bhajans. Check your connection.",
+  "refreshFailed": "Could not refresh. Check your connection.",
+  "signedInSyncLater": "Signed in. Your bookmarks and mandalis will follow when the connection is better.",
+  "sessionLost": "You are no longer signed in. Open More and sign in again.",
+  "savedWillSend": "Saved on this phone. Everyone will see it once you are online.",
+  "mandaliNeedMandaliName": "Please write a name for the mandali",
   "retry": "Retry",
   "syncProgress": "{done} / {total} bhajans",
+  "festivalObservance": "Today: {festivalName}",
   "festivalGreeting": "Happy {festivalName}!",
   "@festivalGreeting": {
     "placeholders": {
@@ -148,10 +154,14 @@
   "mandaliMine": "My mandali",
   "mandaliNone": "You are not in any mandali yet",
   "mandaliCreate": "Create a mandali",
+  "mandaliSignInTitle": "Sign in to create a mandali",
+  "mandaliSignInWhy": "A mandali you create belongs to your account. Signing in means you can open it again on a new phone — if this one is lost or replaced, the group and your representative rights are not lost with it.",
+  "mandaliSignInAction": "Sign in with Google",
+  "mandaliSignInJoinNote": "Joining a mandali does not need an account. Only creating one does.",
   "mandaliJoin": "Join with QR",
   "mandaliChecking": "Finding the mandali…",
-  "mandaliJoining": "Joining…",
-  "mandaliJoinFailed": "Could not join. Please try again.",
+  "mandaliJoining": "Sending…",
+  "mandaliJoinFailed": "The request could not be sent. Please try again.",
   "mandaliOffline": "No connection — showing what was saved earlier",
   "mandaliJoinCode": "Enter code",
   "mandaliName": "Mandali name",
@@ -171,7 +181,7 @@
   "mandaliLineHelp": "Drag to change the order",
   "mandaliMembers": "Members",
   "mandaliShowQr": "Show QR to join",
-  "mandaliQrHelp": "Scan this with any camera to join",
+  "mandaliQrHelp": "Scan this with any camera to ask to join. The representative adds each person.",
   "mandaliCode": "Code",
   "mandaliCopyLink": "Copy link",
   "mandaliLinkCopied": "Link copied",
@@ -248,6 +258,9 @@
   "settingsThemeHelp": "Light, dark, or follow the phone",
   "settingsLanguageHelp": "The language of the app",
   "settingsFontHelp": "How large the bhajan lyrics appear",
+  "adPrivacy": "Ad privacy choices",
+  "adPrivacyHelp": "Change what you agreed to about ads",
+  "adPrivacyFailed": "Could not open this. Check your internet and try again.",
   "settingsSources": "Sources and credits",
   "settingsSourcesBody": "Some shlok and stotra come from Wikisource under CC BY-SA 4.0. Every bhajan page names where its text came from.",
   "settingsSignedOutHint": "Sign in to keep your bookmarks and find them on another phone",
@@ -255,7 +268,7 @@
   "settingsAnonHint": "You are in a mandali but have no account. If you lose this phone or remove the app, your place in the line and any representative rights cannot be recovered. Add an account to keep them.",
   "settingsLinkAccount": "Add an account",
   "settingsLinked": "Account added — your mandali is unchanged",
-  "settingsTransferred": "Signed in \u2014 your mandali moved across to this account",
+  "settingsTransferred": "Signed in — your mandali moved across to this account",
   "pocketLockTitle": "Screen locked",
   "pocketLockBody": "Taps do nothing. Whatever is playing keeps playing — put the phone in your pocket.",
   "pocketLockHoldToUnlock": "Hold to unlock",
@@ -263,7 +276,7 @@
   "pocketLockTapWontDoIt": "A tap will not do it",
   "pocketLockPuja": "Puja vidhi",
   "pocketLockButton": "Lock the screen",
-  "settingsTransferPending": "Signed in. Your mandali is still being moved across \u2014 it will finish next time you are online.",
+  "settingsTransferPending": "Signed in. Your mandali is still being moved across — it will finish next time you are online.",
   "mandaliRsvpQuestion": "Are you coming?",
   "mandaliRsvpYes": "Coming",
   "mandaliRsvpNo": "Not coming",
@@ -411,5 +424,109 @@
         "type": "String"
       }
     }
-  }
+  },
+  "mandaliEdit": "Edit mandali",
+  "mandaliEditMember": "Edit name",
+  "mandaliMemberName": "Name",
+  "mandaliHousePlace": "What their house is called (optional)",
+  "mandaliSaved": "Saved",
+  "mandaliRsvpClear": "Remove my answer",
+  "mandaliRsvpCleared": "Your answer was removed",
+  "kindMantra": "Mantra",
+  "kindPuja": "Puja",
+  "kindGita": "Gita",
+  "settingsNotifications": "Notifications",
+  "dailyVerse": "Daily Gita verse",
+  "dailyVerseHelp": "One verse every morning at 6, Nepal time",
+  "notificationsBlocked": "Notifications for this app are turned off in the phone's settings. Turn them on there to get the verse.",
+  "deleteAccount": "Delete account",
+  "deleteAccountQuestion": "Delete your account?",
+  "deleteAccountBody": "This deletes your account, your bookmarks, your place and answers in your mandalis, the feedback you sent, and the record of how you used the app.\n\nWhere you are the only representative, the next member in the line takes over. A mandali with nobody else in it is deleted.\n\nThis cannot be undone.",
+  "deleteAccountWorking": "Deleting your account…",
+  "deleteAccountDone": "Your account has been deleted.",
+  "deleteAccountFailed": "Your account could not be deleted. Check your connection and try again, or write to the address at bhajansangraha.org/privacy.",
+  "mandaliAskJoin": "Ask to join",
+  "mandaliAskSentTitle": "Request sent",
+  "mandaliAskSentBody": "The representative of {name} has to add you. The app will tell you when they do.",
+  "@mandaliAskSentBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliAskSavedTitle": "Not sent yet",
+  "mandaliAskQueued": "Your request is saved on this phone. It will be sent once you are online.",
+  "mandaliOk": "OK",
+  "mandaliWaiting": "Waiting for the representative to add you",
+  "mandaliNotAdded": "You were not added. Please speak to the representative.",
+  "mandaliHide": "Remove from this list",
+  "mandaliCancelRequest": "Cancel request",
+  "mandaliCancelRequestBody": "You will no longer be asking to join {name}.",
+  "@mandaliCancelRequestBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliKeepWaiting": "Keep waiting",
+  "mandaliRequests": "Asking to join",
+  "mandaliRequestLineHelp": "Whoever you add goes to the end of the line. You can move them after.",
+  "mandaliApprove": "Add",
+  "mandaliDecline": "Do not add",
+  "mandaliDeclineQuestion": "Do not add {name} to the mandali?",
+  "@mandaliDeclineQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliAdded": "{name} was added",
+  "@mandaliAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliAddedAt": "{name} was added, number {number} in the line",
+  "@mandaliAddedAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliDeclined": "{name} was not added",
+  "@mandaliDeclined": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliAddFailed": "Could not add them. Check the internet and try again.",
+  "mandaliRequestGone": "This request was already answered or cancelled",
+  "mandaliRequestNotice": "{name} is asking to join",
+  "@mandaliRequestNotice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliRequestNoticeMany": "{count} people are asking to join",
+  "@mandaliRequestNoticeMany": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "mandaliAddedNotice": "You were added to the mandali"
 }

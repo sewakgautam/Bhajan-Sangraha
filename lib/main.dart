@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:flutter/foundation.dart' show LicenseEntryWithLineBreaks, LicenseRegistry;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -13,12 +14,14 @@ import 'firebase_options.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/bhajan_list_screen.dart';
 import 'screens/bookmarks_screen.dart';
+import 'screens/gita_quotes_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/mandali_home_screen.dart';
 import 'screens/mandali_scan_screen.dart';
 import 'screens/mandali_screen.dart';
 import 'services/deep_link_service.dart';
 import 'services/my_mandalis.dart';
+import 'services/join_requests.dart';
 import 'services/mandali_background.dart';
 import 'services/mandali_reminder_service.dart';
 import 'screens/settings_screen.dart';
@@ -33,8 +36,10 @@ import 'services/feedback_service.dart';
 import 'services/festival_service.dart';
 import 'services/hive_service.dart';
 import 'services/notification_service.dart';
+import 'services/notification_taps.dart';
 import 'services/now_playing_service.dart';
 import 'services/prefs_service.dart';
+import 'services/reconnect_service.dart';
 import 'services/sync_service.dart';
 import 'services/review_prompt.dart';
 import 'services/usage_tracker.dart';
@@ -60,6 +65,14 @@ void main() {
   runZonedGuarded(
     () {
       final widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
+
+      // The bundled Poppins is under the Open Font License, which asks for
+      // its text to travel with it.
+      LicenseRegistry.addLicense(() async* {
+        yield LicenseEntryWithLineBreaks(const [
+          'Poppins',
+        ], await rootBundle.loadString('assets/google_fonts/OFL.txt'));
+      });
 
       // Draw behind the status and navigation bars.
       //
@@ -112,6 +125,7 @@ class _AppBootstrap extends StatefulWidget {
 class _AppBootstrapState extends State<_AppBootstrap> {
   bool _ready = false;
   bool _hasBhajans = false;
+  bool _storageFailed = false;
 
   @override
   void initState() {
@@ -140,7 +154,17 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     // an unrelated failure there (flaky network on the update check or
     // Firestore) can never leave it uninitialized and take the whole app
     // down with it.
-    await HiveService.instance.init();
+    MandaliBackground.instance.answerForApp();
+    try {
+      await HiveService.instance.init();
+    } catch (error) {
+      // No storage at all: a full disk, almost always. Nothing in the app
+      // works without it, so say so — this used to be a splash screen that
+      // simply never went away.
+      debugPrint('Local storage failed to open: $error');
+      if (mounted) setState(() => _storageFailed = true);
+      return;
+    }
     await HiveService.instance.migrateBookmarksIfNeeded();
     // Before anything reads the bhajan corpus: on a phone upgrading across
     // the shlok split, the stale copies have to be gone by the time the
@@ -162,7 +186,13 @@ class _AppBootstrapState extends State<_AppBootstrap> {
       };
 
       unawaited(AdService.instance.initialize());
-      await FestivalService.instance.loadFestivals();
+      MandaliBackground.instance.appReady();
+      try {
+        await FestivalService.instance.loadFestivals();
+      } catch (e) {
+        // A greeting on the home screen. Not worth the rest of startup.
+        debugPrint('Festivals not loaded: $e');
+      }
       unawaited(NotificationService.instance.init());
       // Signs the device in anonymously if it has no identity, so there is
       // something to count installs by — see UsageTracker. Not awaited:
@@ -184,13 +214,25 @@ class _AppBootstrapState extends State<_AppBootstrap> {
       // needed. Does nothing in the normal case.
       unawaited(IdentityTransfer.instance.claimPendingIfAny());
 
+      // Bookmarks saved or removed without a connection go up the moment
+      // there is one, and changes from the account's other phones come down.
+      ReconnectService.instance.start(() {
+        final uid = AuthService.instance.accountUid;
+        if (uid != null) unawaited(BookmarkService.instance.reconcile(uid));
+      });
+
       final currentUser = AuthService.instance.currentUser;
       if (currentUser != null) {
         unawaited(BookmarkService.instance.reconcile(currentUser.uid));
         // Awaited (unlike the bookmark reconcile above) so Settings and the
         // bhajan detail screen read the account's font size on their very
         // first build instead of flashing the device's last local value.
-        await PrefsService.instance.syncFontSizeOnSignIn(currentUser.uid);
+        // For a moment only: on a poor connection this one setting used to
+        // keep the whole app behind the splash screen. A late answer is
+        // still saved, and used from the next screen on.
+        await PrefsService.instance
+            .syncFontSizeOnSignIn(currentUser.uid)
+            .timeout(const Duration(seconds: 2), onTimeout: () {});
       }
 
       await minSplashDuration;
@@ -212,7 +254,9 @@ class _AppBootstrapState extends State<_AppBootstrap> {
       await minSplashDuration;
       if (!mounted) return;
       setState(() {
-        _hasBhajans = false;
+        // What is on the phone is still on the phone. Assuming otherwise
+        // sent people to a download screen they could not get past offline.
+        _hasBhajans = HiveService.instance.hasBhajans;
         _ready = true;
       });
     }
@@ -224,6 +268,39 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     // ready —
     // they read from it synchronously on first access — so this stays a
     // plain, self-contained MaterialApp until _ready flips.
+    if (_storageFailed) {
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Both languages: which one was chosen is in the storage
+                  // that could not be opened.
+                  const Text(
+                    'एप खोल्न सकिएन। फोनमा खाली ठाउँ छ कि छैन हेर्नुहोस्।\n\n'
+                    'The app could not start. Check that the phone has free '
+                    'storage space.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: () {
+                      setState(() => _storageFailed = false);
+                      _bootstrap();
+                    },
+                    child: const Text('फेरि प्रयास गर्नुहोस् / Retry'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     if (!_ready) {
       return const MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -338,12 +415,48 @@ class _RootShellState extends State<RootShell>
     // Checked once per RootShell lifetime (app open), after the first
     // frame so the dialog never competes with the initial route transition.
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowPrompts());
+    NotificationTaps.pending.addListener(_openTapped);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openTapped());
+  }
+
+  /// Opens what a tapped notification was about.
+  void _openTapped() {
+    final payload = NotificationTaps.pending.value;
+    if (payload == null || !mounted) return;
+    NotificationTaps.pending.value = null;
+    final verse = NotificationTaps.gitaIdOf(payload);
+    final mandali = NotificationTaps.mandaliIdOf(payload);
+    if (verse != null) {
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => gitaScreenAt(verse)));
+    } else if (mandali != null) {
+      unawaited(_openTappedMandali(mandali));
+    }
+  }
+
+  Future<void> _openTappedMandali(String id) async {
+    // "You were added" can be tapped before this phone has found that out.
+    if (JoinRequests.instance.isWaiting(id)) {
+      await JoinRequests.instance.reconcile();
+      unawaited(_syncMandaliReminders());
+    }
+    // Left since, and it would ask to join again.
+    if (!mounted || !MyMandalis.instance.has(id)) return;
+    await openMandali(id);
   }
 
   Future<void> _syncMandaliReminders() async {
-    if (MyMandalis.instance.ids.isEmpty) return;
-    await MandaliReminderService.instance.sync();
+    if (MyMandalis.instance.ids.isEmpty && JoinRequests.instance.all.isEmpty) {
+      return;
+    }
+    // Registered first: it is what tries again if the sync below fails.
     await MandaliBackground.instance.start();
+    try {
+      await MandaliReminderService.instance.sync();
+    } catch (e) {
+      debugPrint('Reminder sync on open failed: $e');
+    }
   }
 
   @override
@@ -361,7 +474,11 @@ class _RootShellState extends State<RootShell>
         return;
       }
       if (!mounted) return;
-      await joinFlow(context, code);
+      final joined = await joinFlow(context, code);
+      if (joined == null || !joined.member || !mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => MandaliScreen(mandaliId: joined.id)),
+      );
     } finally {
       _handlingLink = false;
     }
@@ -369,6 +486,7 @@ class _RootShellState extends State<RootShell>
 
   @override
   void dispose() {
+    NotificationTaps.pending.removeListener(_openTapped);
     DeepLinkService.instance.dispose();
     super.dispose();
   }
@@ -403,7 +521,13 @@ class _RootShellState extends State<RootShell>
       SettingsScreen(),
     ];
 
-    return Scaffold(
+    // Back from another tab goes Home first, and only Home leaves the app.
+    return PopScope(
+      canPop: _index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _index = 0);
+      },
+      child: Scaffold(
       body: screens[_index],
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
@@ -434,6 +558,7 @@ class _RootShellState extends State<RootShell>
           ),
         ],
       ),
+    ),
     );
   }
 }

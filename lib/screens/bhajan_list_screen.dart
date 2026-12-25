@@ -11,7 +11,7 @@ import '../services/festival_service.dart';
 import '../services/greeting_service.dart';
 import '../services/hive_service.dart';
 import '../services/sign_in_flow.dart';
-import '../services/sync_service.dart';
+import '../widgets/action_feedback.dart';
 import '../widgets/bhajan_card.dart';
 import '../widgets/category_chips.dart';
 import '../widgets/circle_icon_button.dart';
@@ -97,7 +97,8 @@ class _BhajanListScreenState extends State<BhajanListScreen> {
   }
 
   Future<void> _onRefresh() async {
-    await SyncService.instance.forceRefresh();
+    await refreshCorpus(context);
+    if (!mounted) return;
     setState(() {});
   }
 

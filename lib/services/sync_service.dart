@@ -74,64 +74,99 @@ class SyncService {
       if (shlokCursor == null) break;
     }
 
-    final quotes = await FirebaseService.instance.fetchAllGitaQuotes();
-    await HiveService.instance.setGitaQuotes(quotes);
-    await HiveService.instance.setPujas(
-      await FirebaseService.instance.fetchAllPujas(),
-    );
-    await HiveService.instance.setMantras(
-      await FirebaseService.instance.fetchAllMantras(),
-    );
-    await HiveService.instance.setLastSyncedAt(
-      DateTime.now().millisecondsSinceEpoch,
-    );
+    await _syncSmallLists();
+    await _stamp();
   }
 
+  /// Fetches what changed since this phone last looked. Runs quietly on every
+  /// launch, so a failure is logged and tried again next time.
+  ///
+  /// "Since" is the newest edit already on the phone, not the time of the
+  /// last sync. That time came from the phone's own clock, and a phone set
+  /// even a day fast asked for edits made after tomorrow and got none.
   Future<void> incrementalSync() async {
     if (!await _hasConnectivity()) return;
+    final remote = FirebaseService.instance;
+    final local = HiveService.instance;
     try {
-      final lastSyncedAt = HiveService.instance.getLastSyncedAt() ?? 0;
-      final updatedBhajans = await FirebaseService.instance
-          .fetchBhajansUpdatedAfter(lastSyncedAt);
-      final updatedShloks = await FirebaseService.instance
-          .fetchShloksUpdatedAfter(lastSyncedAt);
-      final categories = await FirebaseService.instance.fetchAllCategories();
-      final quotes = await FirebaseService.instance.fetchAllGitaQuotes();
-      final pujas = await FirebaseService.instance.fetchAllPujas();
-      final mantras = await FirebaseService.instance.fetchAllMantras();
-      await HiveService.instance.upsertBhajans(updatedBhajans);
-      await HiveService.instance.upsertShloks(updatedShloks);
-      await HiveService.instance.setCategories(categories);
-      await HiveService.instance.setGitaQuotes(quotes);
-      await HiveService.instance.setPujas(pujas);
-      await HiveService.instance.setMantras(mantras);
-      await HiveService.instance.setLastSyncedAt(
-        DateTime.now().millisecondsSinceEpoch,
+      await local.upsertBhajans(
+        await remote.fetchBhajansUpdatedAfter(local.newestBhajanAt + 1),
       );
+      await local.upsertShloks(
+        await remote.fetchShloksUpdatedAfter(local.newestShlokAt + 1),
+      );
+      await _repairIfIncomplete();
+      await _syncSmallLists();
+      await _stamp();
     } catch (e) {
       debugPrint('Incremental sync failed: $e');
     }
   }
 
-  Future<void> forceRefresh() async {
+  static const _repairedKey = 'sync.repaired_for';
+
+  /// Compares how many texts there are with how many are here, and downloads
+  /// the lot again if they differ.
+  ///
+  /// An edit-time query alone can neither notice a text that was
+  /// unpublished, nor one missing because an earlier first run broke off
+  /// half way. Counting costs next to nothing. The counts a repair ended on
+  /// are remembered, so a difference it could not settle is not downloaded
+  /// again on every launch.
+  Future<void> _repairIfIncomplete() async {
+    final remote = FirebaseService.instance;
+    final local = HiveService.instance;
+    final bhajans = await remote.countPublishedBhajans();
+    final shloks = await remote.countPublishedShloks();
+    if (bhajans == null || shloks == null) return;
+
+    String state() =>
+        '$bhajans/${local.bhajanCount} $shloks/${local.shlokCount}';
+    if (bhajans == local.bhajanCount && shloks == local.shlokCount) return;
+    if (local.metaBox.get(_repairedKey) == state()) return;
+
+    if (bhajans != local.bhajanCount) {
+      await local.replaceBhajans(await remote.fetchAllPublishedBhajans());
+    }
+    if (shloks != local.shlokCount) {
+      await local.replaceShloks(await remote.fetchAllPublishedShloks());
+    }
+    await local.metaBox.put(_repairedKey, state());
+  }
+
+  /// The collections small enough to simply fetch whole.
+  Future<void> _syncSmallLists() async {
+    final remote = FirebaseService.instance;
+    final local = HiveService.instance;
+    await local.setCategories(await remote.fetchAllCategories());
+    await local.setGitaQuotes(await remote.fetchAllGitaQuotes());
+    await local.setPujas(await remote.fetchAllPujas());
+    await local.setMantras(await remote.fetchAllMantras());
+  }
+
+  Future<void> _stamp() => HiveService.instance.setLastSyncedAt(
+    DateTime.now().millisecondsSinceEpoch,
+  );
+
+  /// Pull-to-refresh. False when it did not work, so the screen can say so:
+  /// it used to fail in silence, and a spinner that comes and goes with no
+  /// message reads as "you are up to date".
+  Future<bool> forceRefresh() async {
     try {
-      final bhajans = await FirebaseService.instance.fetchAllPublishedBhajans();
-      final shloks = await FirebaseService.instance.fetchAllPublishedShloks();
-      final categories = await FirebaseService.instance.fetchAllCategories();
-      final quotes = await FirebaseService.instance.fetchAllGitaQuotes();
-      final pujas = await FirebaseService.instance.fetchAllPujas();
-      final mantras = await FirebaseService.instance.fetchAllMantras();
-      await HiveService.instance.upsertBhajans(bhajans);
-      await HiveService.instance.upsertShloks(shloks);
-      await HiveService.instance.setCategories(categories);
-      await HiveService.instance.setGitaQuotes(quotes);
-      await HiveService.instance.setPujas(pujas);
-      await HiveService.instance.setMantras(mantras);
-      await HiveService.instance.setLastSyncedAt(
-        DateTime.now().millisecondsSinceEpoch,
+      if (!await _hasConnectivity()) return false;
+      final remote = FirebaseService.instance;
+      await HiveService.instance.replaceBhajans(
+        await remote.fetchAllPublishedBhajans(),
       );
+      await HiveService.instance.replaceShloks(
+        await remote.fetchAllPublishedShloks(),
+      );
+      await _syncSmallLists();
+      await _stamp();
+      return true;
     } catch (e) {
       debugPrint('Force refresh failed: $e');
+      return false;
     }
   }
 

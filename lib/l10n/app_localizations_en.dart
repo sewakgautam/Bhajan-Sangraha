@@ -48,7 +48,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allCategory => 'All';
 
   @override
-  String get searchHint => 'Search bhajans...';
+  String get searchHint => 'Search bhajans, mantras, pujas, Gita';
 
   @override
   String get noResults => 'No results.';
@@ -127,7 +127,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noBookmarksYet =>
-      'No bookmarks yet. Tap ⭐ on any bhajan to save it here.';
+      'No bookmarks yet. Tap the bookmark sign on a bhajan, shlok, mantra, puja or Gita verse to keep it here.';
 
   @override
   String get navHome => 'Home';
@@ -288,11 +288,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not load bhajans. Check your connection.';
 
   @override
+  String get refreshFailed => 'Could not refresh. Check your connection.';
+
+  @override
+  String get signedInSyncLater =>
+      'Signed in. Your bookmarks and mandalis will follow when the connection is better.';
+
+  @override
+  String get sessionLost =>
+      'You are no longer signed in. Open More and sign in again.';
+
+  @override
+  String get savedWillSend =>
+      'Saved on this phone. Everyone will see it once you are online.';
+
+  @override
+  String get mandaliNeedMandaliName => 'Please write a name for the mandali';
+
+  @override
   String get retry => 'Retry';
 
   @override
   String syncProgress(String done, String total) {
     return '$done / $total bhajans';
+  }
+
+  @override
+  String festivalObservance(String festivalName) {
+    return 'Today: $festivalName';
   }
 
   @override
@@ -374,6 +397,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mandaliCreate => 'Create a mandali';
 
   @override
+  String get mandaliSignInTitle => 'Sign in to create a mandali';
+
+  @override
+  String get mandaliSignInWhy =>
+      'A mandali you create belongs to your account. Signing in means you can open it again on a new phone — if this one is lost or replaced, the group and your representative rights are not lost with it.';
+
+  @override
+  String get mandaliSignInAction => 'Sign in with Google';
+
+  @override
+  String get mandaliSignInJoinNote =>
+      'Joining a mandali does not need an account. Only creating one does.';
+
+  @override
   String get mandaliJoin => 'Join with QR';
 
   @override
@@ -431,7 +468,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mandaliShowQr => 'Show QR to join';
 
   @override
-  String get mandaliQrHelp => 'Scan this with any camera to join';
+  String get mandaliQrHelp =>
+      'Scan this with any camera to ask to join. The representative adds each person.';
 
   @override
   String get mandaliCode => 'Code';
@@ -591,10 +629,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mandaliChecking => 'Finding the mandali…';
 
   @override
-  String get mandaliJoining => 'Joining…';
+  String get mandaliJoining => 'Sending…';
 
   @override
-  String get mandaliJoinFailed => 'Could not join. Please try again.';
+  String get mandaliJoinFailed =>
+      'The request could not be sent. Please try again.';
 
   @override
   String get mandaliOffline => 'No connection — showing what was saved earlier';
@@ -708,6 +747,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsFontHelp => 'How large the bhajan lyrics appear';
+
+  @override
+  String get adPrivacy => 'Ad privacy choices';
+
+  @override
+  String get adPrivacyHelp => 'Change what you agreed to about ads';
+
+  @override
+  String get adPrivacyFailed =>
+      'Could not open this. Check your internet and try again.';
 
   @override
   String get settingsSources => 'Sources and credits';
@@ -1038,4 +1087,163 @@ class AppLocalizationsEn extends AppLocalizations {
   String mantraCopied(String title) {
     return '$title copied';
   }
+
+  @override
+  String get mandaliEdit => 'Edit mandali';
+
+  @override
+  String get mandaliEditMember => 'Edit name';
+
+  @override
+  String get mandaliMemberName => 'Name';
+
+  @override
+  String get mandaliHousePlace => 'What their house is called (optional)';
+
+  @override
+  String get mandaliSaved => 'Saved';
+
+  @override
+  String get mandaliRsvpClear => 'Remove my answer';
+
+  @override
+  String get mandaliRsvpCleared => 'Your answer was removed';
+
+  @override
+  String get kindMantra => 'Mantra';
+
+  @override
+  String get kindPuja => 'Puja';
+
+  @override
+  String get kindGita => 'Gita';
+
+  @override
+  String get settingsNotifications => 'Notifications';
+
+  @override
+  String get dailyVerse => 'Daily Gita verse';
+
+  @override
+  String get dailyVerseHelp => 'One verse every morning at 6, Nepal time';
+
+  @override
+  String get notificationsBlocked =>
+      'Notifications for this app are turned off in the phone\'s settings. Turn them on there to get the verse.';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountQuestion => 'Delete your account?';
+
+  @override
+  String get deleteAccountBody =>
+      'This deletes your account, your bookmarks, your place and answers in your mandalis, the feedback you sent, and the record of how you used the app.\n\nWhere you are the only representative, the next member in the line takes over. A mandali with nobody else in it is deleted.\n\nThis cannot be undone.';
+
+  @override
+  String get deleteAccountWorking => 'Deleting your account…';
+
+  @override
+  String get deleteAccountDone => 'Your account has been deleted.';
+
+  @override
+  String get deleteAccountFailed =>
+      'Your account could not be deleted. Check your connection and try again, or write to the address at bhajansangraha.org/privacy.';
+
+  @override
+  String get mandaliAskJoin => 'Ask to join';
+
+  @override
+  String get mandaliAskSentTitle => 'Request sent';
+
+  @override
+  String mandaliAskSentBody(String name) {
+    return 'The representative of $name has to add you. The app will tell you when they do.';
+  }
+
+  @override
+  String get mandaliAskSavedTitle => 'Not sent yet';
+
+  @override
+  String get mandaliAskQueued =>
+      'Your request is saved on this phone. It will be sent once you are online.';
+
+  @override
+  String get mandaliOk => 'OK';
+
+  @override
+  String get mandaliWaiting => 'Waiting for the representative to add you';
+
+  @override
+  String get mandaliNotAdded =>
+      'You were not added. Please speak to the representative.';
+
+  @override
+  String get mandaliHide => 'Remove from this list';
+
+  @override
+  String get mandaliCancelRequest => 'Cancel request';
+
+  @override
+  String mandaliCancelRequestBody(String name) {
+    return 'You will no longer be asking to join $name.';
+  }
+
+  @override
+  String get mandaliKeepWaiting => 'Keep waiting';
+
+  @override
+  String get mandaliRequests => 'Asking to join';
+
+  @override
+  String get mandaliRequestLineHelp =>
+      'Whoever you add goes to the end of the line. You can move them after.';
+
+  @override
+  String get mandaliApprove => 'Add';
+
+  @override
+  String get mandaliDecline => 'Do not add';
+
+  @override
+  String mandaliDeclineQuestion(String name) {
+    return 'Do not add $name to the mandali?';
+  }
+
+  @override
+  String mandaliAdded(String name) {
+    return '$name was added';
+  }
+
+  @override
+  String mandaliAddedAt(String name, String number) {
+    return '$name was added, number $number in the line';
+  }
+
+  @override
+  String mandaliDeclined(String name) {
+    return '$name was not added';
+  }
+
+  @override
+  String get mandaliAddFailed =>
+      'Could not add them. Check the internet and try again.';
+
+  @override
+  String get mandaliRequestGone =>
+      'This request was already answered or cancelled';
+
+  @override
+  String mandaliRequestNotice(String name) {
+    return '$name is asking to join';
+  }
+
+  @override
+  String mandaliRequestNoticeMany(String count) {
+    return '$count people are asking to join';
+  }
+
+  @override
+  String get mandaliAddedNotice => 'You were added to the mandali';
 }

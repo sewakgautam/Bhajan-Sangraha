@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'hive_service.dart';
+import 'identity_guard.dart';
 
 /// How many installs there are, how many are still opening the app, and
 /// which parts of it get used.
@@ -119,6 +120,16 @@ class UsageTracker with WidgetsBindingObserver {
   final Map<String, int> _pending = {};
   final Map<String, int> _bhajanReads = {};
   bool _started = false;
+
+  /// While true nothing is sent. Set while the account is being deleted, and
+  /// anything counted meanwhile goes with it.
+  bool _held = false;
+  set held(bool value) {
+    _held = value;
+    _pending.clear();
+    _bhajanReads.clear();
+  }
+
   bool _sessionPending = true;
   DateTime? _pausedAt;
   DateTime _lastWrite = DateTime.fromMillisecondsSinceEpoch(0);
@@ -134,11 +145,13 @@ class UsageTracker with WidgetsBindingObserver {
   /// one there is no way to count installs at all, and no way for the rules
   /// to confine a write to the device that made it.
   Future<String?> ensureIdentity() async {
-    final existing = FirebaseAuth.instance.currentUser;
-    if (existing != null) return existing.uid;
     try {
-      final cred = await FirebaseAuth.instance.signInAnonymously();
-      return cred.user?.uid;
+      // Through IdentityGuard, never signInAnonymously() directly: a null
+      // currentUser here can also mean a session still being restored or
+      // one that was lost, and minting an anonymous uid in either case
+      // overwrites the real account for good. Counting installs is not
+      // worth somebody's account.
+      return await IdentityGuard.instance.ensureIdentity();
     } catch (e) {
       // Offline on first launch. The next start() picks it up.
       debugPrint('[Usage] anonymous sign-in failed: $e');
@@ -269,6 +282,7 @@ class UsageTracker with WidgetsBindingObserver {
   }
 
   Future<void> _flush({bool force = false}) async {
+    if (_held) return;
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
 
@@ -330,6 +344,9 @@ class UsageTracker with WidgetsBindingObserver {
         'app_version': _appVersion,
         'os_version': Platform.operatingSystemVersion,
         'locale': PlatformDispatcher.instance.locale.languageCode,
+        // The language chosen in the app, for the few pushes meant for one
+        // person rather than for everybody.
+        'app_locale': box.get('app_locale', defaultValue: 'ne'),
         if (firstSeen) 'first_seen_at': serverNow,
         if (newSession) 'session_count': FieldValue.increment(1),
         if (featureIncs.isNotEmpty) 'feature_counts': featureIncs,

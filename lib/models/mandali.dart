@@ -124,8 +124,10 @@ class MandaliMember {
   String get venue {
     final label = houseLabel?.trim();
     if (label != null && label.isNotEmpty) return label;
-    return '$name को घरमा';
+    return placeOf(name);
   }
+
+  static String placeOf(String name) => '$name को घरमा';
 
   factory MandaliMember.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const {};
@@ -156,6 +158,20 @@ class MandaliMember {
     'isAdmin': isAdmin,
     'houseLabel': houseLabel,
   };
+}
+
+/// Somebody who has asked to join and is waiting for a representative.
+class MandaliRequest {
+  const MandaliRequest({required this.uid, required this.name});
+
+  final String uid;
+  final String name;
+
+  factory MandaliRequest.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) =>
+      MandaliRequest(
+        uid: doc.id,
+        name: (doc.data()?['name'] as String?) ?? '',
+      );
 }
 
 enum SessionStatus {
@@ -197,6 +213,28 @@ class MandaliSession {
   final String? note;
   final int durationMinutes;
 
+  /// The same kirtan, with its house called what [members] call it now.
+  ///
+  /// [venueLabel] was copied when the kirtan was planned, so a name corrected
+  /// since would stay wrong on the programme for weeks. It is still what is
+  /// shown once the host has left the mandali.
+  MandaliSession namedFrom(List<MandaliMember>? members) {
+    final host = isMandir || hostUid == null
+        ? null
+        : members?.where((m) => m.uid == hostUid).firstOrNull;
+    if (host == null || host.venue == venueLabel) return this;
+    return MandaliSession(
+      id: id,
+      scheduledAt: scheduledAt,
+      venueLabel: host.venue,
+      status: status,
+      isMandir: isMandir,
+      hostUid: hostUid,
+      note: note,
+      durationMinutes: durationMinutes,
+    );
+  }
+
   DateTime? get endsAt => scheduledAt?.add(Duration(minutes: durationMinutes));
 
   /// Status as it actually is, not as someone remembered to tap.
@@ -212,8 +250,26 @@ class MandaliSession {
     final t = now ?? DateTime.now();
     if (endsAt != null && !t.isBefore(endsAt!)) return SessionStatus.done;
     if (!t.isBefore(start)) return SessionStatus.ongoing;
+    // Begun early, by hand. Ignoring this made "mark ongoing" do nothing at
+    // all until the appointed time came round — by which point the clock had
+    // already marked it.
+    if (status == SessionStatus.ongoing && _isNear(start, t)) {
+      return SessionStatus.ongoing;
+    }
     return SessionStatus.upcoming;
   }
+
+  /// Whether "mark ongoing" makes sense yet. Next month's kirtan cannot be
+  /// under way, and offering the button for it only invites a mistake.
+  bool canStart([DateTime? now]) {
+    final start = scheduledAt;
+    if (start == null) return true;
+    final t = now ?? DateTime.now();
+    return effectiveStatus(t) == SessionStatus.upcoming && _isNear(start, t);
+  }
+
+  static bool _isNear(DateTime start, DateTime now) =>
+      start.difference(now) <= const Duration(hours: 12);
 
   factory MandaliSession.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const {};

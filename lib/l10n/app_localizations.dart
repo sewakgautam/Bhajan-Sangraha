@@ -173,7 +173,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In ne, this message translates to:
-  /// **'भजन खोज्नुहोस्...'**
+  /// **'भजन, मन्त्र, पूजा, गीता खोज्नुहोस्'**
   String get searchHint;
 
   /// No description provided for @noResults.
@@ -323,7 +323,7 @@ abstract class AppLocalizations {
   /// No description provided for @noBookmarksYet.
   ///
   /// In ne, this message translates to:
-  /// **'अहिलेसम्म कुनै बुकमार्क छैन। यहाँ सेभ गर्न कुनै पनि भजनमा ⭐ थिच्नुहोस्।'**
+  /// **'अहिलेसम्म कुनै बुकमार्क छैन। भजन, श्लोक, मन्त्र, पूजा वा गीताको श्लोकमा बुकमार्क चिन्ह थिच्नुहोस्, र त्यो यहाँ आउनेछ।'**
   String get noBookmarksYet;
 
   /// No description provided for @navHome.
@@ -620,6 +620,36 @@ abstract class AppLocalizations {
   /// **'भजनहरू लोड गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच्नुहोस्।'**
   String get syncFailedMessage;
 
+  /// No description provided for @refreshFailed.
+  ///
+  /// In ne, this message translates to:
+  /// **'ताजा गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच्नुहोस्।'**
+  String get refreshFailed;
+
+  /// No description provided for @signedInSyncLater.
+  ///
+  /// In ne, this message translates to:
+  /// **'साइन इन भयो। इन्टरनेट राम्रो भएपछि बुकमार्क र मण्डली आउनेछन्।'**
+  String get signedInSyncLater;
+
+  /// No description provided for @sessionLost.
+  ///
+  /// In ne, this message translates to:
+  /// **'साइन इन हराएको छ। \"थप\" मा गएर फेरि साइन इन गर्नुहोस्।'**
+  String get sessionLost;
+
+  /// No description provided for @savedWillSend.
+  ///
+  /// In ne, this message translates to:
+  /// **'यो फोनमा सुरक्षित भयो। इन्टरनेट जोडिएपछि सबैले देख्नेछन्।'**
+  String get savedWillSend;
+
+  /// No description provided for @mandaliNeedMandaliName.
+  ///
+  /// In ne, this message translates to:
+  /// **'कृपया मण्डलीको नाम लेख्नुहोस्'**
+  String get mandaliNeedMandaliName;
+
   /// No description provided for @retry.
   ///
   /// In ne, this message translates to:
@@ -631,6 +661,12 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'{done} / {total} भजन'**
   String syncProgress(String done, String total);
+
+  /// A fast or rite for the dead, where a greeting would be wrong
+  ///
+  /// In ne, this message translates to:
+  /// **'आज {festivalName}'**
+  String festivalObservance(String festivalName);
 
   /// No description provided for @festivalGreeting.
   ///
@@ -776,6 +812,30 @@ abstract class AppLocalizations {
   /// **'मण्डली बनाउनुहोस्'**
   String get mandaliCreate;
 
+  /// Mandali: shown in place of the create form when there is no account
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली बनाउन साइन इन गर्नुहोस्'**
+  String get mandaliSignInTitle;
+
+  /// Mandali: why creating a group needs a Google account
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंले बनाउनुभएको मण्डली तपाईंकै खातामा जोडिन्छ। साइन इन गरेपछि नयाँ फोनबाट पनि त्यही मण्डली खोल्न सकिन्छ — यो फोन हरायो वा फेरियो भने पनि मण्डली र तपाईंको प्रतिनिधि अधिकार हराउँदैन।'**
+  String get mandaliSignInWhy;
+
+  /// Mandali: the sign-in button on the create screen
+  ///
+  /// In ne, this message translates to:
+  /// **'Google बाट साइन इन गर्नुहोस्'**
+  String get mandaliSignInAction;
+
+  /// Mandali: reassurance that joining stays open to everyone
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डलीमा जोडिन खाता चाहिँदैन। बनाउन मात्र चाहिन्छ।'**
+  String get mandaliSignInJoinNote;
+
   /// Mandali feature
   ///
   /// In ne, this message translates to:
@@ -893,7 +953,7 @@ abstract class AppLocalizations {
   /// Mandali feature
   ///
   /// In ne, this message translates to:
-  /// **'जोडिन यो QR क्यामेराले स्क्यान गर्नुहोस्'**
+  /// **'जोडिन अनुरोध गर्न यो QR क्यामेराले स्क्यान गर्नुहोस्। प्रतिनिधिले थप्नुहुनेछ।'**
   String get mandaliQrHelp;
 
   /// Mandali feature
@@ -1181,13 +1241,13 @@ abstract class AppLocalizations {
   /// Mandali feature
   ///
   /// In ne, this message translates to:
-  /// **'जोडिँदै…'**
+  /// **'पठाउँदै…'**
   String get mandaliJoining;
 
   /// Mandali feature
   ///
   /// In ne, this message translates to:
-  /// **'जोडिन सकिएन, फेरि प्रयास गर्नुहोस्'**
+  /// **'अनुरोध पठाउन सकिएन, फेरि प्रयास गर्नुहोस्'**
   String get mandaliJoinFailed;
 
   /// Mandali feature
@@ -1375,6 +1435,24 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'भजनको बोल कति ठूलो देखिने'**
   String get settingsFontHelp;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'विज्ञापन गोपनीयता'**
+  String get adPrivacy;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'विज्ञापनबारे दिएको अनुमति बदल्नुहोस्'**
+  String get adPrivacyHelp;
+
+  /// Settings
+  ///
+  /// In ne, this message translates to:
+  /// **'खोल्न सकिएन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।'**
+  String get adPrivacyFailed;
 
   /// Settings
   ///
@@ -1939,6 +2017,276 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'{title} कपी भयो'**
   String mantraCopied(String title);
+
+  /// No description provided for @mandaliEdit.
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली सम्पादन गर्नुहोस्'**
+  String get mandaliEdit;
+
+  /// No description provided for @mandaliEditMember.
+  ///
+  /// In ne, this message translates to:
+  /// **'नाम सच्याउनुहोस्'**
+  String get mandaliEditMember;
+
+  /// No description provided for @mandaliMemberName.
+  ///
+  /// In ne, this message translates to:
+  /// **'नाम'**
+  String get mandaliMemberName;
+
+  /// No description provided for @mandaliHousePlace.
+  ///
+  /// In ne, this message translates to:
+  /// **'कीर्तन हुने ठाउँ (ऐच्छिक)'**
+  String get mandaliHousePlace;
+
+  /// No description provided for @mandaliSaved.
+  ///
+  /// In ne, this message translates to:
+  /// **'सेभ भयो'**
+  String get mandaliSaved;
+
+  /// No description provided for @mandaliRsvpClear.
+  ///
+  /// In ne, this message translates to:
+  /// **'मेरो जवाफ हटाउनुहोस्'**
+  String get mandaliRsvpClear;
+
+  /// No description provided for @mandaliRsvpCleared.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंको जवाफ हटाइयो'**
+  String get mandaliRsvpCleared;
+
+  /// No description provided for @kindMantra.
+  ///
+  /// In ne, this message translates to:
+  /// **'मन्त्र'**
+  String get kindMantra;
+
+  /// No description provided for @kindPuja.
+  ///
+  /// In ne, this message translates to:
+  /// **'पूजा'**
+  String get kindPuja;
+
+  /// No description provided for @kindGita.
+  ///
+  /// In ne, this message translates to:
+  /// **'गीता'**
+  String get kindGita;
+
+  /// No description provided for @settingsNotifications.
+  ///
+  /// In ne, this message translates to:
+  /// **'सूचना'**
+  String get settingsNotifications;
+
+  /// No description provided for @dailyVerse.
+  ///
+  /// In ne, this message translates to:
+  /// **'दैनिक गीता श्लोक'**
+  String get dailyVerse;
+
+  /// No description provided for @dailyVerseHelp.
+  ///
+  /// In ne, this message translates to:
+  /// **'हरेक बिहान ६ बजे (नेपाली समय) एउटा श्लोक'**
+  String get dailyVerseHelp;
+
+  /// No description provided for @notificationsBlocked.
+  ///
+  /// In ne, this message translates to:
+  /// **'फोनको सेटिङमा यो एपका सूचना बन्द छन्। श्लोक आउन त्यहाँ खोल्नुहोस्।'**
+  String get notificationsBlocked;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In ne, this message translates to:
+  /// **'खाता मेटाउनुहोस्'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountQuestion.
+  ///
+  /// In ne, this message translates to:
+  /// **'खाता मेटाउने?'**
+  String get deleteAccountQuestion;
+
+  /// No description provided for @deleteAccountBody.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंको खाता, बुकमार्क, मण्डलीको सदस्यता र हाजिरी जवाफ, पठाउनुभएका सुझाव र एप प्रयोगको विवरण मेटिनेछन्।\n\nतपाईं मात्र प्रतिनिधि भएको मण्डलीमा पालोको अर्को सदस्य प्रतिनिधि बन्नेछ। अरू सदस्य नभएको मण्डली मेटिनेछ।\n\nयो फिर्ता हुँदैन।'**
+  String get deleteAccountBody;
+
+  /// No description provided for @deleteAccountWorking.
+  ///
+  /// In ne, this message translates to:
+  /// **'खाता मेटाउँदै…'**
+  String get deleteAccountWorking;
+
+  /// No description provided for @deleteAccountDone.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंको खाता मेटाइयो।'**
+  String get deleteAccountDone;
+
+  /// No description provided for @deleteAccountFailed.
+  ///
+  /// In ne, this message translates to:
+  /// **'खाता मेटाउन सकिएन। इन्टरनेट हेरेर फेरि प्रयास गर्नुहोस्, वा bhajansangraha.org/privacy मा दिइएको ठेगानामा लेख्नुहोस्।'**
+  String get deleteAccountFailed;
+
+  /// No description provided for @mandaliAskJoin.
+  ///
+  /// In ne, this message translates to:
+  /// **'जोडिन अनुरोध गर्नुहोस्'**
+  String get mandaliAskJoin;
+
+  /// No description provided for @mandaliAskSentTitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'अनुरोध पठाइयो'**
+  String get mandaliAskSentTitle;
+
+  /// No description provided for @mandaliAskSentBody.
+  ///
+  /// In ne, this message translates to:
+  /// **'{name} को प्रतिनिधिले तपाईंलाई थप्नुपर्छ। थपिएपछि एपले खबर गर्नेछ।'**
+  String mandaliAskSentBody(String name);
+
+  /// No description provided for @mandaliAskSavedTitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'अझै पठाइएको छैन'**
+  String get mandaliAskSavedTitle;
+
+  /// No description provided for @mandaliAskQueued.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंको अनुरोध यो फोनमा सेभ छ। इन्टरनेट आएपछि पठाइनेछ।'**
+  String get mandaliAskQueued;
+
+  /// No description provided for @mandaliOk.
+  ///
+  /// In ne, this message translates to:
+  /// **'हुन्छ'**
+  String get mandaliOk;
+
+  /// No description provided for @mandaliWaiting.
+  ///
+  /// In ne, this message translates to:
+  /// **'प्रतिनिधिले थप्न बाँकी छ'**
+  String get mandaliWaiting;
+
+  /// No description provided for @mandaliNotAdded.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंलाई थपिएन। प्रतिनिधिसँग कुरा गर्नुहोस्।'**
+  String get mandaliNotAdded;
+
+  /// No description provided for @mandaliHide.
+  ///
+  /// In ne, this message translates to:
+  /// **'यो सूचीबाट हटाउनुहोस्'**
+  String get mandaliHide;
+
+  /// No description provided for @mandaliCancelRequest.
+  ///
+  /// In ne, this message translates to:
+  /// **'अनुरोध रद्द गर्नुहोस्'**
+  String get mandaliCancelRequest;
+
+  /// No description provided for @mandaliCancelRequestBody.
+  ///
+  /// In ne, this message translates to:
+  /// **'{name} मा जोडिने तपाईंको अनुरोध हट्नेछ।'**
+  String mandaliCancelRequestBody(String name);
+
+  /// No description provided for @mandaliKeepWaiting.
+  ///
+  /// In ne, this message translates to:
+  /// **'पर्खनुहोस्'**
+  String get mandaliKeepWaiting;
+
+  /// No description provided for @mandaliRequests.
+  ///
+  /// In ne, this message translates to:
+  /// **'जोडिन अनुरोध'**
+  String get mandaliRequests;
+
+  /// No description provided for @mandaliRequestLineHelp.
+  ///
+  /// In ne, this message translates to:
+  /// **'थपिएको मानिस लाइनको अन्त्यमा जान्छ। पछि सार्न सकिन्छ।'**
+  String get mandaliRequestLineHelp;
+
+  /// No description provided for @mandaliApprove.
+  ///
+  /// In ne, this message translates to:
+  /// **'थप्नुहोस्'**
+  String get mandaliApprove;
+
+  /// No description provided for @mandaliDecline.
+  ///
+  /// In ne, this message translates to:
+  /// **'नथप्नुहोस्'**
+  String get mandaliDecline;
+
+  /// No description provided for @mandaliDeclineQuestion.
+  ///
+  /// In ne, this message translates to:
+  /// **'{name} लाई मण्डलीमा नथप्ने?'**
+  String mandaliDeclineQuestion(String name);
+
+  /// No description provided for @mandaliAdded.
+  ///
+  /// In ne, this message translates to:
+  /// **'{name} लाई थपियो'**
+  String mandaliAdded(String name);
+
+  /// No description provided for @mandaliAddedAt.
+  ///
+  /// In ne, this message translates to:
+  /// **'{name} लाई थपियो, लाइनमा {number} नम्बर'**
+  String mandaliAddedAt(String name, String number);
+
+  /// No description provided for @mandaliDeclined.
+  ///
+  /// In ne, this message translates to:
+  /// **'{name} लाई थपिएन'**
+  String mandaliDeclined(String name);
+
+  /// No description provided for @mandaliAddFailed.
+  ///
+  /// In ne, this message translates to:
+  /// **'थप्न सकिएन। इन्टरनेट हेरेर फेरि प्रयास गर्नुहोस्।'**
+  String get mandaliAddFailed;
+
+  /// No description provided for @mandaliRequestGone.
+  ///
+  /// In ne, this message translates to:
+  /// **'यो अनुरोधको जवाफ दिइसकिएको वा रद्द भइसकेको छ'**
+  String get mandaliRequestGone;
+
+  /// No description provided for @mandaliRequestNotice.
+  ///
+  /// In ne, this message translates to:
+  /// **'{name} ले जोडिन अनुरोध गर्नुभयो'**
+  String mandaliRequestNotice(String name);
+
+  /// No description provided for @mandaliRequestNoticeMany.
+  ///
+  /// In ne, this message translates to:
+  /// **'{count} जनाले जोडिन अनुरोध गर्नुभएको छ'**
+  String mandaliRequestNoticeMany(String count);
+
+  /// No description provided for @mandaliAddedNotice.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंलाई मण्डलीमा थपियो'**
+  String get mandaliAddedNotice;
 }
 
 class _AppLocalizationsDelegate

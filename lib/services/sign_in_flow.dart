@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import 'auth_service.dart';
 import 'bookmark_service.dart';
+import 'my_mandalis.dart';
 import 'prefs_service.dart';
 
 /// Signs in with Google from one of the prompts, and says what happened.
@@ -23,13 +24,15 @@ import 'prefs_service.dart';
 /// is carried across to it. See [IdentityTransfer].
 ///
 /// Returns the signed-in user, or null if nothing changed. Also reconciles
-/// bookmarks and synced font size, which all three callers were repeating.
+/// bookmarks, synced font size and the list of mandalis this account is in,
+/// which all three callers were repeating.
 Future<fb.User?> signInAndReport(BuildContext context) async {
   final l10n = AppLocalizations.of(context)!;
   final messenger = ScaffoldMessenger.of(context);
 
-  void say(String message) =>
-      messenger.showSnackBar(SnackBar(content: Text(message)));
+  void say(String message, {int seconds = 4}) => messenger.showSnackBar(
+    SnackBar(content: Text(message), duration: Duration(seconds: seconds)),
+  );
 
   try {
     final result = await AuthService.instance.signInWithGoogleDetailed();
@@ -50,15 +53,33 @@ Future<fb.User?> signInAndReport(BuildContext context) async {
     final user = result.user;
     if (user == null) return null;
 
-    await BookmarkService.instance.reconcile(user.uid);
-    await PrefsService.instance.syncFontSizeOnSignIn(user.uid);
+    // Signed in from here on, whatever happens below. These three used to
+    // share the catch at the bottom, so a hiccup fetching bookmarks told
+    // somebody who WAS signed in that signing in had failed.
+    var synced = true;
+    try {
+      await Future.wait([
+        BookmarkService.instance.reconcile(user.uid),
+        PrefsService.instance.syncFontSizeOnSignIn(user.uid),
+        // Brings back the mandalis of this account, including ones joined or
+        // created on a phone this person no longer has.
+        MyMandalis.instance.syncWithAccount(user.uid),
+      ]).timeout(const Duration(seconds: 12));
+    } catch (e) {
+      debugPrint('Sync after sign-in did not finish: $e');
+      synced = false;
+    }
 
-    say(switch (result.outcome) {
-      SignInOutcome.linked => l10n.settingsLinked,
-      SignInOutcome.transferred => l10n.settingsTransferred,
-      SignInOutcome.transferPending => l10n.settingsTransferPending,
-      _ => l10n.signedInAndSynced(user.displayName ?? ''),
-    });
+    say(
+      switch (result.outcome) {
+        SignInOutcome.linked => l10n.settingsLinked,
+        SignInOutcome.transferred => l10n.settingsTransferred,
+        SignInOutcome.transferPending => l10n.settingsTransferPending,
+        _ when !synced => l10n.signedInSyncLater,
+        _ => l10n.signedInAndSynced(user.displayName ?? ''),
+      },
+      seconds: result.outcome == SignInOutcome.transferPending ? 8 : 4,
+    );
     return user;
   } catch (_) {
     say(l10n.signInFailed);

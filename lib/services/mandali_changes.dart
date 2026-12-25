@@ -37,10 +37,32 @@ class MandaliChanges {
   /// The first time a mandali is seen there is nothing to compare against, so
   /// it records the baseline and reports nothing — otherwise joining a group
   /// with eight weeks already planned would fire eight notifications at once.
+  /// The fields of a stored [_fingerprint].
+  ///
+  /// Read from the end: the venue is free text and may itself contain the
+  /// separator, the three fields after it never do.
+  static ({String venue, DateTime? at, String status, bool isMandir}) _read(
+    String fingerprint,
+  ) {
+    final parts = fingerprint.split('|');
+    if (parts.length < 4) {
+      return (venue: parts.first, at: null, status: '', isMandir: false);
+    }
+    final n = parts.length;
+    final ms = int.tryParse(parts[n - 3]) ?? 0;
+    return (
+      venue: parts.sublist(0, n - 3).join('|'),
+      at: ms == 0 ? null : DateTime.fromMillisecondsSinceEpoch(ms),
+      status: parts[n - 2],
+      isMandir: parts[n - 1] == 'true',
+    );
+  }
+
   List<MandaliChange> diffAndStore(
     String mandaliId,
-    List<MandaliSession> sessions,
-  ) {
+    List<MandaliSession> sessions, {
+    DateTime? now,
+  }) {
     final box = HiveService.instance.metaBox;
     final raw = box.get(_key(mandaliId));
     final previous = raw == null ? null : Map<String, String>.from(raw as Map);
@@ -64,9 +86,9 @@ class MandaliChanges {
       }
       if (before == entry.value) continue;
 
-      final parts = before.split('|');
-      final wasStatus = parts.length > 2 ? parts[2] : '';
-      final wasMandir = parts.length > 3 ? parts[3] == 'true' : false;
+      final was = _read(before);
+      final wasStatus = was.status;
+      final wasMandir = was.isMandir;
 
       // Order matters: "it started" is the most useful thing to say about a
       // session that both started and had its venue tidied up.
@@ -88,11 +110,16 @@ class MandaliChanges {
 
     for (final id in previous.keys) {
       if (!current.containsKey(id)) {
-        final parts = (previous[id] ?? '').split('|');
-        final wasStatus = parts.length > 2 ? parts[2] : '';
+        final was = _read(previous[id] ?? '');
         // A session that was already finished has simply been tidied away.
-        if (wasStatus == 'done') continue;
-        changes.add(MandaliChange(MandaliChangeKind.cancelled, parts.first));
+        if (was.status == 'done') continue;
+        // So has one whose evening has passed. Nobody marks most kirtans
+        // done by hand, and the programme only reaches back a week — so
+        // without this every one of them would be announced as cancelled
+        // about a week after it had happily taken place.
+        final at = was.at;
+        if (at != null && at.isBefore(now ?? DateTime.now())) continue;
+        changes.add(MandaliChange(MandaliChangeKind.cancelled, was.venue));
       }
     }
 

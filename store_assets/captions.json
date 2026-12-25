@@ -1,0 +1,24 @@
+{
+  "ne": {
+    "01_lyrics":  "<b>देवनागरी</b> र <b>रोमन</b><br>दुवैमा",
+    "02_mandali": "<b>भजन मण्डली</b><br>सजिलै चलाउनुहोस्",
+    "03_list":    "<b>४०० भन्दा बढी</b><br>भजन र श्लोक",
+    "04_kirtan":  "<b>कीर्तनको</b><br>दिन, समय र घर",
+    "05_gita":    "<b>श्रीमद्भगवद्गीताका</b><br>श्लोक",
+    "06_offline": "<b>इन्टरनेट नभए पनि</b><br>चल्छ",
+    "07_dark":    "<b>राति पनि</b><br>पढ्न सजिलो",
+    "08_search":  "<b>नाम वा हरफले</b><br>खोज्नुहोस्",
+    "feature": { "title": "भजन संग्रह", "line": "नेपाली भजन, आरती र श्लोक" }
+  },
+  "en": {
+    "01_lyrics":  "In <b>Devanagari</b><br>and <b>Roman</b>",
+    "02_mandali": "Run your <b>bhajan<br>mandali</b> with ease",
+    "03_list":    "<b>Over 400</b><br>bhajans and shloks",
+    "04_kirtan":  "<b>Kirtan</b> day,<br>time and house",
+    "05_gita":    "Shloks from the<br><b>Bhagavad Gita</b>",
+    "06_offline": "Works <b>without<br>internet</b>",
+    "07_dark":    "<b>Easy to read</b><br>at night, too",
+    "08_search":  "Search by <b>name</b><br>or <b>first line</b>",
+    "feature": { "title": "Bhajan Sangraha", "line": "Nepali bhajans, aarti and shloks" }
+  }
+}

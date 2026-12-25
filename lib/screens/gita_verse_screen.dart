@@ -6,10 +6,12 @@ import '../l10n/app_localizations.dart';
 import '../models/gita_chapter.dart';
 import '../models/gita_quote.dart';
 import '../services/bhajan_features.dart';
+import '../services/bookmark_service.dart';
 import '../services/usage_tracker.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_dates.dart';
 import '../widgets/beta_badge.dart';
+import '../widgets/save_button.dart';
 
 /// One verse, in full.
 ///
@@ -87,7 +89,7 @@ class _GitaVerseScreenState extends State<GitaVerseScreen> {
       return q.chapterVerse ?? '';
     }
     final chapter = l10n.gitaChapter(AppDates.number(q.chapter, locale));
-    final verse = l10n.gitaVerseLabel(AppDates.number(q.verse, locale));
+    final verse = l10n.gitaVerseLabel(AppDates.number(q.verseSpan, locale));
     return '$chapter, $verse';
   }
 
@@ -121,11 +123,7 @@ class _GitaVerseScreenState extends State<GitaVerseScreen> {
           ).titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
         actions: [
-          // The badge travels with the verse, not just the chapter list:
-          // this is the screen where a wrong character would be read, and
-          // it can be arrived at straight from the home card.
-          const Center(child: BetaBadge()),
-          const SizedBox(width: 6),
+          SaveButton(bookmarkKey: BookmarkService.gitaKey(_quote.id)),
           IconButton(
             tooltip: l10n.copyTooltip,
             icon: const Icon(Icons.copy_rounded),
@@ -193,14 +191,23 @@ class _VerseBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
-        if (chapterTitle != null)
-          Text(
-            chapterTitle,
-            style: dev.titleSmall?.copyWith(
-              color: scheme.tertiary,
-              fontWeight: FontWeight.w700,
+        // The badge travels with the verse, not just the chapter list: this is
+        // the screen where a wrong character would be read, and it can be
+        // arrived at straight from the home card.
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                chapterTitle ?? '',
+                style: dev.titleSmall?.copyWith(
+                  color: scheme.tertiary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-          ),
+            const BetaBadge(),
+          ],
+        ),
 
         // The speaker, above the verse rather than below it: it is the
         // frame you read the verse inside, so arriving at it afterwards is

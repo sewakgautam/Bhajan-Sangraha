@@ -4,10 +4,10 @@ import '../l10n/app_localizations.dart';
 import '../models/puja.dart';
 import '../services/bhajan_features.dart';
 import '../services/hive_service.dart';
-import '../services/sync_service.dart';
 import '../services/usage_tracker.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_dates.dart';
+import '../widgets/action_feedback.dart';
 import '../widgets/beta_badge.dart';
 import '../widgets/branded_app_bar_title.dart';
 import 'puja_detail_screen.dart';
@@ -49,7 +49,7 @@ class _PujaListScreenState extends State<PujaListScreen> {
   }
 
   Future<void> _refresh() async {
-    await SyncService.instance.forceRefresh();
+    await refreshCorpus(context);
     if (!mounted) return;
     setState(() {});
   }

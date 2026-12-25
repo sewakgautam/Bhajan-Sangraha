@@ -19,6 +19,15 @@ class BookmarkService {
   /// construction outside this helper.
   String _scopedKey(String uid, String bhajanId) => '$uid:$bhajanId';
 
+  // What a bookmark is of. A bhajan or shlok is saved under its bare document
+  // id, as every bookmark was before the others could be saved; mantras, pujas
+  // and verses have ids of their own that could coincide, so theirs carry the
+  // kind. Builds that do not know a kind leave it out of the list and out of
+  // nothing else.
+  static String mantraKey(String id) => 'mantra:$id';
+  static String pujaKey(String id) => 'puja:$id';
+  static String gitaKey(String id) => 'gita:$id';
+
   /// Bookmarking requires sign-in, so bookmark state is only meaningful
   /// while signed in. Callers must check auth state before displaying it.
   bool isBookmarked(String bhajanId, {required String uid}) =>
@@ -67,6 +76,9 @@ class BookmarkService {
       synced: false,
     );
     await box.put(_scopedKey(uid, bhajanId), bookmark);
+    // Saved again before an earlier removal got through: that removal must
+    // not go ahead now and take the new one with it.
+    await _setPending(uid, _pending(uid)..remove(bhajanId));
     unawaited(_pushAdd(bhajanId, uid, bookmark));
   }
 
@@ -84,73 +96,130 @@ class BookmarkService {
   }
 
   Future<void> remove(String bhajanId, {required String uid}) async {
+    await _setPending(uid, {..._pending(uid), bhajanId});
     await HiveService.instance.bookmarksBox.delete(_scopedKey(uid, bhajanId));
     unawaited(_pushRemove(bhajanId, uid));
   }
 
+  // Removals the server has not heard about, scoped to the account they were
+  // made in. They were one list for the whole phone, so on a shared one the
+  // next person to sign in had the same bhajans deleted from THEIR account.
+  Set<String> _pending(String uid) => {
+    for (final entry in HiveService.instance.getPendingDeletes())
+      if (entry.startsWith('$uid:')) entry.substring(uid.length + 1),
+  };
+
+  Future<void> _setPending(String uid, Set<String> ids) =>
+      HiveService.instance.setPendingDeletes([
+        for (final entry in HiveService.instance.getPendingDeletes())
+          if (entry.contains(':') && !entry.startsWith('$uid:')) entry,
+        for (final id in ids) _scopedKey(uid, id),
+      ]);
+
+  static const _timeout = Duration(seconds: 10);
+
+  /// Written down before it is attempted, not after it fails: offline the
+  /// attempt does not fail, it waits, and closing the app meanwhile lost
+  /// all trace of it. The bookmark then came back from the server.
   Future<void> _pushRemove(String bhajanId, String uid) async {
     try {
       await _remoteFor(uid).doc(bhajanId).delete();
+      await _setPending(uid, _pending(uid)..remove(bhajanId));
     } catch (e) {
-      final pending = HiveService.instance.getPendingDeletes();
-      if (!pending.contains(bhajanId)) {
-        await HiveService.instance.setPendingDeletes([...pending, bhajanId]);
-      }
+      debugPrint('Bookmark removal not sent for $bhajanId: $e');
     }
   }
 
-  /// Runs on sign-in and on app open while signed in: pushes unsynced local
-  /// bookmarks, retries queued deletes, then unions in remote bookmarks that
-  /// aren't present locally. Bookmarks are additive by nature — no vector
-  /// clocks needed, last-write-wins is fine.
-  Future<void> reconcile(String uid) async {
-    final box = HiveService.instance.bookmarksBox;
-    final remote = _remoteFor(uid);
+  final Map<String, Future<void>> _reconciling = {};
 
-    final pending = HiveService.instance.getPendingDeletes();
-    final stillPending = <String>[];
-    for (final bhajanId in pending) {
-      try {
-        await remote.doc(bhajanId).delete();
-      } catch (e) {
-        stillPending.add(bhajanId);
+  /// Makes this phone and the account agree. Runs on sign-in, on app open,
+  /// on returning to the app, and whenever the phone comes back online.
+  ///
+  /// Changes made here go up first. Then the account's list is the truth:
+  /// what is missing here is added, and what was once in the account and no
+  /// longer is was removed on another phone, so it goes from this one too.
+  Future<void> reconcile(String uid) =>
+      _reconciling[uid] ??= _reconcile(uid).whenComplete(() {
+        _reconciling.remove(uid);
+      });
+
+  Future<void> _reconcile(String uid) async {
+    try {
+      final remote = _remoteFor(uid);
+      for (final bhajanId in _pending(uid)) {
+        await remote.doc(bhajanId).delete().timeout(_timeout);
+        await _setPending(uid, _pending(uid)..remove(bhajanId));
       }
-    }
-    await HiveService.instance.setPendingDeletes(stillPending);
 
-    for (final bookmark in getAll(uid: uid).where((b) => !b.synced).toList()) {
-      try {
+      for (final bookmark in getAll(uid: uid).where((b) => !b.synced)) {
         await remote.doc(bookmark.bhajanId).set({
           'bhajan_id': bookmark.bhajanId,
           'bookmarked_at': FieldValue.serverTimestamp(),
-        });
+        }).timeout(_timeout);
         bookmark.synced = true;
-        await bookmark.save();
-      } catch (e) {
-        debugPrint('Push bookmark failed for ${bookmark.bhajanId}: $e');
+        // Removed while that was on its way.
+        if (bookmark.isInBox) await bookmark.save();
       }
-    }
 
-    try {
-      final snapshot = await remote.get();
-      for (final doc in snapshot.docs) {
-        final key = _scopedKey(uid, doc.id);
-        if (!box.containsKey(key)) {
-          await box.put(
-            key,
-            Bookmark(
-              bhajanId: doc.id,
-              bookmarkedAt: DateTime.now().millisecondsSinceEpoch,
-              synced: true,
-            ),
-          );
-        }
-      }
+      final known = getAll(uid: uid).where((b) => b.synced).toList();
+      // From the server or not at all. The cache can answer with an empty
+      // list, which here would read as "everything was removed".
+      final snapshot = await remote
+          .get(const GetOptions(source: Source.server))
+          .timeout(_timeout);
+      await applyRemote(
+        uid,
+        known: known,
+        remoteIds: {for (final doc in snapshot.docs) doc.id},
+      );
       await HiveService.instance
           .setLastBookmarkSyncAt(DateTime.now().millisecondsSinceEpoch);
     } catch (e) {
-      debugPrint('Pull bookmarks failed: $e');
+      // Offline, usually. Whatever was not sent is still marked as such and
+      // goes next time; carrying on would only wait out one timeout after
+      // another.
+      debugPrint('Bookmarks not synced: $e');
     }
+  }
+
+  /// [known] is what this phone held as synced BEFORE asking, so that a
+  /// bookmark added while the answer was on its way is not taken for one
+  /// that was removed elsewhere.
+  @visibleForTesting
+  Future<void> applyRemote(
+    String uid, {
+    required List<Bookmark> known,
+    required Set<String> remoteIds,
+  }) async {
+    final box = HiveService.instance.bookmarksBox;
+    for (final bookmark in known) {
+      if (remoteIds.contains(bookmark.bhajanId)) continue;
+      // Still the same one, not taken off and saved again since.
+      if (bookmark.isInBox) await bookmark.delete();
+    }
+    final removedHere = _pending(uid);
+    for (final id in remoteIds) {
+      final key = _scopedKey(uid, id);
+      if (box.containsKey(key) || removedHere.contains(id)) continue;
+      await box.put(
+        key,
+        Bookmark(
+          bhajanId: id,
+          bookmarkedAt: DateTime.now().millisecondsSinceEpoch,
+          synced: true,
+        ),
+      );
+    }
+  }
+
+  /// Takes a deleted account's bookmarks off this phone.
+  Future<void> forgetAccount(String uid) async {
+    final box = HiveService.instance.bookmarksBox;
+    await box.deleteAll([
+      for (final key in box.keys)
+        if (key.toString().startsWith('$uid:')) key,
+    ]);
+    await _setPending(uid, const {});
   }
 
   /// BookmarkService holds no in-memory bookmark cache — every read goes

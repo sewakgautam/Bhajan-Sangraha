@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import 'hive_service.dart';
+import 'join_requests.dart';
 import 'my_mandalis.dart';
 
 /// Carries an anonymous identity's mandali membership onto a real account.
@@ -31,12 +32,18 @@ class IdentityTransfer {
 
   static const _tokenKey = 'identity_transfer.token';
   static const _idsKey = 'identity_transfer.mandali_ids';
+  static const _asksKey = 'identity_transfer.mandali_requests';
 
   /// Injectable so the orchestration can be tested without Firebase.
   Future<Map<String, dynamic>> Function(String name, Map<String, dynamic> args)
   callFunction = (name, args) async {
     final result = await FirebaseFunctions.instance
-        .httpsCallable(name)
+        .httpsCallable(
+          name,
+          // The default is a minute, spent behind a sign-in button that
+          // looks dead. An unfinished move is picked up on the next launch.
+          options: HttpsCallableOptions(timeout: const Duration(seconds: 20)),
+        )
         .call<Map<String, dynamic>>(args);
     return result.data;
   };
@@ -57,15 +64,21 @@ class IdentityTransfer {
   /// caller should not go ahead with the switch.
   Future<bool> prepare() async {
     final ids = MyMandalis.instance.ids;
+    // Requests still waiting for an answer move the same way.
+    final asks = {
+      for (final p in JoinRequests.instance.all)
+        if (!p.declined) p.id: p.name,
+    };
     try {
       final data = await callFunction('prepareIdentityTransfer', {
-        'mandaliIds': ids,
+        'mandaliIds': [...ids, ...asks.keys.where((id) => !ids.contains(id))],
       });
       final token = data['token'];
       if (token is! String || token.isEmpty) return false;
       final box = HiveService.instance.metaBox;
       await box.put(_tokenKey, token);
       await box.put(_idsKey, ids);
+      await box.put(_asksKey, asks);
       return true;
     } catch (_) {
       return false;
@@ -108,6 +121,14 @@ class IdentityTransfer {
         }
       }
     }
+    final asks = box.get(_asksKey);
+    if (asks is Map) {
+      for (final MapEntry(:key, :value) in asks.entries) {
+        await JoinRequests.instance.put(
+          PendingJoin(id: '$key', name: '$value'),
+        );
+      }
+    }
     await _clear();
     return true;
   }
@@ -123,5 +144,6 @@ class IdentityTransfer {
     final box = HiveService.instance.metaBox;
     await box.delete(_tokenKey);
     await box.delete(_idsKey);
+    await box.delete(_asksKey);
   }
 }

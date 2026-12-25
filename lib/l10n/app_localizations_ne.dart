@@ -48,7 +48,7 @@ class AppLocalizationsNe extends AppLocalizations {
   String get allCategory => 'सबै';
 
   @override
-  String get searchHint => 'भजन खोज्नुहोस्...';
+  String get searchHint => 'भजन, मन्त्र, पूजा, गीता खोज्नुहोस्';
 
   @override
   String get noResults => 'कुनै नतिजा फेला परेन।';
@@ -128,7 +128,7 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get noBookmarksYet =>
-      'अहिलेसम्म कुनै बुकमार्क छैन। यहाँ सेभ गर्न कुनै पनि भजनमा ⭐ थिच्नुहोस्।';
+      'अहिलेसम्म कुनै बुकमार्क छैन। भजन, श्लोक, मन्त्र, पूजा वा गीताको श्लोकमा बुकमार्क चिन्ह थिच्नुहोस्, र त्यो यहाँ आउनेछ।';
 
   @override
   String get navHome => 'गृह';
@@ -289,11 +289,35 @@ class AppLocalizationsNe extends AppLocalizations {
       'भजनहरू लोड गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच्नुहोस्।';
 
   @override
+  String get refreshFailed =>
+      'ताजा गर्न सकिएन। आफ्नो इन्टरनेट जडान जाँच्नुहोस्।';
+
+  @override
+  String get signedInSyncLater =>
+      'साइन इन भयो। इन्टरनेट राम्रो भएपछि बुकमार्क र मण्डली आउनेछन्।';
+
+  @override
+  String get sessionLost =>
+      'साइन इन हराएको छ। \"थप\" मा गएर फेरि साइन इन गर्नुहोस्।';
+
+  @override
+  String get savedWillSend =>
+      'यो फोनमा सुरक्षित भयो। इन्टरनेट जोडिएपछि सबैले देख्नेछन्।';
+
+  @override
+  String get mandaliNeedMandaliName => 'कृपया मण्डलीको नाम लेख्नुहोस्';
+
+  @override
   String get retry => 'फेरि प्रयास गर्नुहोस्';
 
   @override
   String syncProgress(String done, String total) {
     return '$done / $total भजन';
+  }
+
+  @override
+  String festivalObservance(String festivalName) {
+    return 'आज $festivalName';
   }
 
   @override
@@ -375,6 +399,20 @@ class AppLocalizationsNe extends AppLocalizations {
   String get mandaliCreate => 'मण्डली बनाउनुहोस्';
 
   @override
+  String get mandaliSignInTitle => 'मण्डली बनाउन साइन इन गर्नुहोस्';
+
+  @override
+  String get mandaliSignInWhy =>
+      'तपाईंले बनाउनुभएको मण्डली तपाईंकै खातामा जोडिन्छ। साइन इन गरेपछि नयाँ फोनबाट पनि त्यही मण्डली खोल्न सकिन्छ — यो फोन हरायो वा फेरियो भने पनि मण्डली र तपाईंको प्रतिनिधि अधिकार हराउँदैन।';
+
+  @override
+  String get mandaliSignInAction => 'Google बाट साइन इन गर्नुहोस्';
+
+  @override
+  String get mandaliSignInJoinNote =>
+      'मण्डलीमा जोडिन खाता चाहिँदैन। बनाउन मात्र चाहिन्छ।';
+
+  @override
   String get mandaliJoin => 'QR स्क्यान गरी जोडिनुहोस्';
 
   @override
@@ -432,7 +470,8 @@ class AppLocalizationsNe extends AppLocalizations {
   String get mandaliShowQr => 'जोडिनको लागि QR देखाउनुहोस्';
 
   @override
-  String get mandaliQrHelp => 'जोडिन यो QR क्यामेराले स्क्यान गर्नुहोस्';
+  String get mandaliQrHelp =>
+      'जोडिन अनुरोध गर्न यो QR क्यामेराले स्क्यान गर्नुहोस्। प्रतिनिधिले थप्नुहुनेछ।';
 
   @override
   String get mandaliCode => 'कोड';
@@ -590,10 +629,10 @@ class AppLocalizationsNe extends AppLocalizations {
   String get mandaliChecking => 'मण्डली खोजिँदै…';
 
   @override
-  String get mandaliJoining => 'जोडिँदै…';
+  String get mandaliJoining => 'पठाउँदै…';
 
   @override
-  String get mandaliJoinFailed => 'जोडिन सकिएन, फेरि प्रयास गर्नुहोस्';
+  String get mandaliJoinFailed => 'अनुरोध पठाउन सकिएन, फेरि प्रयास गर्नुहोस्';
 
   @override
   String get mandaliOffline =>
@@ -708,6 +747,16 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get settingsFontHelp => 'भजनको बोल कति ठूलो देखिने';
+
+  @override
+  String get adPrivacy => 'विज्ञापन गोपनीयता';
+
+  @override
+  String get adPrivacyHelp => 'विज्ञापनबारे दिएको अनुमति बदल्नुहोस्';
+
+  @override
+  String get adPrivacyFailed =>
+      'खोल्न सकिएन। इन्टरनेट जाँचेर फेरि प्रयास गर्नुहोस्।';
 
   @override
   String get settingsSources => 'स्रोत र श्रेय';
@@ -1036,4 +1085,162 @@ class AppLocalizationsNe extends AppLocalizations {
   String mantraCopied(String title) {
     return '$title कपी भयो';
   }
+
+  @override
+  String get mandaliEdit => 'मण्डली सम्पादन गर्नुहोस्';
+
+  @override
+  String get mandaliEditMember => 'नाम सच्याउनुहोस्';
+
+  @override
+  String get mandaliMemberName => 'नाम';
+
+  @override
+  String get mandaliHousePlace => 'कीर्तन हुने ठाउँ (ऐच्छिक)';
+
+  @override
+  String get mandaliSaved => 'सेभ भयो';
+
+  @override
+  String get mandaliRsvpClear => 'मेरो जवाफ हटाउनुहोस्';
+
+  @override
+  String get mandaliRsvpCleared => 'तपाईंको जवाफ हटाइयो';
+
+  @override
+  String get kindMantra => 'मन्त्र';
+
+  @override
+  String get kindPuja => 'पूजा';
+
+  @override
+  String get kindGita => 'गीता';
+
+  @override
+  String get settingsNotifications => 'सूचना';
+
+  @override
+  String get dailyVerse => 'दैनिक गीता श्लोक';
+
+  @override
+  String get dailyVerseHelp => 'हरेक बिहान ६ बजे (नेपाली समय) एउटा श्लोक';
+
+  @override
+  String get notificationsBlocked =>
+      'फोनको सेटिङमा यो एपका सूचना बन्द छन्। श्लोक आउन त्यहाँ खोल्नुहोस्।';
+
+  @override
+  String get deleteAccount => 'खाता मेटाउनुहोस्';
+
+  @override
+  String get deleteAccountQuestion => 'खाता मेटाउने?';
+
+  @override
+  String get deleteAccountBody =>
+      'तपाईंको खाता, बुकमार्क, मण्डलीको सदस्यता र हाजिरी जवाफ, पठाउनुभएका सुझाव र एप प्रयोगको विवरण मेटिनेछन्।\n\nतपाईं मात्र प्रतिनिधि भएको मण्डलीमा पालोको अर्को सदस्य प्रतिनिधि बन्नेछ। अरू सदस्य नभएको मण्डली मेटिनेछ।\n\nयो फिर्ता हुँदैन।';
+
+  @override
+  String get deleteAccountWorking => 'खाता मेटाउँदै…';
+
+  @override
+  String get deleteAccountDone => 'तपाईंको खाता मेटाइयो।';
+
+  @override
+  String get deleteAccountFailed =>
+      'खाता मेटाउन सकिएन। इन्टरनेट हेरेर फेरि प्रयास गर्नुहोस्, वा bhajansangraha.org/privacy मा दिइएको ठेगानामा लेख्नुहोस्।';
+
+  @override
+  String get mandaliAskJoin => 'जोडिन अनुरोध गर्नुहोस्';
+
+  @override
+  String get mandaliAskSentTitle => 'अनुरोध पठाइयो';
+
+  @override
+  String mandaliAskSentBody(String name) {
+    return '$name को प्रतिनिधिले तपाईंलाई थप्नुपर्छ। थपिएपछि एपले खबर गर्नेछ।';
+  }
+
+  @override
+  String get mandaliAskSavedTitle => 'अझै पठाइएको छैन';
+
+  @override
+  String get mandaliAskQueued =>
+      'तपाईंको अनुरोध यो फोनमा सेभ छ। इन्टरनेट आएपछि पठाइनेछ।';
+
+  @override
+  String get mandaliOk => 'हुन्छ';
+
+  @override
+  String get mandaliWaiting => 'प्रतिनिधिले थप्न बाँकी छ';
+
+  @override
+  String get mandaliNotAdded => 'तपाईंलाई थपिएन। प्रतिनिधिसँग कुरा गर्नुहोस्।';
+
+  @override
+  String get mandaliHide => 'यो सूचीबाट हटाउनुहोस्';
+
+  @override
+  String get mandaliCancelRequest => 'अनुरोध रद्द गर्नुहोस्';
+
+  @override
+  String mandaliCancelRequestBody(String name) {
+    return '$name मा जोडिने तपाईंको अनुरोध हट्नेछ।';
+  }
+
+  @override
+  String get mandaliKeepWaiting => 'पर्खनुहोस्';
+
+  @override
+  String get mandaliRequests => 'जोडिन अनुरोध';
+
+  @override
+  String get mandaliRequestLineHelp =>
+      'थपिएको मानिस लाइनको अन्त्यमा जान्छ। पछि सार्न सकिन्छ।';
+
+  @override
+  String get mandaliApprove => 'थप्नुहोस्';
+
+  @override
+  String get mandaliDecline => 'नथप्नुहोस्';
+
+  @override
+  String mandaliDeclineQuestion(String name) {
+    return '$name लाई मण्डलीमा नथप्ने?';
+  }
+
+  @override
+  String mandaliAdded(String name) {
+    return '$name लाई थपियो';
+  }
+
+  @override
+  String mandaliAddedAt(String name, String number) {
+    return '$name लाई थपियो, लाइनमा $number नम्बर';
+  }
+
+  @override
+  String mandaliDeclined(String name) {
+    return '$name लाई थपिएन';
+  }
+
+  @override
+  String get mandaliAddFailed =>
+      'थप्न सकिएन। इन्टरनेट हेरेर फेरि प्रयास गर्नुहोस्।';
+
+  @override
+  String get mandaliRequestGone =>
+      'यो अनुरोधको जवाफ दिइसकिएको वा रद्द भइसकेको छ';
+
+  @override
+  String mandaliRequestNotice(String name) {
+    return '$name ले जोडिन अनुरोध गर्नुभयो';
+  }
+
+  @override
+  String mandaliRequestNoticeMany(String count) {
+    return '$count जनाले जोडिन अनुरोध गर्नुभएको छ';
+  }
+
+  @override
+  String get mandaliAddedNotice => 'तपाईंलाई मण्डलीमा थपियो';
 }

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:bhajan_sangraha/services/festival_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -67,6 +70,39 @@ void main() {
   test('picks the closest festival when two windows are near each other', () {
     final festival = service.activeFestival(now: DateTime(2026, 10, 12));
     expect(festival?.id, 'ghatasthapana_2026');
+  });
+
+  group('the shipped calendar', () {
+    setUp(
+      () => service.loadFromJsonString(
+        File('assets/festivals.json').readAsStringSync(),
+      ),
+    );
+
+    List<String> on(int y, int m, int d) => [
+      for (final f in service.activeFestivals(now: DateTime(y, m, d))) f.id,
+    ];
+
+    test('every entry has a date and an id of its own', () {
+      final all = (json.decode(File('assets/festivals.json').readAsStringSync())
+              as List)
+          .cast<Map<String, dynamic>>();
+      expect(all.where((e) => DateTime.tryParse(e['date'] ?? '') == null), []);
+      expect(all.map((e) => e['id']).toSet(), hasLength(all.length));
+    });
+
+    test('festivals that share a day are both shown', () {
+      expect(on(2027, 4, 14), ['new_year', 'chaite_dashain']);
+      expect(on(2027, 10, 30), containsAll(['mha_puja', 'nepal_sambat']));
+    });
+
+    test('a fast is mentioned on its day only', () {
+      expect(on(2027, 7, 14), ['ekadashi_2027_07_14']);
+      expect(on(2027, 7, 13), isEmpty);
+      expect(on(2027, 6, 13), isEmpty);
+      final f = service.activeFestival(now: DateTime(2027, 9, 16))!;
+      expect((f.id, f.isObservance), ('pitri_paksha', true));
+    });
   });
 
   test('skips entries with a missing date instead of crashing', () {

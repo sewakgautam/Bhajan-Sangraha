@@ -3,15 +3,109 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/bhajan.dart';
-import '../models/devotional_text.dart';
+import '../models/gita_chapter.dart';
+import '../models/gita_quote.dart';
 import '../models/shlok.dart';
 import '../services/bhajan_features.dart';
-import '../services/usage_tracker.dart';
 import '../services/hive_service.dart';
-import '../widgets/bhajan_card.dart';
-import 'bhajan_detail_screen.dart';
-import 'shlok_list_screen.dart';
+import '../services/usage_tracker.dart';
+import 'library_item.dart';
+
+/// Everything on the phone, searched as one: somebody typing "लिङ्गाष्टक" or
+/// "गायत्री" does not know or care which module it is filed under.
+///
+/// Built once when the screen opens, lowercased, so a query is one pass of
+/// `contains` and not a dozen throwaway strings per text.
+class LibrarySearch {
+  LibrarySearch() {
+    final hive = HiveService.instance;
+    // In the order results are listed. The Nepali bhajans lead, being the
+    // most sung; the few mantras and pujas come next so that they are not
+    // buried; then the 345 shloks, and the 663 verses of the Gita last.
+    for (final b in hive.bhajansByNumber()) {
+      _add(TextItem(b), [
+        b.titleDevanagari,
+        b.titleRoman,
+        b.firstLineDevanagari,
+        b.firstLineRoman,
+        ...b.keywords,
+      ]);
+    }
+    for (final m in hive.getMantras()) {
+      _add(MantraItem(m), [
+        m.titleDevanagari,
+        m.titleRoman,
+        m.deityDevanagari,
+        m.textDevanagari,
+        m.textRoman,
+      ]);
+    }
+    for (final p in hive.getPujas()) {
+      _add(PujaItem(p), [p.nameDevanagari, p.subtitleDevanagari, p.id]);
+    }
+    for (final Shlok s in hive.shloksByDeity()) {
+      _add(TextItem(s), [
+        s.titleDevanagari,
+        s.titleRoman,
+        s.firstLineDevanagari,
+        s.firstLineRoman,
+        ...s.keywords,
+      ]);
+    }
+    for (final q
+        in hive.getGitaQuotes()..sort((a, b) => a.number.compareTo(b.number))) {
+      _add(GitaItem(q), [
+        q.textDevanagari,
+        q.textRoman,
+        q.meaningDevanagari,
+        q.chapterName,
+        GitaChapters.devanagari(q.chapter),
+      ]);
+    }
+  }
+
+  final _items = <LibraryItem>[];
+  final _haystacks = <String>[];
+
+  void _add(LibraryItem item, List<String?> words) {
+    _items.add(item);
+    _haystacks.add(words.nonNulls.join('\u0000').toLowerCase());
+  }
+
+  List<LibraryItem> find(String typed) {
+    final query = typed.trim().toLowerCase();
+    if (query.isEmpty) return const [];
+
+    // "2.47", "२:४७", "2 47": a verse of the Gita, asked for by number.
+    final numbers = RegExp(r'^(\d{1,2})[\s.:,/-]+(\d{1,2})$').firstMatch(
+      query.replaceAllMapped(
+        RegExp('[०-९]'),
+        (m) => '${m[0]!.codeUnitAt(0) - 0x0966}',
+      ),
+    );
+    if (numbers != null) {
+      final chapter = int.parse(numbers[1]!);
+      final verse = int.parse(numbers[2]!);
+      return [
+        for (final item in _items)
+          if (item case GitaItem(
+            :final quote,
+          ) when quote.chapter == chapter && _covers(quote, verse))
+            item,
+      ];
+    }
+
+    return [
+      for (var i = 0; i < _items.length; i++)
+        if (_haystacks[i].contains(query)) _items[i],
+    ];
+  }
+
+  static bool _covers(GitaQuote quote, int verse) {
+    final span = quote.verseSpan.split('-').map(int.parse);
+    return verse >= span.first && verse <= span.last;
+  }
+}
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -22,62 +116,13 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   final _controller = TextEditingController();
+  late final _library = LibrarySearch();
   Timer? _debounce;
   String _query = '';
 
-  /// Both corpora, searched as one.
-  ///
-  /// Splitting the shlok out of `bhajans` must not narrow what a search
-  /// reaches: somebody typing "लिङ्गाष्टक" wants the stotra, and does not
-  /// know or care which collection it is a document in. Searching only the
-  /// bhajans here would have quietly taken this screen from 423 texts to
-  /// 78 — the kind of regression that reads as "the app lost my text".
-  ///
-  /// Bhajans first so the Nepali bhajans, which are the smaller and the
-  /// more-sung half, lead the results rather than being buried under 345
-  /// Sanskrit titles.
-  late final List<DevotionalText> _allBhajans = [
-    ...HiveService.instance.bhajansByNumber(),
-    ...HiveService.instance.shloksByDeity(),
-  ];
-
-  /// One lowercased haystack per text, built once when the screen opens.
-  ///
-  /// The filter used to lowercase the title, both first lines and every
-  /// keyword of every bhajan on each pass — around eight throwaway strings
-  /// per bhajan, so roughly 3,400 allocations per query across 423 of them,
-  /// and it ran from a build-time getter rather than once per query.
-  late final List<String> _haystacks = [
-    for (final b in _allBhajans)
-      [
-        b.titleDevanagari,
-        b.titleRoman,
-        if (b is Bhajan) ...[
-          b.firstLineDevanagari,
-          b.firstLineRoman,
-          ...b.keywords,
-        ] else if (b is Shlok) ...[
-          b.firstLineDevanagari,
-          b.firstLineRoman,
-          ...b.keywords,
-        ],
-      ].join('\u0000').toLowerCase(),
-  ];
-
-  /// Memoised so a rebuild that does not change the query — a theme switch,
-  /// the keyboard animating — does not refilter the corpus.
-  String? _resultsFor;
-  List<DevotionalText>? _resultsCache;
-
-  Map<String, String> _categoryLabels(BuildContext context) {
-    final isNepali = Localizations.localeOf(context).languageCode == 'ne';
-    return {
-      for (final entry in HiveService.instance.categoriesById().entries)
-        entry.key: isNepali
-            ? entry.value.nameDevanagari
-            : entry.value.nameEnglish,
-    };
-  }
+  /// Worked out when the query changes, not in build: a theme switch or the
+  /// keyboard sliding up does not search again.
+  List<LibraryItem> _results = const [];
 
   @override
   void dispose() {
@@ -90,27 +135,16 @@ class _SearchScreenState extends State<SearchScreen> {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 150), () {
       if (value.trim().isNotEmpty) UsageTracker.track(BhajanFeatures.search);
-      setState(() => _query = value.trim());
+      setState(() {
+        _query = value.trim();
+        _results = _library.find(_query);
+      });
     });
-  }
-
-  List<DevotionalText> get _results {
-    if (_query.isEmpty) return const [];
-    if (_resultsFor == _query && _resultsCache != null) return _resultsCache!;
-    final query = _query.toLowerCase();
-    final out = <DevotionalText>[];
-    for (var i = 0; i < _allBhajans.length; i++) {
-      if (_haystacks[i].contains(query)) out.add(_allBhajans[i]);
-    }
-    _resultsFor = _query;
-    return _resultsCache = out;
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final results = _results;
-    final categoryLabels = _categoryLabels(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -126,43 +160,12 @@ class _SearchScreenState extends State<SearchScreen> {
       ),
       body: _query.isEmpty
           ? const SizedBox.shrink()
-          : results.isEmpty
+          : _results.isEmpty
           ? Center(child: Text(l10n.noResults))
           : ListView.builder(
-              itemCount: results.length,
-              itemBuilder: (context, index) {
-                final bhajan = results[index];
-                // A bhajan is labelled by its category, a shlok by its
-                // deity — a shlok has no category any more, and `shlok`
-                // was never a useful label for one anyway.
-                final label = switch (bhajan) {
-                  Shlok(deity: final d) => shlokDeityLabel(d),
-                  Bhajan(category: final c) => categoryLabels[c] ?? c,
-                  _ => '',
-                };
-                return BhajanCard(
-                  bhajan: bhajan,
-                  categoryLabel: label,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => BhajanDetailScreen(
-                          bhajans: results,
-                          initialIndex: index,
-                          // The kind of the row actually tapped. Results
-                          // can mix the two, so swiping on from here may
-                          // cross from one kind to the other and keep
-                          // counting as the first — worth less than making
-                          // the reader itself per-item.
-                          kind: bhajan is Shlok
-                              ? TextKind.shlok
-                              : TextKind.bhajan,
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
+              itemCount: _results.length,
+              itemBuilder: (context, index) =>
+                  LibraryItemCard(items: _results, index: index),
             ),
     );
   }

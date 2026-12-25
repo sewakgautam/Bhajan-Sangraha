@@ -81,7 +81,7 @@ class GitaQuote extends HiveObject {
     final updatedAtRaw = data['updated_at'];
     return GitaQuote(
       id: id,
-      number: data['number'] as int,
+      number: (data['number'] as num?)?.toInt() ?? 0,
       textDevanagari: data['text_devanagari'] as String,
       textRoman: data['text_roman'] as String?,
       meaningDevanagari: data['meaning_devanagari'] as String?,
@@ -89,8 +89,8 @@ class GitaQuote extends HiveObject {
       updatedAt: updatedAtRaw is Timestamp
           ? updatedAtRaw.millisecondsSinceEpoch
           : 0,
-      chapter: data['chapter'] as int? ?? 0,
-      verse: data['verse'] as int? ?? 0,
+      chapter: (data['chapter'] as num?)?.toInt() ?? 0,
+      verse: (data['verse'] as num?)?.toInt() ?? 0,
       speaker: data['speaker'] as String?,
       chapterName: data['chapter_name'] as String?,
       explanation: data['explanation'] as String?,
@@ -99,6 +99,25 @@ class GitaQuote extends HiveObject {
 
   /// True when there is something to show beyond the verse and its meaning,
   /// i.e. when opening the detail screen earns the tap.
+  /// The verse number, or the span for the entries that hold several verses.
+  ///
+  /// [verse] is a single number, so "अध्याय ४ - श्लोक ७-८" was shown as verse 7
+  /// alone. The span is only in [chapterVerse], in Devanagari digits; they
+  /// are turned back into plain ones here so the caller can write them in
+  /// whichever script the app is in.
+  String get verseSpan {
+    final match = RegExp(
+      r'([0-9०-९]+)\s*[-–]\s*([0-9०-९]+)\s*$',
+    ).firstMatch(chapterVerse ?? '');
+    if (match == null) return '$verse';
+    return '${_plainDigits(match.group(1)!)}-${_plainDigits(match.group(2)!)}';
+  }
+
+  static String _plainDigits(String s) => s.replaceAllMapped(
+    RegExp('[०-९]'),
+    (m) => '${m.group(0)!.codeUnitAt(0) - 0x0966}',
+  );
+
   bool get hasDetail =>
       (explanation?.trim().isNotEmpty ?? false) ||
       (textRoman?.trim().isNotEmpty ?? false) ||
