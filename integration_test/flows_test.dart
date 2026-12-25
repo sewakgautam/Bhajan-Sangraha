@@ -8,17 +8,25 @@ import 'package:bhajan_sangraha/firebase_options.dart';
 import 'package:bhajan_sangraha/main.dart';
 import 'package:bhajan_sangraha/models/bhajan.dart';
 import 'package:bhajan_sangraha/models/mandali.dart';
+import 'package:bhajan_sangraha/screens/bookmarks_screen.dart';
+import 'package:bhajan_sangraha/screens/gita_verse_screen.dart';
 import 'package:bhajan_sangraha/screens/mandali_screen.dart';
+import 'package:bhajan_sangraha/screens/mantra_detail_screen.dart';
+import 'package:bhajan_sangraha/screens/puja_detail_screen.dart';
+import 'package:bhajan_sangraha/screens/search_screen.dart';
 import 'package:bhajan_sangraha/services/app_navigator.dart';
 import 'package:bhajan_sangraha/services/bookmark_service.dart';
 import 'package:bhajan_sangraha/services/deep_link_service.dart';
 import 'package:bhajan_sangraha/services/hive_service.dart';
 import 'package:bhajan_sangraha/services/mandali_service.dart';
 import 'package:bhajan_sangraha/services/my_mandalis.dart';
+import 'package:bhajan_sangraha/services/notification_service.dart';
 import 'package:bhajan_sangraha/services/prefs_service.dart';
 import 'package:bhajan_sangraha/services/sync_service.dart';
 import 'package:bhajan_sangraha/widgets/bottom_nav.dart';
+import 'package:bhajan_sangraha/widgets/save_button.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
@@ -84,6 +92,11 @@ void main() {
       9099,
       automaticHostMapping: false,
     );
+    FirebaseFunctions.instance.useFunctionsEmulator(
+      _host,
+      5001,
+      automaticHostMapping: false,
+    );
     await FirebaseAuth.instance.signOut();
     await hive.init();
     await hive.metaBox.clear();
@@ -137,7 +150,8 @@ void main() {
     await tester.tap(find.text('Join').last);
     await _until(tester, find.byType(MandaliScreen));
     // Twenty-five kirtans have been held. The next one still shows.
-    await _until(tester, find.text('Sita ko ghar'));
+    // At her house by the name she goes by, not as it was copied down.
+    await _until(tester, find.text('Sita को घरमा'));
     expect(MyMandalis.instance.ids, ['TEST']);
     await _until(tester, find.text('Maya'));
     await _shot(tester, 'joined');
@@ -153,6 +167,34 @@ void main() {
     );
     await _shot(tester, 'rsvp_offline');
     await FirebaseFirestore.instance.enableNetwork();
+    await _run(tester, 1500);
+
+    // The answer can be taken back.
+    final answers = FirebaseFirestore.instance.collection(
+      'mandalis/TEST/sessions/next/rsvps',
+    );
+    expect((await answers.get()).docs, hasLength(1));
+    await tester.tap(find.text('Remove my answer'));
+    await _until(tester, find.text('Your answer was removed'));
+    expect(
+      (await answers.get(const GetOptions(source: Source.server))).docs,
+      isEmpty,
+    );
+    expect(find.text('Remove my answer'), findsNothing);
+
+    // An ordinary member corrects their own name, and nobody else's.
+    await tester.ensureVisible(find.text('Gopal'));
+    await tester.tap(find.text('Gopal'));
+    await _run(tester, 500);
+    expect(find.byType(AlertDialog), findsNothing);
+    await tester.ensureVisible(find.text('Maya'));
+    await _run(tester, 300);
+    await tester.tap(find.text('Maya'));
+    await _until(tester, find.byType(AlertDialog));
+    await tester.enterText(find.byType(TextField).first, 'Maya Devi');
+    await _shot(tester, 'edit_self');
+    await tester.tap(find.text('Save'));
+    await _until(tester, find.text('Maya Devi को घरमा'));
 
     appNavigatorKey.currentState!.pop();
     await _run(tester, 800);
@@ -193,6 +235,33 @@ void main() {
     sessions = (await svc.fetchSessions(id)).sessions;
     expect(sessions.single.effectiveStatus(), SessionStatus.ongoing);
 
+    // Renamed and rearranged, from the menu.
+    await tester.pumpWidget(const BhajanSangrahaApp(hasBhajans: true));
+    await _run(tester, 1500);
+    appNavigatorKey.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => MandaliScreen(mandaliId: id)),
+    );
+    await _until(tester, find.byIcon(Icons.more_vert));
+    // The bar's own menu: each member has one of these too.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.more_vert),
+      ),
+    );
+    await _until(tester, find.text('Edit mandali'));
+    await tester.tap(find.text('Edit mandali'));
+    await _until(tester, find.byType(AlertDialog));
+    await tester.enterText(find.byType(TextField), 'Shiva Mandali');
+    await tester.tap(find.text('Random'));
+    await _shot(tester, 'edit_mandali');
+    await tester.tap(find.text('Save'));
+    await _until(tester, find.text('Shiva Mandali'));
+    final renamed = (await svc.fetch(id))!;
+    expect(renamed.name, 'Shiva Mandali');
+    expect(renamed.mode, MandaliMode.random);
+    await _shot(tester, 'edited_mandali');
+
     // Someone else joins, is made a representative, then is removed — and
     // is no longer one.
     await FirebaseAuth.instance.signOut();
@@ -209,6 +278,11 @@ void main() {
     expect(svc.uid, me);
     await svc.promoteToAdmin(id, other);
     expect((await svc.fetch(id))!.admins, unorderedEquals([me, other]));
+    await svc.updateMember(id, other, name: 'Otto', houseLabel: 'Chautari');
+    expect(
+      (await svc.fetchMembers(id)).singleWhere((m) => m.uid == other).venue,
+      'Chautari',
+    );
     await svc.removeMember(id, other);
     expect((await svc.fetch(id))!.admins, [me]);
     expect((await svc.fetchMembers(id)).map((m) => m.uid), [me]);
@@ -284,5 +358,117 @@ void main() {
     expect(held.docs.map((d) => d.id), ['b3']);
     expect(BookmarkService.instance.getAll(uid: uid).single.synced, isTrue);
     expect(hive.getPendingDeletes(), isEmpty);
+  });
+
+  testWidgets('every kind of text is found and saved', (tester) async {
+    final uid = svc.uid!;
+    await tester.pumpWidget(const BhajanSangrahaApp(hasBhajans: true));
+    await _run(tester, 1500);
+    final nav = appNavigatorKey.currentState!;
+
+    Future<void> saveFrom(String query, String row, Type page) async {
+      nav.push(MaterialPageRoute<void>(builder: (_) => const SearchScreen()));
+      await _until(tester, find.byType(SearchScreen));
+      await tester.enterText(find.byType(TextField), query);
+      await _until(tester, find.text(row));
+      await _shot(tester, 'search_$page');
+      await tester.tap(find.text(row));
+      await _until(tester, find.byType(page));
+      await tester.tap(find.byType(SaveButton));
+      await _until(tester, find.text('Bookmark added'));
+      await _shot(tester, 'saved_$page');
+      nav.popUntil((r) => r.isFirst);
+      await _run(tester, 600);
+    }
+
+    await saveFrom('gayatri', 'गायत्री मन्त्र', MantraDetailScreen);
+    await saveFrom('गणेश', 'श्री गणेश पूजा', PujaDetailScreen);
+    await saveFrom('2.47', 'श्लोक पाठ 47', GitaVerseScreen);
+    await _run(tester, 1000);
+
+    // As another phone would get them.
+    await hive.bookmarksBox.clear();
+    await BookmarkService.instance.reconcile(uid);
+    await tester.tap(find.byType(NavigationDestination).at(2));
+    await _until(tester, find.byType(BookmarksScreen));
+    for (final title in [
+      'भजन 3',
+      'गायत्री मन्त्र',
+      'श्री गणेश पूजा',
+      'श्लोक पाठ 47',
+    ]) {
+      expect(find.text(title), findsOneWidget);
+    }
+    await _shot(tester, 'bookmarks');
+    await tester.tap(find.text('श्लोक पाठ 47'));
+    await _until(tester, find.byType(GitaVerseScreen));
+    nav.pop();
+    await _run(tester, 600);
+  });
+
+  testWidgets('tapping the daily verse opens it', (tester) async {
+    await tester.pumpWidget(const BhajanSangrahaApp(hasBhajans: true));
+    await _run(tester, 1500);
+    await showDailyVerse(title: 'DailyVerse', body: 'x', quoteId: 'g2_48');
+    // ignore: avoid_print
+    print('FLOW_TAP DailyVerse');
+    await _until(tester, find.byType(GitaVerseScreen), seconds: 30);
+    expect(find.text('श्लोक पाठ 48'), findsOneWidget);
+    await _shot(tester, 'verse_from_notification');
+    appNavigatorKey.currentState!.pop();
+    await _run(tester, 600);
+  });
+
+  testWidgets('deleting the account', (tester) async {
+    final uid = svc.uid!;
+    await tester.pumpWidget(const BhajanSangrahaApp(hasBhajans: true));
+    await _run(tester, 1500);
+    await tester.tap(find.byType(NavigationDestination).at(4));
+    await _until(tester, find.text('Delete account'));
+    await _shot(tester, 'settings_account');
+
+    Future<void> delete() async {
+      await tester.tap(find.text('Delete account'));
+      await _until(tester, find.byType(AlertDialog));
+      await _shot(tester, 'delete_question');
+      await tester.tap(find.text('Delete account').last);
+    }
+
+    // Refused by the server: the account and what is on the phone stay.
+    final functions = FirebaseFunctions.instance;
+    functions.useFunctionsEmulator(_host, 5999, automaticHostMapping: false);
+    await delete();
+    await _until(
+      tester,
+      find.textContaining('could not be deleted'),
+      seconds: 100,
+    );
+    expect(svc.uid, uid);
+    expect(BookmarkService.instance.getAll(uid: uid), isNotEmpty);
+    await _shot(tester, 'delete_failed');
+    await _run(tester, 6000);
+
+    functions.useFunctionsEmulator(_host, 5001, automaticHostMapping: false);
+    await delete();
+    await _until(
+      tester,
+      find.text('Your account has been deleted.'),
+      seconds: 60,
+    );
+    expect(FirebaseAuth.instance.currentUser, isNull);
+    expect(BookmarkService.instance.getAll(uid: uid), isEmpty);
+    expect(find.text('Delete account'), findsNothing);
+    await _shot(tester, 'deleted');
+
+    await tester.scrollUntilVisible(
+      find.text('Daily Gita verse'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await _run(tester, 400);
+    await tester.tap(find.byType(Switch));
+    await _run(tester, 600);
+    expect(NotificationService.instance.dailyVerseOn, isFalse);
+    await _shot(tester, 'verse_off');
   });
 }

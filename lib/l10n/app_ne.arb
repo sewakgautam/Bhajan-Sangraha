@@ -19,7 +19,7 @@
   "appTitle": "भजन संग्रह",
   "noBhajansYet": "अहिलेसम्म कुनै भजन छैन।",
   "allCategory": "सबै",
-  "searchHint": "भजन खोज्नुहोस्...",
+  "searchHint": "भजन, मन्त्र, पूजा, गीता खोज्नुहोस्",
   "noResults": "कुनै नतिजा फेला परेन।",
   "viewModeDevanagari": "देवनागरी",
   "viewModeRoman": "रोमन",
@@ -51,7 +51,7 @@
     }
   },
   "signInFailed": "साइन इन असफल भयो। फेरि प्रयास गर्नुहोस्।",
-  "noBookmarksYet": "अहिलेसम्म कुनै बुकमार्क छैन। यहाँ सेभ गर्न कुनै पनि भजनमा ⭐ थिच्नुहोस्।",
+  "noBookmarksYet": "अहिलेसम्म कुनै बुकमार्क छैन। भजन, श्लोक, मन्त्र, पूजा वा गीताको श्लोकमा बुकमार्क चिन्ह थिच्नुहोस्, र त्यो यहाँ आउनेछ।",
   "navHome": "गृह",
   "navBookmarks": "बुकमार्क",
   "navQuotes": "गीता",
@@ -738,7 +738,7 @@
     "description": "Settings"
   },
   "settingsLinked": "खाता जोडियो — मण्डली उस्तै रह्यो",
-  "settingsTransferred": "\u0938\u093e\u0907\u0928 \u0907\u0928 \u092b\u0924\u094d\u092f\u094b \u2014 \u0924\u092a\u093e\u0908\u0902\u0915\u094b \u092e\u0923\u094d\u0921\u0932\u0940 \u092f\u0938\u0948 \u0916\u093e\u0924\u093e\u092e\u093e \u0938\u093e\u0930\u093f\u092f\u094b",
+  "settingsTransferred": "साइन इन फत्यो — तपाईंको मण्डली यसै खातामा सारियो",
   "pocketLockTitle": "स्क्रिन लक भयो",
   "pocketLockBody": "थिच्दा केही हुन्न। बजेको सामग्री बजिरहनेथ्यो — मोबाइल खल्तीमा राख्नुहोस्।",
   "pocketLockHoldToUnlock": "खोल्न थिचिरहनुहोस्",
@@ -746,7 +746,7 @@
   "pocketLockTapWontDoIt": "केवल छुने काम गर्दैन",
   "pocketLockPuja": "पूजा विधि",
   "pocketLockButton": "स्क्रिन लक गर्नुहोस्",
-  "settingsTransferPending": "\u0938\u093e\u0907\u0928 \u0907\u0928 \u092b\u0924\u094d\u092f\u094b\u0964 \u0924\u092a\u093e\u0908\u0902\u0915\u094b \u092e\u0923\u094d\u0921\u0932\u0940 \u0905\u091c\u0948 \u0938\u093e\u0930\u093f\u0928\u0947 \u0915\u094d\u0930\u092e\u092e\u093e \u091b \u2014 \u0907\u0928\u094d\u091f\u0930\u0928\u0947\u091f \u091c\u094b\u0921\u093f\u092f\u092a\u091b\u093f \u092a\u0942\u0930\u093e \u0939\u0941\u0928\u0947\u091b\u0964",
+  "settingsTransferPending": "साइन इन फत्यो। तपाईंको मण्डली अजै सारिने क्रममा छ — इन्टरनेट जोडियपछि पूरा हुनेछ।",
   "@settingsLinked": {
     "description": "Settings"
   },
@@ -988,5 +988,25 @@
         "type": "String"
       }
     }
-  }
+  },
+  "mandaliEdit": "मण्डली सम्पादन गर्नुहोस्",
+  "mandaliEditMember": "नाम सच्याउनुहोस्",
+  "mandaliMemberName": "नाम",
+  "mandaliHousePlace": "कीर्तन हुने ठाउँ (ऐच्छिक)",
+  "mandaliSaved": "सेभ भयो",
+  "mandaliRsvpClear": "मेरो जवाफ हटाउनुहोस्",
+  "mandaliRsvpCleared": "तपाईंको जवाफ हटाइयो",
+  "kindMantra": "मन्त्र",
+  "kindPuja": "पूजा",
+  "kindGita": "गीता",
+  "settingsNotifications": "सूचना",
+  "dailyVerse": "दैनिक गीता श्लोक",
+  "dailyVerseHelp": "हरेक बिहान ६ बजे (नेपाली समय) एउटा श्लोक",
+  "notificationsBlocked": "फोनको सेटिङमा यो एपका सूचना बन्द छन्। श्लोक आउन त्यहाँ खोल्नुहोस्।",
+  "deleteAccount": "खाता मेटाउनुहोस्",
+  "deleteAccountQuestion": "खाता मेटाउने?",
+  "deleteAccountBody": "तपाईंको खाता, बुकमार्क, मण्डलीको सदस्यता र हाजिरी जवाफ, पठाउनुभएका सुझाव र एप प्रयोगको विवरण मेटिनेछन्।\n\nतपाईं मात्र प्रतिनिधि भएको मण्डलीमा पालोको अर्को सदस्य प्रतिनिधि बन्नेछ। अरू सदस्य नभएको मण्डली मेटिनेछ।\n\nयो फिर्ता हुँदैन।",
+  "deleteAccountWorking": "खाता मेटाउँदै…",
+  "deleteAccountDone": "तपाईंको खाता मेटाइयो।",
+  "deleteAccountFailed": "खाता मेटाउन सकिएन। इन्टरनेट हेरेर फेरि प्रयास गर्नुहोस्, वा bhajansangraha.org/privacy मा दिइएको ठेगानामा लेख्नुहोस्।"
 }

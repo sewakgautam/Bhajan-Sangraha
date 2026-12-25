@@ -26,6 +26,45 @@ class BhajanCard extends StatelessWidget {
   final VoidCallback? onBookmarkToggle;
 
   @override
+  Widget build(BuildContext context) => LibraryCard(
+    leading: Text('${bhajan.number}'),
+    title: bhajan.titleDevanagari,
+    subtitle: bhajan.titleRoman,
+    label: categoryLabel,
+    hasVideo: bhajan.youtubeUrl?.isNotEmpty ?? false,
+    isBookmarked: isBookmarked,
+    onBookmarkToggle: onBookmarkToggle,
+    onTap: onTap,
+  );
+}
+
+/// One row of a list of texts, of any kind.
+class LibraryCard extends StatelessWidget {
+  const LibraryCard({
+    super.key,
+    required this.leading,
+    required this.title,
+    required this.subtitle,
+    required this.label,
+    required this.onTap,
+    this.hasVideo = false,
+    this.isBookmarked,
+    this.onBookmarkToggle,
+  });
+
+  /// In the circle: a number or an icon.
+  final Widget leading;
+  final String title;
+  final String subtitle;
+
+  /// What sort of text it is, beside the subtitle.
+  final String label;
+  final VoidCallback onTap;
+  final bool hasVideo;
+  final bool? isBookmarked;
+  final VoidCallback? onBookmarkToggle;
+
+  @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final devanagariTextTheme =
@@ -49,12 +88,15 @@ class BhajanCard extends StatelessWidget {
                   color: colorScheme.primaryContainer,
                   border: Border.all(color: colorScheme.tertiary.withValues(alpha: 0.4), width: 1.25),
                 ),
-                child: Text(
-                  '${bhajan.number}',
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                        color: colorScheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w700,
-                      ),
+                child: IconTheme.merge(
+                  data: IconThemeData(color: colorScheme.onPrimaryContainer),
+                  child: DefaultTextStyle.merge(
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: colorScheme.onPrimaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                    child: leading,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -64,7 +106,7 @@ class BhajanCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      bhajan.titleDevanagari,
+                      title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: devanagariTextTheme.titleMedium,
@@ -74,7 +116,7 @@ class BhajanCard extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            bhajan.titleRoman,
+                            subtitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -90,7 +132,7 @@ class BhajanCard extends StatelessWidget {
                         ),
                         Flexible(
                           child: Text(
-                            categoryLabel,
+                            label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -99,7 +141,7 @@ class BhajanCard extends StatelessWidget {
                                 ),
                           ),
                         ),
-                        if (bhajan.youtubeUrl != null && bhajan.youtubeUrl!.isNotEmpty) ...[
+                        if (hasVideo) ...[
                           const SizedBox(width: 6),
                           Icon(Icons.smart_display_outlined,
                               size: 14, color: colorScheme.secondary),

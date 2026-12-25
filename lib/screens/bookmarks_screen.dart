@@ -3,9 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/bhajan.dart';
 import '../models/devotional_text.dart';
-import '../models/shlok.dart';
 import '../services/bhajan_features.dart';
 import '../services/usage_tracker.dart';
 import '../services/auth_service.dart';
@@ -13,10 +11,8 @@ import '../services/bookmark_service.dart';
 import '../services/hive_service.dart';
 import '../services/sign_in_flow.dart';
 import '../theme/app_theme.dart';
-import '../widgets/bhajan_card.dart';
 import '../widgets/branded_app_bar_title.dart';
-import 'bhajan_detail_screen.dart';
-import 'shlok_list_screen.dart';
+import 'library_item.dart';
 
 class BookmarksScreen extends StatefulWidget {
   const BookmarksScreen({super.key});
@@ -38,6 +34,9 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
 
   late final StreamSubscription<Object?> _changes;
 
+  /// Built once: it goes through every verse of the Gita.
+  Map<String, LibraryItem>? _others;
+
   @override
   void dispose() {
     _changes.cancel();
@@ -47,23 +46,6 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   Future<void> _signIn() async {
     await signInAndReport(context);
     if (mounted) setState(() {});
-  }
-
-  /// A bookmarked text from whichever collection holds it.
-  static DevotionalText? _resolve(
-    String id,
-    Map<String, Bhajan> bhajans,
-    Map<String, Shlok> shloks,
-  ) => bhajans[id] ?? shloks[id];
-
-  String _categoryLabel(BuildContext context, String categoryId) {
-    final isNepali = Localizations.localeOf(context).languageCode == 'ne';
-    // Keyed, not a Hive read and linear scan per bookmark row.
-    final category = HiveService.instance.categoriesById()[categoryId];
-    if (category != null) {
-      return isNepali ? category.nameDevanagari : category.nameEnglish;
-    }
-    return categoryId;
   }
 
   @override
@@ -107,34 +89,26 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
       );
     }
 
-    // Both cached by HiveService; this was rebuilt from all 423 bhajans on
-    // every frame of this screen.
-    //
-    // Resolved against the shloks as well as the bhajans. A bookmark is
-    // stored as `uid:<document id>` and nothing recorded which collection
-    // the document was in, so a stotra saved while the shlok lived in
-    // `bhajans` would resolve to nothing here and simply disappear from the
-    // list — silently, because an unresolvable bookmark is skipped rather
-    // than reported. The ids did not change in the split, so looking in
-    // both places is all it takes to keep every saved text. They cannot
-    // collide: both halves were numbered out of one sequence.
-    final bhajanById = HiveService.instance.bhajansById();
-    final shlokById = HiveService.instance.shloksById();
+    // A bare id is a bhajan or a shlok, looked for in both: nothing records
+    // which, and they are numbered out of one sequence so cannot collide.
+    // One that resolves to nothing is unpublished, or not on this phone yet.
+    final bhajans = HiveService.instance.bhajansById();
+    final shloks = HiveService.instance.shloksById();
+    final others = _others ??= otherItemsByKey();
+    LibraryItem? resolve(String key) {
+      final DevotionalText? text = bhajans[key] ?? shloks[key];
+      return text != null ? TextItem(text) : others[key];
+    }
+
     final bookmarks = BookmarkService.instance.getAll(uid: uid)
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-    final bookmarkedBhajans = <DevotionalText>[
-      for (final bookmark in bookmarks)
-        // Annotated rather than inferred: `Bhajan? ?? Shlok?` infers their
-        // nearest common supertype, which is HiveObject, not the interface
-        // they both implement.
-        if (_resolve(bookmark.bhajanId, bhajanById, shlokById)
-            case final DevotionalText text)
-          text,
+    final items = [
+      for (final bookmark in bookmarks) ?resolve(bookmark.bhajanId),
     ];
 
     return Scaffold(
       appBar: AppBar(title: appBarTitle),
-      body: bookmarkedBhajans.isEmpty
+      body: items.isEmpty
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -146,31 +120,27 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
               ),
             )
           : ReorderableListView.builder(
-              itemCount: bookmarkedBhajans.length,
+              itemCount: items.length,
               onReorderItem: (oldIndex, newIndex) async {
-                final reordered = [...bookmarkedBhajans];
+                final reordered = [...items];
                 final moved = reordered.removeAt(oldIndex);
                 reordered.insert(newIndex, moved);
                 await BookmarkService.instance.reorder([
-                  for (final bhajan in reordered) bhajan.id,
+                  for (final item in reordered) item.key,
                 ], uid: uid);
                 if (mounted) setState(() {});
               },
               itemBuilder: (context, index) {
-                final bhajan = bookmarkedBhajans[index];
-                return BhajanCard(
-                  key: ValueKey(bhajan.id),
-                  bhajan: bhajan,
-                  categoryLabel: switch (bhajan) {
-                    Shlok(deity: final d) => shlokDeityLabel(d),
-                    Bhajan(category: final c) => _categoryLabel(context, c),
-                    _ => '',
-                  },
+                final item = items[index];
+                return LibraryItemCard(
+                  key: ValueKey(item.key),
+                  items: items,
+                  index: index,
                   isBookmarked: true,
                   onBookmarkToggle: () async {
                     final messenger = ScaffoldMessenger.of(context);
                     final nowBookmarked = await BookmarkService.instance.toggle(
-                      bhajan.id,
+                      item.key,
                       uid: uid,
                     );
                     if (!mounted) return;
@@ -183,19 +153,6 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                               : l10n.bookmarkRemoved,
                         ),
                         duration: const Duration(seconds: 2),
-                      ),
-                    );
-                  },
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => BhajanDetailScreen(
-                          bhajans: bookmarkedBhajans,
-                          initialIndex: index,
-                          kind: bhajan is Shlok
-                              ? TextKind.shlok
-                              : TextKind.bhajan,
-                        ),
                       ),
                     );
                   },

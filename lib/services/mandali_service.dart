@@ -374,16 +374,18 @@ class MandaliService {
     );
   }
 
-  Future<void> clearRsvp(String id, String sessionId) async {
-    final me = uid;
-    if (me == null) return;
-    await _col
-        .doc(id)
-        .collection('sessions')
-        .doc(sessionId)
-        .collection('rsvps')
-        .doc(me)
-        .delete();
+  /// Takes back this device's answer, as if it had not been given.
+  Future<bool> clearRsvp(String id, String sessionId) async {
+    final me = await ensureSignedIn();
+    return _sent(
+      _col
+          .doc(id)
+          .collection('sessions')
+          .doc(sessionId)
+          .collection('rsvps')
+          .doc(me)
+          .delete(),
+    );
   }
 
   // ------------------------------------------------------------ writing
@@ -780,10 +782,23 @@ class MandaliService {
     }());
   }
 
-  Future<void> setMode(String id, MandaliMode mode) => _col.doc(id).update({
-    'mode': mode.wire,
-    'updatedAt': FieldValue.serverTimestamp(),
-  });
+  /// Renames the mandali and sets how its kirtan is arranged. The programme
+  /// and everybody's place in the line stay as they are.
+  Future<bool> updateMandali(
+    String id, {
+    required String name,
+    required MandaliMode mode,
+  }) async {
+    final sent = await _sent(
+      _col.doc(id).update({
+        'name': cleanName(name),
+        'mode': mode.wire,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }),
+    );
+    _refreshReminders(); // they carry the name
+    return sent;
+  }
 
   /// Writes positions 1..n to match the given order, in one batch so the line
   /// is never briefly half-renumbered.
@@ -796,16 +811,20 @@ class MandaliService {
     return _sent(batch.commit());
   }
 
-  Future<void> updateMember(
+  /// Corrects a member's name and what their house is called. Anyone may do
+  /// it for themselves, a representative for everybody.
+  Future<bool> updateMember(
     String id,
     String memberUid, {
-    String? name,
-    String? houseLabel,
-  }) => _col.doc(id).collection('members').doc(memberUid).update({
-    if (name != null) 'name': name.trim(),
-    if (houseLabel != null) 'houseLabel': houseLabel.trim(),
-    'updatedAt': FieldValue.serverTimestamp(),
-  });
+    required String name,
+    required String houseLabel,
+  }) => _sent(
+    _col.doc(id).collection('members').doc(memberUid).update({
+      'name': cleanName(name),
+      'houseLabel': cleanName(houseLabel),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }),
+  );
 
   /// Takes someone out of the group, along with any representative rights.
   ///

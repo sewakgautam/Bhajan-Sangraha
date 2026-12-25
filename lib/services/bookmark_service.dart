@@ -19,6 +19,15 @@ class BookmarkService {
   /// construction outside this helper.
   String _scopedKey(String uid, String bhajanId) => '$uid:$bhajanId';
 
+  // What a bookmark is of. A bhajan or shlok is saved under its bare document
+  // id, as every bookmark was before the others could be saved; mantras, pujas
+  // and verses have ids of their own that could coincide, so theirs carry the
+  // kind. Builds that do not know a kind leave it out of the list and out of
+  // nothing else.
+  static String mantraKey(String id) => 'mantra:$id';
+  static String pujaKey(String id) => 'puja:$id';
+  static String gitaKey(String id) => 'gita:$id';
+
   /// Bookmarking requires sign-in, so bookmark state is only meaningful
   /// while signed in. Callers must check auth state before displaying it.
   bool isBookmarked(String bhajanId, {required String uid}) =>
@@ -201,6 +210,16 @@ class BookmarkService {
         ),
       );
     }
+  }
+
+  /// Takes a deleted account's bookmarks off this phone.
+  Future<void> forgetAccount(String uid) async {
+    final box = HiveService.instance.bookmarksBox;
+    await box.deleteAll([
+      for (final key in box.keys)
+        if (key.toString().startsWith('$uid:')) key,
+    ]);
+    await _setPending(uid, const {});
   }
 
   /// BookmarkService holds no in-memory bookmark cache — every read goes

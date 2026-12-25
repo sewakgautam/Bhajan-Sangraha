@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+import 'hive_service.dart';
+import 'notification_taps.dart';
 
 /// All installs subscribe to this topic; the daily Cloud Function publishes
 /// one Gita quote a day to it rather than tracking per-device tokens.
@@ -32,6 +37,7 @@ Future<void> _ensureLocalNotificationsReady() async {
   const androidInit = AndroidInitializationSettings('ic_notification');
   await _localNotifications.initialize(
     settings: const InitializationSettings(android: androidInit),
+    onDidReceiveNotificationResponse: NotificationTaps.onTap,
   );
   await _localNotifications
       .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
@@ -43,12 +49,25 @@ Future<void> _showQuoteNotification(RemoteMessage message) async {
   final title = message.data['title'];
   final body = message.data['body'];
   if (title == null || body == null) return;
+  await showDailyVerse(
+    title: title,
+    body: body,
+    quoteId: message.data['quote_id'],
+  );
+}
 
+@visibleForTesting
+Future<void> showDailyVerse({
+  required String title,
+  required String body,
+  String? quoteId,
+}) async {
   await _ensureLocalNotificationsReady();
   await _localNotifications.show(
     id: _dailyQuoteNotificationId,
     title: title,
     body: body,
+    payload: quoteId == null ? null : NotificationTaps.gita(quoteId),
     notificationDetails: NotificationDetails(
       android: AndroidNotificationDetails(
         _dailyQuoteChannel.id,
@@ -79,11 +98,14 @@ class NotificationService {
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     try {
       await _ensureLocalNotificationsReady();
+      await NotificationTaps.readLaunch(_localNotifications);
     } catch (e) {
       // Subscribing below still works, and is what brings tomorrow's verse.
       debugPrint('Local notifications not ready: $e');
     }
-    FirebaseMessaging.onMessage.listen(_showQuoteNotification);
+    FirebaseMessaging.onMessage.listen((message) {
+      if (dailyVerseOn) unawaited(_showQuoteNotification(message));
+    });
 
     try {
       await FirebaseMessaging.instance.requestPermission(
@@ -91,9 +113,41 @@ class NotificationService {
         badge: true,
         sound: true,
       );
-      await FirebaseMessaging.instance.subscribeToTopic(dailyQuoteTopic);
+      await _applyDailyVerse();
     } catch (e) {
       debugPrint('Notification setup failed: $e');
     }
   }
+
+  static const _dailyVerseKey = 'daily_verse_on';
+
+  bool get dailyVerseOn =>
+      HiveService.instance.metaBox.get(_dailyVerseKey, defaultValue: true)
+          as bool;
+
+  /// Turns the daily verse on or off. The choice is on the phone at once;
+  /// telling the server waits for a connection, and [init] says it again at
+  /// every start in case it never got through.
+  ///
+  /// False when it is on but the phone itself blocks this app's notifications.
+  Future<bool> setDailyVerse(bool on) async {
+    await HiveService.instance.metaBox.put(_dailyVerseKey, on);
+    unawaited(
+      _applyDailyVerse().catchError((Object e) {
+        debugPrint('Daily verse choice not sent yet: $e');
+      }),
+    );
+    if (!on) return true;
+    try {
+      final settings = await FirebaseMessaging.instance.requestPermission();
+      return settings.authorizationStatus != AuthorizationStatus.denied;
+    } catch (e) {
+      debugPrint('Notification permission not read: $e');
+      return true;
+    }
+  }
+
+  Future<void> _applyDailyVerse() => dailyVerseOn
+      ? FirebaseMessaging.instance.subscribeToTopic(dailyQuoteTopic)
+      : FirebaseMessaging.instance.unsubscribeFromTopic(dailyQuoteTopic);
 }

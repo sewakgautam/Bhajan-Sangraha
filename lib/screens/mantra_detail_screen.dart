@@ -6,6 +6,7 @@ import '../models/mantra.dart';
 import '../services/app_navigator.dart';
 import '../services/auth_service.dart';
 import '../services/bhajan_features.dart';
+import '../services/bookmark_service.dart';
 import '../services/hive_service.dart';
 import '../services/now_playing_service.dart';
 import '../services/prefs_service.dart';
@@ -15,6 +16,7 @@ import '../theme/app_theme.dart';
 import '../utils/app_dates.dart';
 import '../widgets/beta_badge.dart';
 import '../widgets/font_controls.dart';
+import '../widgets/save_button.dart';
 import '../widgets/youtube_player_section.dart';
 import 'mantra_list_screen.dart' show MantraPronunciationNote, mantraDeityIcon;
 
@@ -34,16 +36,6 @@ import 'mantra_list_screen.dart' show MantraPronunciationNote, mantraDeityIcon;
 /// kept local, so a reader who has already set their size once does not
 /// have to set it again here. It is wired to the same `font_size` pref and
 /// the same account sync.
-///
-/// ## Why there is no bookmark button
-///
-/// Bookmarks are keyed to bhajan ids — `uid:bhajanId` in Hive, and
-/// `users/{uid}/bookmarks` in Firestore, resolved through
-/// `HiveService.bhajansById()`. A mantra is not a bhajan and has no id in
-/// that space, so bookmarking one would mean widening the bookmark model
-/// to carry a type alongside the id, and migrating every stored bookmark.
-/// That is worth doing, and it is not this change. Twelve mantras in seven
-/// groups are findable by scrolling; four hundred would not be.
 ///
 /// ## The recitation
 ///
@@ -193,10 +185,7 @@ class _MantraDetailScreenState extends State<MantraDetailScreen> {
             tooltip: l10n.shareTooltip,
             onPressed: () => ShareService.shareMantra(m),
           ),
-          const Padding(
-            padding: EdgeInsets.only(right: 12),
-            child: Center(child: BetaBadge()),
-          ),
+          SaveButton(bookmarkKey: BookmarkService.mantraKey(m.id)),
         ],
       ),
       body: AnimatedBuilder(
@@ -254,6 +243,11 @@ class _MantraDetailScreenState extends State<MantraDetailScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 32),
       children: [
+        const Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: BetaBadge(),
+        ),
+        const SizedBox(height: 8),
         // The mantra itself, first and largest.
         _TextCard(
           mantra: m,

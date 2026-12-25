@@ -236,10 +236,13 @@ class AuthService {
   static bool _isOffline(fb.FirebaseAuthException e) =>
       e.code == 'network-request-failed';
 
-  Future<void> signOut() async {
+  /// [forget] also withdraws the permission the app was given on the Google
+  /// account, for an account that has been deleted.
+  Future<void> signOut({bool forget = false}) async {
     BookmarkService.instance.clearInMemoryCache();
     try {
-      await _googleSignIn.signOut().timeout(const Duration(seconds: 5));
+      await (forget ? _googleSignIn.disconnect() : _googleSignIn.signOut())
+          .timeout(const Duration(seconds: 5));
     } catch (e) {
       // Only makes Google forget which account to offer next time. It must
       // not stop the sign-out that matters, which is the next line.

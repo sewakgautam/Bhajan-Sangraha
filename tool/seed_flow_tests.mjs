@@ -20,6 +20,9 @@ for (const n of [1, 2, 3]) await put(`bhajans/b${n}`, text(n));
 await put('bhajans/bad', { is_published: true, number: 9, updated_at: new Date(now) }); // no title, no lyrics
 await put('bhajans/draft', { ...text(8), is_published: false });
 for (const n of [1, 2]) await put(`shloks/s${n}`, { ...text(n), deity: 'ram' });
+await put('mantras/gayatri', { order: 1, deity: 'surya', deity_devanagari: 'सूर्य', title_devanagari: 'गायत्री मन्त्र', title_roman: 'Gayatri Mantra', text_devanagari: 'ॐ भूर्भुवः स्वः', text_roman: 'Om bhur bhuvah svah', is_active: true, updated_at: new Date(now) });
+await put('pujas/ganesh', { order: 1, name_devanagari: 'श्री गणेश पूजा', subtitle_devanagari: 'विघ्न निवारण', icon: 'ganesh', content_json: '{}', is_active: true, updated_at: new Date(now) });
+for (const v of [46, 47, 48]) await put(`gita_quotes/g2_${v}`, { number: v, chapter: 2, verse: v, chapter_verse: `अध्याय २ - श्लोक ${v}`, text_devanagari: `श्लोक पाठ ${v}`, speaker: 'krishna', is_active: true, updated_at: new Date(now) });
 await put('categories/ram', { name_devanagari: 'राम', name_english: 'Ram', sort_order: 1 });
 await put('mandalis/TEST', { name: 'Test Mandali', createdBy: 'gopal', admins: ['gopal'], mode: 'line', memberCount: 2 });
 await put('mandalis/TEST/members/gopal', { name: 'Gopal', role: 'admin', position: 1 });

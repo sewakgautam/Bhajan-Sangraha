@@ -19,7 +19,7 @@
   "appTitle": "Bhajan Sangraha",
   "noBhajansYet": "No bhajans yet.",
   "allCategory": "All",
-  "searchHint": "Search bhajans...",
+  "searchHint": "Search bhajans, mantras, pujas, Gita",
   "noResults": "No results.",
   "viewModeDevanagari": "Devanagari",
   "viewModeRoman": "Roman",
@@ -51,7 +51,7 @@
     }
   },
   "signInFailed": "Sign in failed. Try again.",
-  "noBookmarksYet": "No bookmarks yet. Tap ⭐ on any bhajan to save it here.",
+  "noBookmarksYet": "No bookmarks yet. Tap the bookmark sign on a bhajan, shlok, mantra, puja or Gita verse to keep it here.",
   "navHome": "Home",
   "navBookmarks": "Bookmarks",
   "navQuotes": "Gita",
@@ -268,7 +268,7 @@
   "settingsAnonHint": "You are in a mandali but have no account. If you lose this phone or remove the app, your place in the line and any representative rights cannot be recovered. Add an account to keep them.",
   "settingsLinkAccount": "Add an account",
   "settingsLinked": "Account added — your mandali is unchanged",
-  "settingsTransferred": "Signed in \u2014 your mandali moved across to this account",
+  "settingsTransferred": "Signed in — your mandali moved across to this account",
   "pocketLockTitle": "Screen locked",
   "pocketLockBody": "Taps do nothing. Whatever is playing keeps playing — put the phone in your pocket.",
   "pocketLockHoldToUnlock": "Hold to unlock",
@@ -276,7 +276,7 @@
   "pocketLockTapWontDoIt": "A tap will not do it",
   "pocketLockPuja": "Puja vidhi",
   "pocketLockButton": "Lock the screen",
-  "settingsTransferPending": "Signed in. Your mandali is still being moved across \u2014 it will finish next time you are online.",
+  "settingsTransferPending": "Signed in. Your mandali is still being moved across — it will finish next time you are online.",
   "mandaliRsvpQuestion": "Are you coming?",
   "mandaliRsvpYes": "Coming",
   "mandaliRsvpNo": "Not coming",
@@ -424,5 +424,25 @@
         "type": "String"
       }
     }
-  }
+  },
+  "mandaliEdit": "Edit mandali",
+  "mandaliEditMember": "Edit name",
+  "mandaliMemberName": "Name",
+  "mandaliHousePlace": "What their house is called (optional)",
+  "mandaliSaved": "Saved",
+  "mandaliRsvpClear": "Remove my answer",
+  "mandaliRsvpCleared": "Your answer was removed",
+  "kindMantra": "Mantra",
+  "kindPuja": "Puja",
+  "kindGita": "Gita",
+  "settingsNotifications": "Notifications",
+  "dailyVerse": "Daily Gita verse",
+  "dailyVerseHelp": "One verse every morning at 6, Nepal time",
+  "notificationsBlocked": "Notifications for this app are turned off in the phone's settings. Turn them on there to get the verse.",
+  "deleteAccount": "Delete account",
+  "deleteAccountQuestion": "Delete your account?",
+  "deleteAccountBody": "This deletes your account, your bookmarks, your place and answers in your mandalis, the feedback you sent, and the record of how you used the app.\n\nWhere you are the only representative, the next member in the line takes over. A mandali with nobody else in it is deleted.\n\nThis cannot be undone.",
+  "deleteAccountWorking": "Deleting your account…",
+  "deleteAccountDone": "Your account has been deleted.",
+  "deleteAccountFailed": "Your account could not be deleted. Check your connection and try again, or write to the address at bhajansangraha.org/privacy."
 }

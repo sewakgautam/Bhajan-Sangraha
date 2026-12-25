@@ -48,7 +48,7 @@ class AppLocalizationsNe extends AppLocalizations {
   String get allCategory => 'सबै';
 
   @override
-  String get searchHint => 'भजन खोज्नुहोस्...';
+  String get searchHint => 'भजन, मन्त्र, पूजा, गीता खोज्नुहोस्';
 
   @override
   String get noResults => 'कुनै नतिजा फेला परेन।';
@@ -128,7 +128,7 @@ class AppLocalizationsNe extends AppLocalizations {
 
   @override
   String get noBookmarksYet =>
-      'अहिलेसम्म कुनै बुकमार्क छैन। यहाँ सेभ गर्न कुनै पनि भजनमा ⭐ थिच्नुहोस्।';
+      'अहिलेसम्म कुनै बुकमार्क छैन। भजन, श्लोक, मन्त्र, पूजा वा गीताको श्लोकमा बुकमार्क चिन्ह थिच्नुहोस्, र त्यो यहाँ आउनेछ।';
 
   @override
   String get navHome => 'गृह';
@@ -1084,4 +1084,67 @@ class AppLocalizationsNe extends AppLocalizations {
   String mantraCopied(String title) {
     return '$title कपी भयो';
   }
+
+  @override
+  String get mandaliEdit => 'मण्डली सम्पादन गर्नुहोस्';
+
+  @override
+  String get mandaliEditMember => 'नाम सच्याउनुहोस्';
+
+  @override
+  String get mandaliMemberName => 'नाम';
+
+  @override
+  String get mandaliHousePlace => 'कीर्तन हुने ठाउँ (ऐच्छिक)';
+
+  @override
+  String get mandaliSaved => 'सेभ भयो';
+
+  @override
+  String get mandaliRsvpClear => 'मेरो जवाफ हटाउनुहोस्';
+
+  @override
+  String get mandaliRsvpCleared => 'तपाईंको जवाफ हटाइयो';
+
+  @override
+  String get kindMantra => 'मन्त्र';
+
+  @override
+  String get kindPuja => 'पूजा';
+
+  @override
+  String get kindGita => 'गीता';
+
+  @override
+  String get settingsNotifications => 'सूचना';
+
+  @override
+  String get dailyVerse => 'दैनिक गीता श्लोक';
+
+  @override
+  String get dailyVerseHelp => 'हरेक बिहान ६ बजे (नेपाली समय) एउटा श्लोक';
+
+  @override
+  String get notificationsBlocked =>
+      'फोनको सेटिङमा यो एपका सूचना बन्द छन्। श्लोक आउन त्यहाँ खोल्नुहोस्।';
+
+  @override
+  String get deleteAccount => 'खाता मेटाउनुहोस्';
+
+  @override
+  String get deleteAccountQuestion => 'खाता मेटाउने?';
+
+  @override
+  String get deleteAccountBody =>
+      'तपाईंको खाता, बुकमार्क, मण्डलीको सदस्यता र हाजिरी जवाफ, पठाउनुभएका सुझाव र एप प्रयोगको विवरण मेटिनेछन्।\n\nतपाईं मात्र प्रतिनिधि भएको मण्डलीमा पालोको अर्को सदस्य प्रतिनिधि बन्नेछ। अरू सदस्य नभएको मण्डली मेटिनेछ।\n\nयो फिर्ता हुँदैन।';
+
+  @override
+  String get deleteAccountWorking => 'खाता मेटाउँदै…';
+
+  @override
+  String get deleteAccountDone => 'तपाईंको खाता मेटाइयो।';
+
+  @override
+  String get deleteAccountFailed =>
+      'खाता मेटाउन सकिएन। इन्टरनेट हेरेर फेरि प्रयास गर्नुहोस्, वा bhajansangraha.org/privacy मा दिइएको ठेगानामा लेख्नुहोस्।';
 }

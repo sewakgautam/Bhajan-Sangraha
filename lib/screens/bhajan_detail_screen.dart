@@ -313,7 +313,10 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
               // Saving a bhajan is the clearest "I like this" the app ever
               // gets. Only on add — being asked to rate after REMOVING
               // something would be tone-deaf.
-              if (nowBookmarked) unawaited(ReviewPrompt.maybeAsk());
+              if (nowBookmarked) {
+                UsageTracker.track(BhajanFeatures.bookmarkAdd);
+                unawaited(ReviewPrompt.maybeAsk());
+              }
             },
           ),
           const SizedBox(width: 8),

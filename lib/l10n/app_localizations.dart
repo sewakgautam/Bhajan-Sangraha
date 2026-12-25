@@ -173,7 +173,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchHint.
   ///
   /// In ne, this message translates to:
-  /// **'भजन खोज्नुहोस्...'**
+  /// **'भजन, मन्त्र, पूजा, गीता खोज्नुहोस्'**
   String get searchHint;
 
   /// No description provided for @noResults.
@@ -323,7 +323,7 @@ abstract class AppLocalizations {
   /// No description provided for @noBookmarksYet.
   ///
   /// In ne, this message translates to:
-  /// **'अहिलेसम्म कुनै बुकमार्क छैन। यहाँ सेभ गर्न कुनै पनि भजनमा ⭐ थिच्नुहोस्।'**
+  /// **'अहिलेसम्म कुनै बुकमार्क छैन। भजन, श्लोक, मन्त्र, पूजा वा गीताको श्लोकमा बुकमार्क चिन्ह थिच्नुहोस्, र त्यो यहाँ आउनेछ।'**
   String get noBookmarksYet;
 
   /// No description provided for @navHome.
@@ -2017,6 +2017,126 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'{title} कपी भयो'**
   String mantraCopied(String title);
+
+  /// No description provided for @mandaliEdit.
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डली सम्पादन गर्नुहोस्'**
+  String get mandaliEdit;
+
+  /// No description provided for @mandaliEditMember.
+  ///
+  /// In ne, this message translates to:
+  /// **'नाम सच्याउनुहोस्'**
+  String get mandaliEditMember;
+
+  /// No description provided for @mandaliMemberName.
+  ///
+  /// In ne, this message translates to:
+  /// **'नाम'**
+  String get mandaliMemberName;
+
+  /// No description provided for @mandaliHousePlace.
+  ///
+  /// In ne, this message translates to:
+  /// **'कीर्तन हुने ठाउँ (ऐच्छिक)'**
+  String get mandaliHousePlace;
+
+  /// No description provided for @mandaliSaved.
+  ///
+  /// In ne, this message translates to:
+  /// **'सेभ भयो'**
+  String get mandaliSaved;
+
+  /// No description provided for @mandaliRsvpClear.
+  ///
+  /// In ne, this message translates to:
+  /// **'मेरो जवाफ हटाउनुहोस्'**
+  String get mandaliRsvpClear;
+
+  /// No description provided for @mandaliRsvpCleared.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंको जवाफ हटाइयो'**
+  String get mandaliRsvpCleared;
+
+  /// No description provided for @kindMantra.
+  ///
+  /// In ne, this message translates to:
+  /// **'मन्त्र'**
+  String get kindMantra;
+
+  /// No description provided for @kindPuja.
+  ///
+  /// In ne, this message translates to:
+  /// **'पूजा'**
+  String get kindPuja;
+
+  /// No description provided for @kindGita.
+  ///
+  /// In ne, this message translates to:
+  /// **'गीता'**
+  String get kindGita;
+
+  /// No description provided for @settingsNotifications.
+  ///
+  /// In ne, this message translates to:
+  /// **'सूचना'**
+  String get settingsNotifications;
+
+  /// No description provided for @dailyVerse.
+  ///
+  /// In ne, this message translates to:
+  /// **'दैनिक गीता श्लोक'**
+  String get dailyVerse;
+
+  /// No description provided for @dailyVerseHelp.
+  ///
+  /// In ne, this message translates to:
+  /// **'हरेक बिहान ६ बजे (नेपाली समय) एउटा श्लोक'**
+  String get dailyVerseHelp;
+
+  /// No description provided for @notificationsBlocked.
+  ///
+  /// In ne, this message translates to:
+  /// **'फोनको सेटिङमा यो एपका सूचना बन्द छन्। श्लोक आउन त्यहाँ खोल्नुहोस्।'**
+  String get notificationsBlocked;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In ne, this message translates to:
+  /// **'खाता मेटाउनुहोस्'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountQuestion.
+  ///
+  /// In ne, this message translates to:
+  /// **'खाता मेटाउने?'**
+  String get deleteAccountQuestion;
+
+  /// No description provided for @deleteAccountBody.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंको खाता, बुकमार्क, मण्डलीको सदस्यता र हाजिरी जवाफ, पठाउनुभएका सुझाव र एप प्रयोगको विवरण मेटिनेछन्।\n\nतपाईं मात्र प्रतिनिधि भएको मण्डलीमा पालोको अर्को सदस्य प्रतिनिधि बन्नेछ। अरू सदस्य नभएको मण्डली मेटिनेछ।\n\nयो फिर्ता हुँदैन।'**
+  String get deleteAccountBody;
+
+  /// No description provided for @deleteAccountWorking.
+  ///
+  /// In ne, this message translates to:
+  /// **'खाता मेटाउँदै…'**
+  String get deleteAccountWorking;
+
+  /// No description provided for @deleteAccountDone.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंको खाता मेटाइयो।'**
+  String get deleteAccountDone;
+
+  /// No description provided for @deleteAccountFailed.
+  ///
+  /// In ne, this message translates to:
+  /// **'खाता मेटाउन सकिएन। इन्टरनेट हेरेर फेरि प्रयास गर्नुहोस्, वा bhajansangraha.org/privacy मा दिइएको ठेगानामा लेख्नुहोस्।'**
+  String get deleteAccountFailed;
 }
 
 class _AppLocalizationsDelegate

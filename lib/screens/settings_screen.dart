@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -6,8 +8,10 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../l10n/app_localizations.dart';
 import '../services/bhajan_features.dart';
 import '../services/usage_tracker.dart';
+import '../services/account_deletion.dart';
 import '../services/auth_service.dart';
 import '../services/consent_service.dart';
+import '../services/notification_service.dart';
 import '../services/prefs_service.dart';
 import '../services/sign_in_flow.dart';
 import '../theme/app_theme.dart';
@@ -37,6 +41,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   late double _fontSize = PrefsService.instance.getFontSize();
+  late bool _dailyVerse = NotificationService.instance.dailyVerseOn;
   String? _version;
 
   @override
@@ -103,6 +108,79 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _deleteAccount() async {
+    final l10n = AppLocalizations.of(context)!;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final messenger = ScaffoldMessenger.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: Text(l10n.deleteAccountQuestion),
+        content: Text(l10n.deleteAccountBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(
+              l10n.deleteAccount,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+
+    // Nothing else may be touched while this runs: a bookmark saved half way
+    // through would go to an account that is being taken apart.
+    final working = DialogRoute<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          content: Row(
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(width: 20),
+              Expanded(child: Text(l10n.deleteAccountWorking)),
+            ],
+          ),
+        ),
+      ),
+    );
+    unawaited(navigator.push(working));
+    String said;
+    try {
+      await AccountDeletion.instance.run();
+      said = l10n.deleteAccountDone;
+    } catch (e) {
+      debugPrint('Account not deleted: $e');
+      said = l10n.deleteAccountFailed;
+    }
+    navigator.removeRoute(working);
+    messenger.showSnackBar(
+      SnackBar(content: Text(said), duration: const Duration(seconds: 6)),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _setDailyVerse(bool on) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final saving = NotificationService.instance.setDailyVerse(on);
+    setState(() => _dailyVerse = on);
+    if (!await saving) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.notificationsBlocked)),
+      );
+    }
+  }
+
   Future<void> _adPrivacy() async {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
@@ -146,6 +224,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               busy: _busy,
               onSignIn: _signIn,
               onSignOut: _signOut,
+              onDelete: _deleteAccount,
             ),
           ),
 
@@ -256,6 +335,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
 
+          _SectionLabel(l10n.settingsNotifications),
+          _SettingsCard(
+            children: [
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
+                secondary: Icon(
+                  Icons.notifications_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                title: Text(
+                  l10n.dailyVerse,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: Text(
+                  l10n.dailyVerseHelp,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    height: 1.4,
+                  ),
+                ),
+                value: _dailyVerse,
+                onChanged: _setDailyVerse,
+              ),
+            ],
+          ),
+
           _SectionLabel(l10n.settingsMore),
           ValueListenableBuilder<bool>(
             valueListenable: ConsentService.instance.hasPrivacyOptions,
@@ -319,6 +429,7 @@ class _AccountPanel extends StatelessWidget {
     required this.busy,
     required this.onSignIn,
     required this.onSignOut,
+    required this.onDelete,
   });
 
   /// Signing in. The account sync that follows can take several seconds, and
@@ -327,6 +438,7 @@ class _AccountPanel extends StatelessWidget {
 
   final Future<void> Function() onSignIn;
   final Future<void> Function() onSignOut;
+  final Future<void> Function() onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -442,10 +554,22 @@ class _AccountPanel extends StatelessWidget {
                     ),
                   )
                 else
-                  OutlinedButton.icon(
-                    onPressed: busy ? null : onSignOut,
-                    icon: const Icon(Icons.logout, size: 18),
-                    label: Text(l10n.signOut),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: busy ? null : onSignOut,
+                        icon: const Icon(Icons.logout, size: 18),
+                        label: Text(l10n.signOut),
+                      ),
+                      TextButton(
+                        onPressed: busy ? null : onDelete,
+                        style: TextButton.styleFrom(
+                          foregroundColor: scheme.error,
+                        ),
+                        child: Text(l10n.deleteAccount),
+                      ),
+                    ],
                   ),
               ],
             ),

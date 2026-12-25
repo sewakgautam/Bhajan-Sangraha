@@ -124,8 +124,10 @@ class MandaliMember {
   String get venue {
     final label = houseLabel?.trim();
     if (label != null && label.isNotEmpty) return label;
-    return '$name को घरमा';
+    return placeOf(name);
   }
+
+  static String placeOf(String name) => '$name को घरमा';
 
   factory MandaliMember.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const {};
@@ -196,6 +198,28 @@ class MandaliSession {
   final String? hostUid;
   final String? note;
   final int durationMinutes;
+
+  /// The same kirtan, with its house called what [members] call it now.
+  ///
+  /// [venueLabel] was copied when the kirtan was planned, so a name corrected
+  /// since would stay wrong on the programme for weeks. It is still what is
+  /// shown once the host has left the mandali.
+  MandaliSession namedFrom(List<MandaliMember>? members) {
+    final host = isMandir || hostUid == null
+        ? null
+        : members?.where((m) => m.uid == hostUid).firstOrNull;
+    if (host == null || host.venue == venueLabel) return this;
+    return MandaliSession(
+      id: id,
+      scheduledAt: scheduledAt,
+      venueLabel: host.venue,
+      status: status,
+      isMandir: isMandir,
+      hostUid: hostUid,
+      note: note,
+      durationMinutes: durationMinutes,
+    );
+  }
 
   DateTime? get endsAt => scheduledAt?.add(Duration(minutes: durationMinutes));
 

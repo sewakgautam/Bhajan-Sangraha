@@ -184,6 +184,11 @@ class MyMandalis {
     unawaited(_pushToAccount(uid, ids));
   }
 
+  /// Takes a deleted account's list off this phone, without telling the
+  /// account: there is none.
+  Future<void> forgetAccount(String uid) =>
+      _box.deleteAll([_key(uid), _lastKey(uid)]);
+
   /// The group to open first, so a representative who uses one mandali every
   /// week does not pick it from a list each time.
   String? get last {

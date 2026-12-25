@@ -17,7 +17,9 @@ import 'hive_service.dart';
 import 'identity_guard.dart';
 import 'mandali_changes.dart';
 import 'mandali_service.dart';
+import 'mandali_cache.dart';
 import 'my_mandalis.dart';
+import 'notification_taps.dart';
 
 /// Reminders for upcoming kirtan.
 ///
@@ -93,6 +95,7 @@ class MandaliReminderService {
     const androidInit = AndroidInitializationSettings('ic_notification');
     await _plugin.initialize(
       settings: const InitializationSettings(android: androidInit),
+      onDidReceiveNotificationResponse: NotificationTaps.onTap,
     );
     await _plugin
         .resolvePlatformSpecificImplementation<
@@ -198,18 +201,20 @@ class MandaliReminderService {
     final cutoff = now.add(_horizon);
     var scheduled = 0;
 
-    for (final (mandali, sessions, fromCache) in programmes) {
+    for (final (mandali, stored, fromCache) in programmes) {
       // Anything the representative altered since this device last looked is
       // worth telling the user about now, not only when the kirtan nears.
       // Only against the server's own answer, though: a partial local copy
       // is missing kirtans that nobody cancelled.
       final changes = fromCache
           ? const <MandaliChange>[]
-          : MandaliChanges.instance.diffAndStore(mandali.id, sessions);
+          : MandaliChanges.instance.diffAndStore(mandali.id, stored);
       if (changes.isNotEmpty) {
         await _announce(mandali, changes, l10n);
       }
 
+      final members = MandaliCache.instance.members(mandali.id);
+      final sessions = [for (final s in stored) s.namedFrom(members)];
       for (final s in sessions) {
         final at = s.scheduledAt;
         if (at == null || s.status == SessionStatus.done) continue;
@@ -234,6 +239,7 @@ class MandaliReminderService {
           when: eveBefore,
           now: now,
           title: mandali.name,
+          mandaliId: mandali.id,
           body: l10n.mandaliReminderTomorrow(s.venueLabel),
         );
         scheduled += await _scheduleOne(
@@ -241,6 +247,7 @@ class MandaliReminderService {
           when: sameDay,
           now: now,
           title: mandali.name,
+          mandaliId: mandali.id,
           body: l10n.mandaliReminderToday(s.venueLabel),
         );
 
@@ -251,6 +258,7 @@ class MandaliReminderService {
           when: start,
           now: now,
           title: mandali.name,
+          mandaliId: mandali.id,
           body: l10n.mandaliStartedNow(s.venueLabel),
         );
 
@@ -264,6 +272,7 @@ class MandaliReminderService {
             when: tz.TZDateTime.from(ends, tz.local),
             now: now,
             title: mandali.name,
+            mandaliId: mandali.id,
             body: next == null
                 ? l10n.mandaliEndedNoNext
                 : l10n.mandaliNextAt(next.venueLabel),
@@ -304,6 +313,7 @@ class MandaliReminderService {
         id: _changeIdBase + (mandali.id.hashCode.abs() % _idSpan),
         title: mandali.name,
         body: body,
+        payload: NotificationTaps.mandali(mandali.id),
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             mandaliChannel.id,
@@ -329,6 +339,7 @@ class MandaliReminderService {
     required tz.TZDateTime now,
     required String title,
     required String body,
+    required String mandaliId,
   }) async {
     // A reminder for a moment that has passed would fire immediately.
     if (!when.isAfter(now)) return 0;
@@ -338,6 +349,7 @@ class MandaliReminderService {
         scheduledDate: when,
         title: title,
         body: body,
+        payload: NotificationTaps.mandali(mandaliId),
         // inexactAllowWhileIdle deliberately, not an exact alarm: Android 13+
         // gates exact alarms behind SCHEDULE_EXACT_ALARM, which Play restricts
         // to alarm-clock-like apps. A kirtan reminder is fine a few minutes
@@ -377,6 +389,7 @@ class MandaliReminderService {
     required int id,
     required String title,
     required String body,
+    required String mandaliId,
   }) async {
     await _ensureReady();
     try {
@@ -384,6 +397,7 @@ class MandaliReminderService {
         id: _receiptIdBase + (id.abs() % _idSpan),
         title: title,
         body: body,
+        payload: NotificationTaps.mandali(mandaliId),
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             mandaliChannel.id,
@@ -401,6 +415,12 @@ class MandaliReminderService {
     } catch (e) {
       debugPrint('Mandali receipt not shown: $e');
     }
+  }
+
+  /// Takes back what [showNow] showed under the same [id].
+  Future<void> dismiss(int id) async {
+    await _ensureReady();
+    await _plugin.cancel(id: _receiptIdBase + (id.abs() % _idSpan));
   }
 
   /// Drops every reminder this feature scheduled, without touching auth.

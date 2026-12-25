@@ -23,7 +23,6 @@ import 'bhajan_list_screen.dart';
 import 'coming_soon_screen.dart';
 import 'gita_quotes_screen.dart';
 import 'shlok_list_screen.dart';
-import 'gita_verse_screen.dart';
 import 'mandali_home_screen.dart';
 import 'mantra_list_screen.dart';
 import 'mandali_screen.dart';
@@ -218,7 +217,10 @@ class _HomeScreenState extends State<HomeScreen> {
     for (final id in MyMandalis.instance.ids) {
       final mandali = MandaliCache.instance.mandali(id);
       if (mandali == null || mandali.isSuspended) continue;
-      for (final s in MandaliCache.instance.sessions(id) ?? const []) {
+      final members = MandaliCache.instance.members(id);
+      for (final MandaliSession stored
+          in MandaliCache.instance.sessions(id) ?? const []) {
+        final s = stored.namedFrom(members);
         final at = s.scheduledAt;
         if (at == null || at.isBefore(now)) continue;
         if (s.effectiveStatus() == SessionStatus.done) continue;
@@ -296,21 +298,9 @@ class _HomeScreenState extends State<HomeScreen> {
     if (q == null) return;
     UsageTracker.track(BhajanFeatures.gitaVerseOpen);
 
-    final groups = groupGitaByChapter(HiveService.instance.getGitaQuotes());
-    final group = groups.firstWhere(
-      (g) => g.quotes.any((x) => x.id == q.id),
-      orElse: () => GitaChapterGroup(chapter: q.chapter, quotes: [q]),
-    );
-    final index = group.quotes.indexWhere((x) => x.id == q.id);
-
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => GitaVerseScreen(
-          quotes: group.quotes,
-          initialIndex: index < 0 ? 0 : index,
-        ),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => gitaScreenAt(q.id)));
   }
 
   void _openTodayBhajan() {

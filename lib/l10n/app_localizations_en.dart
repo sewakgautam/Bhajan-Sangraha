@@ -48,7 +48,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allCategory => 'All';
 
   @override
-  String get searchHint => 'Search bhajans...';
+  String get searchHint => 'Search bhajans, mantras, pujas, Gita';
 
   @override
   String get noResults => 'No results.';
@@ -127,7 +127,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noBookmarksYet =>
-      'No bookmarks yet. Tap ⭐ on any bhajan to save it here.';
+      'No bookmarks yet. Tap the bookmark sign on a bhajan, shlok, mantra, puja or Gita verse to keep it here.';
 
   @override
   String get navHome => 'Home';
@@ -1085,4 +1085,67 @@ class AppLocalizationsEn extends AppLocalizations {
   String mantraCopied(String title) {
     return '$title copied';
   }
+
+  @override
+  String get mandaliEdit => 'Edit mandali';
+
+  @override
+  String get mandaliEditMember => 'Edit name';
+
+  @override
+  String get mandaliMemberName => 'Name';
+
+  @override
+  String get mandaliHousePlace => 'What their house is called (optional)';
+
+  @override
+  String get mandaliSaved => 'Saved';
+
+  @override
+  String get mandaliRsvpClear => 'Remove my answer';
+
+  @override
+  String get mandaliRsvpCleared => 'Your answer was removed';
+
+  @override
+  String get kindMantra => 'Mantra';
+
+  @override
+  String get kindPuja => 'Puja';
+
+  @override
+  String get kindGita => 'Gita';
+
+  @override
+  String get settingsNotifications => 'Notifications';
+
+  @override
+  String get dailyVerse => 'Daily Gita verse';
+
+  @override
+  String get dailyVerseHelp => 'One verse every morning at 6, Nepal time';
+
+  @override
+  String get notificationsBlocked =>
+      'Notifications for this app are turned off in the phone\'s settings. Turn them on there to get the verse.';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountQuestion => 'Delete your account?';
+
+  @override
+  String get deleteAccountBody =>
+      'This deletes your account, your bookmarks, your place and answers in your mandalis, the feedback you sent, and the record of how you used the app.\n\nWhere you are the only representative, the next member in the line takes over. A mandali with nobody else in it is deleted.\n\nThis cannot be undone.';
+
+  @override
+  String get deleteAccountWorking => 'Deleting your account…';
+
+  @override
+  String get deleteAccountDone => 'Your account has been deleted.';
+
+  @override
+  String get deleteAccountFailed =>
+      'Your account could not be deleted. Check your connection and try again, or write to the address at bhajansangraha.org/privacy.';
 }

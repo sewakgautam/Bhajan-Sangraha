@@ -23,6 +23,7 @@ import '../services/mandali_service.dart';
 import '../services/my_mandalis.dart';
 import '../utils/app_dates.dart';
 import '../widgets/action_feedback.dart';
+import '../widgets/mandali_edit_dialogs.dart';
 
 /// The mandali itself.
 ///
@@ -129,6 +130,10 @@ class _MandaliScreenState extends State<MandaliScreen> {
               ),
               PopupMenuButton<String>(
                 onSelected: (v) async {
+                  if (v == 'edit') {
+                    await _editMandali(context, mandali);
+                    return;
+                  }
                   if (v == 'pause') {
                     await _pause(context, mandali);
                     return;
@@ -142,6 +147,8 @@ class _MandaliScreenState extends State<MandaliScreen> {
                   }
                 },
                 itemBuilder: (_) => [
+                  if (isAdmin)
+                    PopupMenuItem(value: 'edit', child: Text(l10n.mandaliEdit)),
                   if (isAdmin && !mandali.isSuspended)
                     PopupMenuItem(
                       value: 'pause',
@@ -194,21 +201,27 @@ class _MandaliScreenState extends State<MandaliScreen> {
             initialData: MandaliCache.instance.sessions(mandali.id),
             stream: _sessions,
             builder: (context, ss) {
-              final sessions = ss.data ?? const <MandaliSession>[];
-              // Derived from the time the representative set, so the card is
-              // right even if nobody tapped anything.
-              final ongoing = sessions
-                  .where((s) => s.effectiveStatus() == SessionStatus.ongoing)
-                  .firstOrNull;
-              final upcoming = sessions
-                  .where((s) => s.effectiveStatus() == SessionStatus.upcoming)
-                  .toList();
-
               return StreamBuilder<List<MandaliMember>>(
                 initialData: MandaliCache.instance.members(mandali.id),
                 stream: _members,
                 builder: (context, mems) {
                   final members = mems.data ?? const <MandaliMember>[];
+                  final sessions = [
+                    for (final s in ss.data ?? const <MandaliSession>[])
+                      s.namedFrom(members),
+                  ];
+                  // Derived from the time the representative set, so the card
+                  // is right even if nobody tapped anything.
+                  final ongoing = sessions
+                      .where(
+                        (s) => s.effectiveStatus() == SessionStatus.ongoing,
+                      )
+                      .firstOrNull;
+                  final upcoming = sessions
+                      .where(
+                        (s) => s.effectiveStatus() == SessionStatus.upcoming,
+                      )
+                      .toList();
                   return ListView(
                     // Clears two stacked extended FABs, not one.
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 168),
@@ -283,6 +296,8 @@ class _MandaliScreenState extends State<MandaliScreen> {
                         mandali: mandali,
                         members: members,
                         isAdmin: isAdmin,
+                        myUid: svc.uid,
+                        onEditSelf: (m) => _editMember(context, mandali, m),
                         onManage: (m) =>
                             _manageMember(context, mandali, members, m),
                       ),
@@ -382,6 +397,41 @@ class _MandaliScreenState extends State<MandaliScreen> {
   /// Handing the mandali over lives here rather than in a settings screen
   /// because it is a thing you do TO a person, and the person is who you are
   /// looking at when you decide to.
+  Future<void> _editMandali(BuildContext context, Mandali mandali) async {
+    final l10n = AppLocalizations.of(context)!;
+    final edit = await askMandaliDetails(context, mandali);
+    if (edit == null || !context.mounted) return;
+    await runWrite(
+      context,
+      () => MandaliService.instance.updateMandali(
+        mandali.id,
+        name: edit.name,
+        mode: edit.mode,
+      ),
+      done: l10n.mandaliSaved,
+    );
+  }
+
+  Future<void> _editMember(
+    BuildContext context,
+    Mandali mandali,
+    MandaliMember member,
+  ) async {
+    final l10n = AppLocalizations.of(context)!;
+    final edit = await askMemberDetails(context, member);
+    if (edit == null || !context.mounted) return;
+    await runWrite(
+      context,
+      () => MandaliService.instance.updateMember(
+        mandali.id,
+        member.uid,
+        name: edit.name,
+        houseLabel: edit.houseLabel,
+      ),
+      done: l10n.mandaliSaved,
+    );
+  }
+
   Future<void> _manageMember(
     BuildContext context,
     Mandali mandali,
@@ -409,6 +459,11 @@ class _MandaliScreenState extends State<MandaliScreen> {
               subtitle: Text(member.isAdmin ? l10n.mandaliAdmin : member.venue),
             ),
             const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(l10n.mandaliEditMember),
+              onTap: () => Navigator.of(ctx).pop('edit'),
+            ),
             if (!mandali.isAdmin(member.uid))
               ListTile(
                 leading: const Icon(Icons.shield_outlined),
@@ -447,6 +502,10 @@ class _MandaliScreenState extends State<MandaliScreen> {
       ),
     );
     if (action == null) return;
+    if (action == 'edit') {
+      if (context.mounted) await _editMember(context, mandali, member);
+      return;
+    }
 
     // Taking someone else out of the group is not undoable from in here
     // either — they would need the QR again — so it asks first.
@@ -1269,7 +1328,19 @@ class _RsvpStripState extends State<_RsvpStrip> {
       initialData: MandaliCache.instance.rsvps(mandaliId, session.id),
       stream: _rsvps,
       builder: (context, snap) {
-        final all = snap.data ?? const <MandaliRsvp>[];
+        // By the name they go by now, if it was corrected after answering.
+        final names = {
+          for (final m in MandaliCache.instance.members(mandaliId) ?? const [])
+            m.uid: m.name,
+        };
+        final all = [
+          for (final r in snap.data ?? const <MandaliRsvp>[])
+            MandaliRsvp(
+              uid: r.uid,
+              name: names[r.uid] ?? r.name,
+              status: r.status,
+            ),
+        ];
         final coming = all.where((r) => r.status == RsvpStatus.yes).toList();
         final notComing = all.where((r) => r.status == RsvpStatus.no).toList();
         final mine = all.where((r) => r.uid == myUid).firstOrNull;
@@ -1367,6 +1438,14 @@ class _RsvpStripState extends State<_RsvpStrip> {
                     ),
                   ],
                 ),
+                if (mine != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      onPressed: () => _withdraw(context),
+                      child: Text(l10n.mandaliRsvpClear),
+                    ),
+                  ),
               ],
               // Only the host, and only the names — a count is enough for
               // everyone else, and a public list of who declined would
@@ -1396,6 +1475,19 @@ class _RsvpStripState extends State<_RsvpStrip> {
     );
   }
 
+  Future<void> _withdraw(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final withdrawn = await runWrite(
+      context,
+      () => MandaliService.instance.clearRsvp(mandaliId, session.id),
+      done: l10n.mandaliRsvpCleared,
+    );
+    // The receipt for the answer no longer holds.
+    if (withdrawn) {
+      await MandaliReminderService.instance.dismiss(session.id.hashCode);
+    }
+  }
+
   Future<void> _answer(BuildContext context, RsvpStatus status) async {
     final l10n = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
@@ -1422,6 +1514,7 @@ class _RsvpStripState extends State<_RsvpStrip> {
       // check what they actually answered — which a snackbar is not.
       await MandaliReminderService.instance.showNow(
         id: session.id.hashCode,
+        mandaliId: mandaliId,
         title: session.venueLabel,
         body: status == RsvpStatus.yes
             ? l10n.mandaliRsvpSavedYes(session.venueLabel)
@@ -1695,12 +1788,19 @@ class _MemberList extends StatelessWidget {
     required this.mandali,
     required this.members,
     required this.isAdmin,
+    required this.myUid,
+    required this.onEditSelf,
     required this.onManage,
   });
 
   final Mandali mandali;
   final List<MandaliMember> members;
   final bool isAdmin;
+
+  final String? myUid;
+
+  /// Opens this person's own name for correcting.
+  final void Function(MandaliMember) onEditSelf;
 
   /// Opens the sheet of things a representative can do to one member.
   final void Function(MandaliMember) onManage;
@@ -1739,6 +1839,7 @@ class _MemberList extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final showNumber = mandali.mode == MandaliMode.line;
+    final isMe = m.uid == myUid;
 
     return Card(
       key: ValueKey(m.uid),
@@ -1764,11 +1865,19 @@ class _MemberList extends StatelessWidget {
         subtitle: mandali.isAdmin(m.uid)
             ? Text(l10n.mandaliAdmin)
             : Text(m.venue),
-        // Only a representative gets the sheet; for everyone else the row is
-        // just information.
-        onTap: isAdmin ? () => onManage(m) : null,
+        // Only a representative gets the sheet. Everyone else can correct
+        // their own name, and the other rows are just information.
+        onTap: isAdmin
+            ? () => onManage(m)
+            : isMe
+            ? () => onEditSelf(m)
+            : null,
         trailing: dragIndex == null
-            ? (isAdmin ? const Icon(Icons.more_vert, size: 20) : null)
+            ? (isAdmin
+                  ? const Icon(Icons.more_vert, size: 20)
+                  : isMe
+                  ? const Icon(Icons.edit_outlined, size: 20)
+                  : null)
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

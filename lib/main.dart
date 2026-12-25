@@ -14,6 +14,7 @@ import 'firebase_options.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/bhajan_list_screen.dart';
 import 'screens/bookmarks_screen.dart';
+import 'screens/gita_quotes_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/mandali_home_screen.dart';
 import 'screens/mandali_scan_screen.dart';
@@ -34,6 +35,7 @@ import 'services/feedback_service.dart';
 import 'services/festival_service.dart';
 import 'services/hive_service.dart';
 import 'services/notification_service.dart';
+import 'services/notification_taps.dart';
 import 'services/now_playing_service.dart';
 import 'services/prefs_service.dart';
 import 'services/reconnect_service.dart';
@@ -412,6 +414,25 @@ class _RootShellState extends State<RootShell>
     // Checked once per RootShell lifetime (app open), after the first
     // frame so the dialog never competes with the initial route transition.
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowPrompts());
+    NotificationTaps.pending.addListener(_openTapped);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openTapped());
+  }
+
+  /// Opens what a tapped notification was about.
+  void _openTapped() {
+    final payload = NotificationTaps.pending.value;
+    if (payload == null || !mounted) return;
+    NotificationTaps.pending.value = null;
+    final verse = NotificationTaps.gitaIdOf(payload);
+    final mandali = NotificationTaps.mandaliIdOf(payload);
+    if (verse != null) {
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute<void>(builder: (_) => gitaScreenAt(verse)));
+    } else if (mandali != null && MyMandalis.instance.has(mandali)) {
+      // Left since, and it would ask to join again.
+      unawaited(openMandali(mandali));
+    }
   }
 
   Future<void> _syncMandaliReminders() async {
@@ -452,6 +473,7 @@ class _RootShellState extends State<RootShell>
 
   @override
   void dispose() {
+    NotificationTaps.pending.removeListener(_openTapped);
     DeepLinkService.instance.dispose();
     super.dispose();
   }

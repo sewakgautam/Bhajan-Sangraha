@@ -120,6 +120,16 @@ class UsageTracker with WidgetsBindingObserver {
   final Map<String, int> _pending = {};
   final Map<String, int> _bhajanReads = {};
   bool _started = false;
+
+  /// While true nothing is sent. Set while the account is being deleted, and
+  /// anything counted meanwhile goes with it.
+  bool _held = false;
+  set held(bool value) {
+    _held = value;
+    _pending.clear();
+    _bhajanReads.clear();
+  }
+
   bool _sessionPending = true;
   DateTime? _pausedAt;
   DateTime _lastWrite = DateTime.fromMillisecondsSinceEpoch(0);
@@ -272,6 +282,7 @@ class UsageTracker with WidgetsBindingObserver {
   }
 
   Future<void> _flush({bool force = false}) async {
+    if (_held) return;
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
 

@@ -62,6 +62,20 @@ List<GitaChapterGroup> groupGitaByChapter(List<GitaQuote> quotes) {
   ];
 }
 
+/// The verse [quoteId], with the rest of its chapter to swipe through. The
+/// chapter list if that verse is not on this phone.
+Widget gitaScreenAt(String quoteId) {
+  for (final group in groupGitaByChapter(
+    HiveService.instance.getGitaQuotes(),
+  )) {
+    final index = group.quotes.indexWhere((q) => q.id == quoteId);
+    if (index >= 0) {
+      return GitaVerseScreen(quotes: group.quotes, initialIndex: index);
+    }
+  }
+  return const GitaQuotesScreen();
+}
+
 /// Gita Gyan: the eighteen chapters, each opening into its verses.
 ///
 /// This used to be one flat list of every verse in the corpus — fine at a
