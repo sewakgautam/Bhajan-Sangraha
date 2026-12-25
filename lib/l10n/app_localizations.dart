@@ -98,6 +98,108 @@ abstract class AppLocalizations {
     Locale('ne'),
   ];
 
+  /// No description provided for @mandaliJoinTitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डलीमा जोडिनुहोस्'**
+  String get mandaliJoinTitle;
+
+  /// No description provided for @mandaliJoinHelp.
+  ///
+  /// In ne, this message translates to:
+  /// **'QR स्क्यान गर्नुहोस् वा कोड लेख्नुहोस्'**
+  String get mandaliJoinHelp;
+
+  /// No description provided for @mandaliCreateTitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'नयाँ मण्डली बनाउनुहोस्'**
+  String get mandaliCreateTitle;
+
+  /// No description provided for @mandaliCreateHelp.
+  ///
+  /// In ne, this message translates to:
+  /// **'आफ्नो टोल वा गाउँको भजन समूह'**
+  String get mandaliCreateHelp;
+
+  /// No description provided for @mandaliEmptyTitle.
+  ///
+  /// In ne, this message translates to:
+  /// **'सँगै कीर्तन गरौँ'**
+  String get mandaliEmptyTitle;
+
+  /// No description provided for @mandaliEmptyBody.
+  ///
+  /// In ne, this message translates to:
+  /// **'कीर्तन कहिले र कसको घरमा छ, यहीँ हेर्नुहोस्।'**
+  String get mandaliEmptyBody;
+
+  /// No description provided for @mandaliNameQuestion.
+  ///
+  /// In ne, this message translates to:
+  /// **'मण्डलीको नाम के हो?'**
+  String get mandaliNameQuestion;
+
+  /// No description provided for @mandaliNameExample.
+  ///
+  /// In ne, this message translates to:
+  /// **'जस्तै: शिव भजन मण्डली'**
+  String get mandaliNameExample;
+
+  /// No description provided for @mandaliYourNameQuestion.
+  ///
+  /// In ne, this message translates to:
+  /// **'तपाईंको नाम के हो?'**
+  String get mandaliYourNameQuestion;
+
+  /// No description provided for @mandaliNext.
+  ///
+  /// In ne, this message translates to:
+  /// **'अर्को'**
+  String get mandaliNext;
+
+  /// No description provided for @mandaliBack.
+  ///
+  /// In ne, this message translates to:
+  /// **'पछाडि जानुहोस्'**
+  String get mandaliBack;
+
+  /// No description provided for @mandaliScanChoice.
+  ///
+  /// In ne, this message translates to:
+  /// **'QR स्क्यान'**
+  String get mandaliScanChoice;
+
+  /// No description provided for @mandaliCodeChoice.
+  ///
+  /// In ne, this message translates to:
+  /// **'कोड लेख्ने'**
+  String get mandaliCodeChoice;
+
+  /// No description provided for @moreFeedbackHelp.
+  ///
+  /// In ne, this message translates to:
+  /// **'समस्या वा सुझाव भए हामीलाई लेख्नुहोस्'**
+  String get moreFeedbackHelp;
+
+  /// No description provided for @fontSmaller.
+  ///
+  /// In ne, this message translates to:
+  /// **'अक्षर सानो'**
+  String get fontSmaller;
+
+  /// No description provided for @fontLarger.
+  ///
+  /// In ne, this message translates to:
+  /// **'अक्षर ठूलो'**
+  String get fontLarger;
+
+  /// No description provided for @mandaliStep.
+  ///
+  /// In ne, this message translates to:
+  /// **'चरण {step} / {total}'**
+  String mandaliStep(String step, String total);
+
   /// No description provided for @pujaListenAll.
   ///
   /// In ne, this message translates to:
@@ -551,13 +653,13 @@ abstract class AppLocalizations {
   /// No description provided for @fontSize.
   ///
   /// In ne, this message translates to:
-  /// **'फन्ट साइज'**
+  /// **'अक्षर कति ठूलो?'**
   String get fontSize;
 
   /// No description provided for @theme.
   ///
   /// In ne, this message translates to:
-  /// **'थिम'**
+  /// **'एपको रङ'**
   String get theme;
 
   /// No description provided for @themeLight.
@@ -575,7 +677,7 @@ abstract class AppLocalizations {
   /// No description provided for @themeSystem.
   ///
   /// In ne, this message translates to:
-  /// **'प्रणाली'**
+  /// **'फोनजस्तै'**
   String get themeSystem;
 
   /// No description provided for @about.
@@ -661,6 +763,12 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'{done} / {total} भजन'**
   String syncProgress(String done, String total);
+
+  /// No description provided for @festivalHide.
+  ///
+  /// In ne, this message translates to:
+  /// **'हटाउनुहोस्'**
+  String get festivalHide;
 
   /// A fast or rite for the dead, where a greeting would be wrong
   ///
@@ -1199,7 +1307,7 @@ abstract class AppLocalizations {
   /// No description provided for @mandaliScanCameraFailed.
   ///
   /// In ne, this message translates to:
-  /// **'क्यामेरा चलेन — तलको कोड हाल्नुहोस्'**
+  /// **'क्यामेरा चलेन। यहाँ कोड लेख्नुहोस्।'**
   String get mandaliScanCameraFailed;
 
   /// Mandali feature
@@ -1783,6 +1891,48 @@ abstract class AppLocalizations {
   /// In ne, this message translates to:
   /// **'पूजा विधि परिवारको परम्परा, क्षेत्र र सम्प्रदायअनुसार फरक हुन सक्छ। यहाँ दिइएको सामान्य गृहस्थ पूजा पद्धति हो — सबै वैदिक वा पुराणोक्त विधिको विकल्प होइन।'**
   String get pujaTraditionNote;
+
+  /// No description provided for @pujaCategoryDaily.
+  ///
+  /// In ne, this message translates to:
+  /// **'दैनिक पूजा'**
+  String get pujaCategoryDaily;
+
+  /// No description provided for @pujaCategoryDeity.
+  ///
+  /// In ne, this message translates to:
+  /// **'देवी-देवताको पूजा'**
+  String get pujaCategoryDeity;
+
+  /// No description provided for @pujaCategoryVrat.
+  ///
+  /// In ne, this message translates to:
+  /// **'व्रत तथा कथा'**
+  String get pujaCategoryVrat;
+
+  /// No description provided for @pujaCategoryAartiKirtan.
+  ///
+  /// In ne, this message translates to:
+  /// **'आरती तथा कीर्तन'**
+  String get pujaCategoryAartiKirtan;
+
+  /// No description provided for @pujaCategoryOther.
+  ///
+  /// In ne, this message translates to:
+  /// **'अन्य पूजा'**
+  String get pujaCategoryOther;
+
+  /// No description provided for @pujaSearchHint.
+  ///
+  /// In ne, this message translates to:
+  /// **'खोज्नुहोस्: शिव, tulsi, evening…'**
+  String get pujaSearchHint;
+
+  /// No description provided for @pujaSearchClear.
+  ///
+  /// In ne, this message translates to:
+  /// **'खोज हटाउनुहोस्'**
+  String get pujaSearchClear;
 
   /// No description provided for @pujaStepCount.
   ///

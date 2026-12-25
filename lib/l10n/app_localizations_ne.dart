@@ -9,6 +9,59 @@ class AppLocalizationsNe extends AppLocalizations {
   AppLocalizationsNe([String locale = 'ne']) : super(locale);
 
   @override
+  String get mandaliJoinTitle => 'मण्डलीमा जोडिनुहोस्';
+
+  @override
+  String get mandaliJoinHelp => 'QR स्क्यान गर्नुहोस् वा कोड लेख्नुहोस्';
+
+  @override
+  String get mandaliCreateTitle => 'नयाँ मण्डली बनाउनुहोस्';
+
+  @override
+  String get mandaliCreateHelp => 'आफ्नो टोल वा गाउँको भजन समूह';
+
+  @override
+  String get mandaliEmptyTitle => 'सँगै कीर्तन गरौँ';
+
+  @override
+  String get mandaliEmptyBody => 'कीर्तन कहिले र कसको घरमा छ, यहीँ हेर्नुहोस्।';
+
+  @override
+  String get mandaliNameQuestion => 'मण्डलीको नाम के हो?';
+
+  @override
+  String get mandaliNameExample => 'जस्तै: शिव भजन मण्डली';
+
+  @override
+  String get mandaliYourNameQuestion => 'तपाईंको नाम के हो?';
+
+  @override
+  String get mandaliNext => 'अर्को';
+
+  @override
+  String get mandaliBack => 'पछाडि जानुहोस्';
+
+  @override
+  String get mandaliScanChoice => 'QR स्क्यान';
+
+  @override
+  String get mandaliCodeChoice => 'कोड लेख्ने';
+
+  @override
+  String get moreFeedbackHelp => 'समस्या वा सुझाव भए हामीलाई लेख्नुहोस्';
+
+  @override
+  String get fontSmaller => 'अक्षर सानो';
+
+  @override
+  String get fontLarger => 'अक्षर ठूलो';
+
+  @override
+  String mandaliStep(String step, String total) {
+    return 'चरण $step / $total';
+  }
+
+  @override
   String get pujaListenAll => 'सबै सुन्नुहोस्';
 
   @override
@@ -250,10 +303,10 @@ class AppLocalizationsNe extends AppLocalizations {
   }
 
   @override
-  String get fontSize => 'फन्ट साइज';
+  String get fontSize => 'अक्षर कति ठूलो?';
 
   @override
-  String get theme => 'थिम';
+  String get theme => 'एपको रङ';
 
   @override
   String get themeLight => 'उज्यालो';
@@ -262,7 +315,7 @@ class AppLocalizationsNe extends AppLocalizations {
   String get themeDark => 'अँध्यारो';
 
   @override
-  String get themeSystem => 'प्रणाली';
+  String get themeSystem => 'फोनजस्तै';
 
   @override
   String get about => 'हाम्रो बारेमा';
@@ -314,6 +367,9 @@ class AppLocalizationsNe extends AppLocalizations {
   String syncProgress(String done, String total) {
     return '$done / $total भजन';
   }
+
+  @override
+  String get festivalHide => 'हटाउनुहोस्';
 
   @override
   String festivalObservance(String festivalName) {
@@ -608,7 +664,7 @@ class AppLocalizationsNe extends AppLocalizations {
   String get mandaliCodeHelp => 'मण्डलीको ४ अक्षरको कोड';
 
   @override
-  String get mandaliScanCameraFailed => 'क्यामेरा चलेन — तलको कोड हाल्नुहोस्';
+  String get mandaliScanCameraFailed => 'क्यामेरा चलेन। यहाँ कोड लेख्नुहोस्।';
 
   @override
   String get mandaliNeedName => 'कृपया आफ्नो नाम लेख्नुहोस्';
@@ -949,6 +1005,27 @@ class AppLocalizationsNe extends AppLocalizations {
   @override
   String get pujaTraditionNote =>
       'पूजा विधि परिवारको परम्परा, क्षेत्र र सम्प्रदायअनुसार फरक हुन सक्छ। यहाँ दिइएको सामान्य गृहस्थ पूजा पद्धति हो — सबै वैदिक वा पुराणोक्त विधिको विकल्प होइन।';
+
+  @override
+  String get pujaCategoryDaily => 'दैनिक पूजा';
+
+  @override
+  String get pujaCategoryDeity => 'देवी-देवताको पूजा';
+
+  @override
+  String get pujaCategoryVrat => 'व्रत तथा कथा';
+
+  @override
+  String get pujaCategoryAartiKirtan => 'आरती तथा कीर्तन';
+
+  @override
+  String get pujaCategoryOther => 'अन्य पूजा';
+
+  @override
+  String get pujaSearchHint => 'खोज्नुहोस्: शिव, tulsi, evening…';
+
+  @override
+  String get pujaSearchClear => 'खोज हटाउनुहोस्';
 
   @override
   String pujaStepCount(String count) {

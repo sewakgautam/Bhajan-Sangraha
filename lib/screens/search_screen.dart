@@ -41,7 +41,12 @@ class LibrarySearch {
       ]);
     }
     for (final p in hive.getPujas()) {
-      _add(PujaItem(p), [p.nameDevanagari, p.subtitleDevanagari, p.id]);
+      _add(PujaItem(p), [
+        p.nameDevanagari,
+        p.subtitleDevanagari,
+        p.id,
+        ...p.keywords,
+      ]);
     }
     for (final Shlok s in hive.shloksByDeity()) {
       _add(TextItem(s), [

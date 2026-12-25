@@ -13,6 +13,7 @@ import '../services/mandali_service.dart';
 import '../services/my_mandalis.dart';
 import '../widgets/action_feedback.dart';
 import '../widgets/banner_ad_widget.dart';
+import '../widgets/big_choice.dart';
 import '../widgets/mandali_requests.dart';
 import 'mandali_create_screen.dart';
 import 'mandali_scan_screen.dart';
@@ -200,31 +201,6 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
               )
             : null,
       ),
-      // Joining and creating are actions, so they sit where actions live
-      // rather than as two blocks pinned under a list that scrolls. Joining
-      // is the primary one: most people join a mandali, only the
-      // representative makes one.
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          FloatingActionButton.extended(
-            heroTag: 'mandali-create',
-            onPressed: _create,
-            icon: const Icon(Icons.add_circle_outline),
-            label: Text(l10n.mandaliCreate),
-            backgroundColor: theme.colorScheme.secondaryContainer,
-            foregroundColor: theme.colorScheme.onSecondaryContainer,
-          ),
-          const SizedBox(height: 12),
-          FloatingActionButton.extended(
-            heroTag: 'mandali-join',
-            onPressed: _join,
-            icon: const Icon(Icons.qr_code_scanner),
-            label: Text(l10n.mandaliJoin),
-          ),
-        ],
-      ),
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: Builder(
@@ -233,8 +209,7 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
             final pending = JoinRequests.instance.all;
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              // Clears the two stacked buttons.
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 172),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               children: [
                 if (_stale && mandalis.isNotEmpty)
                   Padding(
@@ -275,38 +250,52 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
                   )
                 else if (mandalis.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 28),
-                    child: Text(
-                      l10n.mandaliNone,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                    padding: const EdgeInsets.fromLTRB(8, 20, 8, 28),
+                    child: Column(
+                      children: [
+                        CircleAvatar(
+                          radius: 48,
+                          backgroundColor: theme.colorScheme.primaryContainer,
+                          child: Icon(
+                            Icons.groups_rounded,
+                            size: 56,
+                            color: theme.colorScheme.onPrimaryContainer,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        Text(
+                          l10n.mandaliEmptyTitle,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          l10n.mandaliEmptyBody,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
                     ),
                   )
                 else ...[
                   Text(l10n.mandaliMine, style: theme.textTheme.titleMedium),
                   const SizedBox(height: 10),
                   for (final m in mandalis)
-                    Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 10,
-                        ),
-                        leading: CircleAvatar(
-                          backgroundColor: theme.colorScheme.primaryContainer,
-                          child: const Icon(Icons.groups),
-                        ),
-                        title: Text(m.name, style: theme.textTheme.titleMedium),
-                        subtitle: Text(
-                          m.mode == MandaliMode.line
-                              ? l10n.mandaliModeLine
-                              : l10n.mandaliModeRandom,
-                        ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: BigActionCard(
+                        icon: Icons.groups_rounded,
+                        title: m.name,
+                        help: m.mode == MandaliMode.line
+                            ? l10n.mandaliModeLine
+                            : l10n.mandaliModeRandom,
                         trailing: (_asking[m.id] ?? 0) == 0
-                            ? const Icon(Icons.chevron_right)
+                            ? null
                             : Badge(
                                 label: Text('${_asking[m.id]}'),
                                 child: Icon(
@@ -317,6 +306,26 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
                         onTap: () => _open(m.id),
                       ),
                     ),
+                ],
+                // The two ways in, on the page itself and in words. Joining
+                // is first and filled: most people join a mandali, only the
+                // representative makes one.
+                const SizedBox(height: 8),
+                BigActionCard(
+                  icon: Icons.qr_code_scanner_rounded,
+                  title: l10n.mandaliJoinTitle,
+                  help: l10n.mandaliJoinHelp,
+                  strong: mandalis.isEmpty,
+                  onTap: _join,
+                ),
+                const SizedBox(height: 12),
+                BigActionCard(
+                  icon: Icons.add_rounded,
+                  title: l10n.mandaliCreateTitle,
+                  help: l10n.mandaliCreateHelp,
+                  onTap: _create,
+                ),
+                if (mandalis.isNotEmpty) ...[
                   // After the last group, never between them: a mandali
                   // list is two or three rows for most people, and an ad
                   // sitting among their own groups would read as one.
@@ -324,7 +333,7 @@ class _MandaliHomeScreenState extends State<MandaliHomeScreen> {
                   // Sized to the width this padded list actually offers.
                   // Asking for the full device width returns an ad 32dp
                   // wider than the space it is given, which overflows.
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 20),
                   Center(
                     child: BannerAdWidget(
                       width: MediaQuery.sizeOf(context).width - 32,

@@ -7,6 +7,7 @@ import '../services/hive_service.dart';
 import '../services/usage_tracker.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_dates.dart';
+import '../utils/puja_search.dart';
 import '../widgets/action_feedback.dart';
 import '../widgets/beta_badge.dart';
 import '../widgets/branded_app_bar_title.dart';
@@ -33,6 +34,15 @@ IconData pujaIcon(String key) => switch (key) {
   _ => Icons.local_fire_department_rounded,
 };
 
+/// The heading for one of [pujaCategories].
+String pujaCategoryLabel(AppLocalizations l10n, String key) => switch (key) {
+  'daily' => l10n.pujaCategoryDaily,
+  'deity' => l10n.pujaCategoryDeity,
+  'vrat' => l10n.pujaCategoryVrat,
+  'aarti_kirtan' => l10n.pujaCategoryAartiKirtan,
+  _ => l10n.pujaCategoryOther,
+};
+
 /// गृह पूजा — the pujas a household can perform itself.
 class PujaListScreen extends StatefulWidget {
   const PujaListScreen({super.key});
@@ -42,6 +52,14 @@ class PujaListScreen extends StatefulWidget {
 }
 
 class _PujaListScreenState extends State<PujaListScreen> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -60,6 +78,59 @@ class _PujaListScreenState extends State<PujaListScreen> {
     final theme = Theme.of(context);
     final dev = AppTheme.devanagariTextTheme(theme.textTheme);
     final pujas = HiveService.instance.getPujas();
+    // Flattened to one list, headings and cards together. A category with
+    // nothing in it gets no heading, and with only one category there is
+    // nothing to tell apart, so no headings at all.
+    final groups = {
+      for (final c in pujaCategories)
+        if (pujas.any((p) => p.categoryKey == c))
+          c: pujas.where((p) => p.categoryKey == c).toList(),
+    };
+    // Searched by its heading in both languages, whichever the app is in.
+    final headings = AppLocalizations.supportedLocales.map(
+      lookupAppLocalizations,
+    );
+    final query = _search.text.trim();
+    final found = query.isEmpty
+        ? null
+        : searchPujas(
+            pujas,
+            query,
+            categoryNames: (c) => [
+              for (final l in headings) pujaCategoryLabel(l, c),
+            ],
+          );
+    final rows = found != null
+        ? <Widget>[
+            for (final p in found) _PujaCard(puja: p),
+            if (found.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 60),
+                child: Text(
+                  l10n.noResults,
+                  textAlign: TextAlign.center,
+                  style: dev.bodyMedium,
+                ),
+              ),
+          ]
+        : <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 2),
+              child: Text(
+                l10n.pujaListSubtitle,
+                style: dev.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const PujaTraditionNote(),
+            for (final MapEntry(key: category, value: group)
+                in groups.entries) ...[
+              if (groups.length > 1)
+                _CategoryHeader(label: pujaCategoryLabel(l10n, category)),
+              for (final p in group) _PujaCard(puja: p),
+            ],
+          ];
 
     return Scaffold(
       appBar: AppBar(
@@ -74,45 +145,62 @@ class _PujaListScreenState extends State<PujaListScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _refresh,
-        child: pujas.isEmpty
-            ? ListView(
-                children: [
-                  const SizedBox(height: 100),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Text(
-                      l10n.pujaNoPujasYet,
-                      textAlign: TextAlign.center,
-                      style: dev.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                ],
-              )
-            : ListView.separated(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
-                // Two extra rows: the subtitle and the tradition note.
-                itemCount: pujas.length + 2,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemBuilder: (context, i) {
-                  if (i == 0) {
-                    return Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 2),
-                      child: Text(
-                        l10n.pujaListSubtitle,
-                        style: dev.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+      body: Column(
+        children: [
+          if (pujas.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              child: TextField(
+                controller: _search,
+                onChanged: (_) => setState(() {}),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: l10n.pujaSearchHint,
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l10n.pujaSearchClear,
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => setState(_search.clear),
                         ),
-                      ),
-                    );
-                  }
-                  if (i == 1) return const PujaTraditionNote();
-                  return _PujaCard(puja: pujas[i - 2]);
-                },
+                  filled: true,
+                  fillColor: theme.colorScheme.surfaceContainerHigh,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
               ),
+            ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _refresh,
+              child: pujas.isEmpty
+                  ? ListView(
+                      children: [
+                        const SizedBox(height: 100),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32),
+                          child: Text(
+                            l10n.pujaNoPujasYet,
+                            textAlign: TextAlign.center,
+                            style: dev.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
+                      itemCount: rows.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+                      itemBuilder: (_, i) => rows[i],
+                    ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -157,6 +245,31 @@ class PujaTraditionNote extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CategoryHeader extends StatelessWidget {
+  const _CategoryHeader({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+      child: Semantics(
+        header: true,
+        child: Text(
+          label,
+          style: AppTheme.devanagariTextTheme(theme.textTheme).titleMedium
+              ?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.secondary,
+              ),
+        ),
       ),
     );
   }

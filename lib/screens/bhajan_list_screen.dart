@@ -44,7 +44,7 @@ class _BhajanListScreenState extends State<BhajanListScreen> {
   /// Picked once per screen lifetime (app launch), not on every rebuild —
   /// otherwise it would flicker to a new greeting on unrelated state
   /// changes like a bookmark toggle.
-  late final Greeting _greeting = GreetingService.instance.randomGreeting();
+  Greeting get _greeting => GreetingService.instance.greetingFor(DateTime.now());
 
   List<Category> get _categories => HiveService.instance.categoriesSorted();
 
@@ -120,7 +120,9 @@ class _BhajanListScreenState extends State<BhajanListScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     final categories = _categories;
     final bhajans = _filteredBhajans;
-    final activeFestival = FestivalService.instance.activeFestival();
+    final activeFestival = FestivalService.instance
+        .notHidden(FestivalService.instance.activeFestivals())
+        .firstOrNull;
 
     return Scaffold(
       appBar: AppBar(
@@ -184,6 +186,12 @@ class _BhajanListScreenState extends State<BhajanListScreen> {
               onTap: () => setState(
                 () => _selectedCategoryId = activeFestival.categoryId,
               ),
+              onDismiss: () {
+                FestivalService.instance.hide(
+                  FestivalService.instance.activeFestivals(),
+                );
+                setState(() {});
+              },
             ),
           CategoryChips(
             categories: categories,

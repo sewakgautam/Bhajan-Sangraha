@@ -333,7 +333,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context);
-    final festivals = FestivalService.instance.activeFestivals();
+    final festivals = FestivalService.instance.notHidden(
+      FestivalService.instance.activeFestivals(),
+    );
     final festival = festivals.firstOrNull;
 
     // There is no AppBar here, so nothing sets the status bar icons. Without
@@ -409,6 +411,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             builder: (_) => const BhajanListScreen(),
                           ),
                         ),
+                        onDismiss: () {
+                          FestivalService.instance.hide(festivals);
+                          setState(() {});
+                        },
                       ),
                       const SizedBox(height: 18),
                     ],

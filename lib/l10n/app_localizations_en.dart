@@ -9,6 +9,61 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get mandaliJoinTitle => 'Join a mandali';
+
+  @override
+  String get mandaliJoinHelp => 'Scan the QR or type the code';
+
+  @override
+  String get mandaliCreateTitle => 'Make a new mandali';
+
+  @override
+  String get mandaliCreateHelp =>
+      'For the bhajan group of your tole or village';
+
+  @override
+  String get mandaliEmptyTitle => 'Sing kirtan together';
+
+  @override
+  String get mandaliEmptyBody =>
+      'See when the next kirtan is, and at whose house.';
+
+  @override
+  String get mandaliNameQuestion => 'What is your mandali called?';
+
+  @override
+  String get mandaliNameExample => 'For example: Shiva Bhajan Mandali';
+
+  @override
+  String get mandaliYourNameQuestion => 'What is your name?';
+
+  @override
+  String get mandaliNext => 'Next';
+
+  @override
+  String get mandaliBack => 'Go back';
+
+  @override
+  String get mandaliScanChoice => 'Scan QR';
+
+  @override
+  String get mandaliCodeChoice => 'Type code';
+
+  @override
+  String get moreFeedbackHelp => 'Tell us about a problem or an idea';
+
+  @override
+  String get fontSmaller => 'Smaller letters';
+
+  @override
+  String get fontLarger => 'Larger letters';
+
+  @override
+  String mandaliStep(String step, String total) {
+    return 'Step $step of $total';
+  }
+
+  @override
   String get pujaListenAll => 'Play the whole vidhi';
 
   @override
@@ -314,6 +369,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get festivalHide => 'Hide this';
+
+  @override
   String festivalObservance(String festivalName) {
     return 'Today: $festivalName';
   }
@@ -608,7 +666,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mandaliScanCameraFailed =>
-      'Camera unavailable — enter the code below';
+      'The camera did not open. Type the code here instead.';
 
   @override
   String get mandaliNeedName => 'Please write your name';
@@ -951,6 +1009,27 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pujaTraditionNote =>
       'Puja practice varies by family tradition, region and sampradaya. What follows is a common household method — not a substitute for the full Vedic or Puranic vidhi.';
+
+  @override
+  String get pujaCategoryDaily => 'Daily puja';
+
+  @override
+  String get pujaCategoryDeity => 'Puja by deity';
+
+  @override
+  String get pujaCategoryVrat => 'Vrat and katha';
+
+  @override
+  String get pujaCategoryAartiKirtan => 'Aarti and kirtan';
+
+  @override
+  String get pujaCategoryOther => 'Other pujas';
+
+  @override
+  String get pujaSearchHint => 'Search: Shiva, tulsi, evening…';
+
+  @override
+  String get pujaSearchClear => 'Clear search';
 
   @override
   String pujaStepCount(String count) {
