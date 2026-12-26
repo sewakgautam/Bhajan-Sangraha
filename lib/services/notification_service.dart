@@ -23,6 +23,22 @@ const AndroidNotificationChannel _dailyQuoteChannel = AndroidNotificationChannel
   importance: Importance.high,
 );
 
+/// Messages the team writes in the admin panel and sends to every phone. A
+/// channel of its own, so somebody can turn these off in the phone's settings
+/// and keep the daily verse, or the other way round.
+///
+/// The id is also in AndroidManifest.xml and in the panel (bhajanPush.ts).
+const AndroidNotificationChannel announcementsChannel =
+    AndroidNotificationChannel(
+      'announcements',
+      'सूचना · Announcements',
+      description: 'News from Bhajan Sangraha, such as new bhajans.',
+      importance: Importance.high,
+    );
+
+/// Clear of the daily verse (1001) and the mandali ranges (20000 and up).
+const int _announcementIdBase = 2000;
+
 final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
 
 bool _localNotificationsReady = false;
@@ -40,9 +56,10 @@ Future<void> _ensureLocalNotificationsReady() async {
     settings: const InitializationSettings(android: androidInit),
     onDidReceiveNotificationResponse: NotificationTaps.onTap,
   );
-  await _localNotifications
-      .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-      ?.createNotificationChannel(_dailyQuoteChannel);
+  final android = _localNotifications
+      .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+  await android?.createNotificationChannel(_dailyQuoteChannel);
+  await android?.createNotificationChannel(announcementsChannel);
   _localNotificationsReady = true;
 }
 
@@ -82,12 +99,42 @@ Future<void> showDailyVerse({
   );
 }
 
+/// Android draws an announcement itself while the app is closed or behind
+/// another one. With the app open it draws nothing, so this does.
+@visibleForTesting
+Future<void> showAnnouncement(RemoteMessage message) async {
+  final title = message.notification?.title;
+  final body = message.notification?.body;
+  if (title == null || body == null) return;
+  await _ensureLocalNotificationsReady();
+  await _localNotifications.show(
+    id: _announcementIdBase + ((message.messageId ?? body).hashCode.abs() % 10000),
+    title: title,
+    body: body,
+    notificationDetails: NotificationDetails(
+      android: AndroidNotificationDetails(
+        announcementsChannel.id,
+        announcementsChannel.name,
+        channelDescription: announcementsChannel.description,
+        importance: Importance.high,
+        priority: Priority.high,
+        styleInformation: BigTextStyleInformation(body, contentTitle: title),
+      ),
+    ),
+  );
+}
+
+@visibleForTesting
+bool isAnnouncement(RemoteMessage message) =>
+    message.data['type'] == 'admin_broadcast';
+
 /// Runs in a separate isolate when a data message arrives while the app is
 /// backgrounded or fully killed — must stay a top-level function per
 /// firebase_messaging's requirements, and cannot touch any app/UI state
 /// beyond what it sets up for itself here.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  if (isAnnouncement(message)) return; // Android has already drawn it.
   if (_isAboutMandali(message)) {
     await MandaliReminderService.instance.showPush(message.data);
   } else {
@@ -121,6 +168,10 @@ class NotificationService {
               ? MandaliReminderService.instance.sync()
               : MandaliReminderService.instance.showPush(message.data),
         );
+        return;
+      }
+      if (isAnnouncement(message)) {
+        unawaited(showAnnouncement(message));
         return;
       }
       if (dailyVerseOn) unawaited(_showQuoteNotification(message));
