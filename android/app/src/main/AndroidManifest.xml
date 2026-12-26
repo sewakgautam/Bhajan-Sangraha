@@ -22,6 +22,15 @@
              new phone then believes it had an account whose session is lost,
              and refuses to join a mandali until somebody signs in.
              Bookmarks and mandalis come back with the account instead. -->
+        <!-- How Android draws a message sent to every phone while the app is
+             closed: our icon, in the announcements channel
+             (lib/services/notification_service.dart). -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification"/>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="announcements"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"
