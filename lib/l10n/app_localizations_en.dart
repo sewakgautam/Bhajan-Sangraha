@@ -393,6 +393,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get watchAgain => 'Watch video again';
 
   @override
+  String get relatedVideo =>
+      'This is a related bhajan. Its words may be different.';
+
+  @override
   String get playerPlay => 'Play';
 
   @override

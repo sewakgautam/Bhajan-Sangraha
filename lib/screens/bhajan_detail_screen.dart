@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/bhajan.dart';
 import '../models/devotional_text.dart';
 import '../models/shlok.dart';
 import '../services/bhajan_features.dart';
@@ -132,11 +133,16 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
   /// in this list that has a video so it can run on to the next one.
   void _playFrom(int index) {
     final queue = <NowPlayingTrack>[];
+    final queued = <String>{};
+    final tapped = bhajanVideoId(widget.bhajans[index].youtubeUrl);
     var start = -1;
     for (var i = 0; i < widget.bhajans.length; i++) {
       final bhajan = widget.bhajans[i];
       final videoId = bhajanVideoId(bhajan.youtubeUrl);
       if (videoId == null) continue;
+      // Several bhajans can share a video; play it once in a row, and
+      // always from the page the reader tapped.
+      if (i != index && (videoId == tapped || !queued.add(videoId))) continue;
       if (i == index) start = queue.length;
       queue.add(
         NowPlayingTrack(
@@ -169,6 +175,10 @@ class _BhajanDetailScreenState extends State<BhajanDetailScreen> {
     if (!mounted) return false;
     final route = ModalRoute.of(context);
     if (route == null || !route.isCurrent) return false;
+    // Another bhajan may share this video: stay if this page is playing it.
+    if (bhajanVideoId(widget.bhajans[_currentIndex].youtubeUrl) == videoId) {
+      return true;
+    }
     final index = widget.bhajans.indexWhere(
       (bhajan) => bhajanVideoId(bhajan.youtubeUrl) == videoId,
     );
@@ -629,6 +639,14 @@ class _BhajanPageState extends State<_BhajanPage> {
                           videoId: videoId,
                           isLive: false,
                           onPlay: widget.onPlay,
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      if (widget.bhajan case final Bhajan bhajan
+                          when bhajan.isVideoRelated) ...[
+                        Text(
+                          AppLocalizations.of(context)!.relatedVideo,
+                          style: Theme.of(context).textTheme.bodyLarge,
                         ),
                         const SizedBox(height: 16),
                       ],

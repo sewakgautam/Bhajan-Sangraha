@@ -800,6 +800,12 @@ abstract class AppLocalizations {
   /// **'भिडियो फेरि हेर्नुहोस्'**
   String get watchAgain;
 
+  /// No description provided for @relatedVideo.
+  ///
+  /// In ne, this message translates to:
+  /// **'यो मिल्दोजुल्दो अर्को भजन हो। शब्द फरक हुन सक्छन्।'**
+  String get relatedVideo;
+
   /// No description provided for @playerPlay.
   ///
   /// In ne, this message translates to:
