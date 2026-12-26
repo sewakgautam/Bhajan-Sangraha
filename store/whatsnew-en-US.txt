@@ -1,7 +1,8 @@
-A clearer screen lock, and more room to read
+Easier to use, and more to sing
 
-• "Next" works when you open a bhajan from आजको भजन — it plays on through the whole collection.
-• The screen lock now shows the time and a ring that fills as you hold, and the bhajan runs on to the next one.
-• More of the screen goes to the lyrics; the source credit sits at the end of the text now.
-• Sign in to create a mandali, and get it back on a new phone.
-• Settings shows your account the moment you sign in or out.
+• Puja vidhi are in categories, and you can search them in Nepali, Roman or English.
+• The More and Mandali screens are simpler, with bigger buttons.
+• Ask to join a mandali; its representative adds you.
+• When a video is a similar bhajan and not the same one, it now says so.
+• The small player opens the bhajan you are playing.
+• You can close the festival puja card on the home screen.
